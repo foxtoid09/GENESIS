@@ -16,13 +16,29 @@ func _ready() -> void:
 
 	var player: PlayerController = world.player
 	if player and hud:
+		hud.bind_player(player.stats, player.inventory)
+		if player.weapon_vm:
+			player.weapon_vm.weapon_state_changed.connect(hud.set_weapon_status)
 		player.interactable_focused.connect(hud.show_prompt)
 		player.interactable_unfocused.connect(hud.hide_prompt)
+		player.echo_pulse_requested.connect(_on_player_echo_pulse)
 		player.surface_changed.connect(func(is_interior: bool) -> void:
 			hud.set_zone_label(is_interior)
 			if not is_interior:
-				hud.show_context_hint("Explore the Overgrowth · [E] Inspect ancient structures", 4.5)
+				hud.show_context_hint("Explore the Overgrowth · [E] Interact · [Q] Echo · [Tab] Inventory · [J] Journal", 4.5)
 		)
+		hud.respawn_clicked.connect(_on_respawn_clicked)
+		for npc in get_tree().get_nodes_in_group("npcs"):
+			if npc is NpcController:
+				npc.talk_requested.connect(hud.open_dialogue)
+
+	if GameState.pending_load_slot != "":
+		var data := SaveSystem.load_game_data(GameState.pending_load_slot)
+		GameState.pending_load_slot = ""
+		if not data.is_empty():
+			SaveSystem.apply_loaded_state(get_tree(), data)
+	elif QuestManager.active_quests.is_empty() and QuestManager.completed_quests.is_empty():
+		QuestManager.reset_for_new_game()
 
 	if pause_menu:
 		pause_menu.hide_menu()
@@ -57,10 +73,25 @@ func _unhandled_input(event: InputEvent) -> void:
 					debug_overlay.toggle_bypass_fog()
 					get_viewport().set_input_as_handled()
 					return
+			KEY_F9:
+				if debug_overlay.visible:
+					debug_overlay.toggle_ai_debug()
+					get_viewport().set_input_as_handled()
+					return
+
+	if event.is_action_pressed("inventory"):
+		if not GameState.is_paused and hud:
+			hud.toggle_inventory()
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("journal"):
+		if not GameState.is_paused and hud:
+			hud.toggle_journal()
+			get_viewport().set_input_as_handled()
+			return
 
 	if event.is_action_pressed("pause"):
-		if hud and hud.is_log_open():
-			hud.close_log()
+		if hud and hud.close_top_modal():
 			get_viewport().set_input_as_handled()
 			return
 		GameState.set_paused(not GameState.is_paused)
@@ -72,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if GameState.is_paused or (hud and hud.is_log_open()):
+	if GameState.is_paused or (hud and hud.is_any_modal_open()):
 		return
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
@@ -101,3 +132,37 @@ func _apply_retro_pipeline() -> void:
 		mat.set_shader_parameter("film_grain_strength", 0.018 if SettingsManager.film_grain_enabled else 0.0)
 		mat.set_shader_parameter("pixel_grid_scale", 1.0)
 	screen_display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if (SettingsManager.texture_filter_nearest and SettingsManager.retro_enabled) else CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+func _on_player_echo_pulse() -> void:
+	if not world or not world.player:
+		return
+	var ppos := world.player.global_position
+	var nearest: EchoNode = null
+	var best_d := 8.5
+	for e in get_tree().get_nodes_in_group("echo_nodes"):
+		if e is EchoNode:
+			var d := ppos.distance_to(e.global_position)
+			if d < best_d:
+				best_d = d
+				nearest = e
+	if nearest:
+		nearest.activate(world.player)
+	else:
+		GameState.record_toast("No Genesis Echo anomaly in range.")
+
+
+func _on_respawn_clicked() -> void:
+	if not world or not world.player:
+		return
+	var auto_slot := SaveSystem.get_latest_available_slot()
+	if auto_slot != "":
+		var data := SaveSystem.load_game_data(auto_slot)
+		if not data.is_empty():
+			SaveSystem.apply_loaded_state(get_tree(), data)
+			if world.player.stats:
+				world.player.stats.respawn()
+			return
+	world.player.global_position = Vector3(1.5, 0.1, 2.5)
+	if world.player.stats:
+		world.player.stats.respawn()

@@ -5,6 +5,7 @@ All assets are original and generated reproducibly from scripts in `tools/`.
 ## Sculta 3D Models (`tools/sculta/*.sculta` -> `assets/models/*.glb`)
 Built via `tools/build_sculta_assets.py` (Sculta 0.4.7 CLI):
 - **Sci-Fi & Megastructure:** `stasis_pod.glb`, `terminal_console.glb`, `monolith_pillar.glb`, `beacon_relay_unit.glb`, `ancient_artifact.glb`, `relay_pylon.glb`, `megastructure_spire.glb`, `megastructure_inner_ring.glb`.
+- **Equipment, Weapons & Characters:** `fp_rig_arms.glb`, `weapon_service_pistol.glb`, `weapon_shock_baton.glb`, `weapon_scattergun.glb`, `enemy_strider.glb`, `enemy_sentinel.glb`, `enemy_hollow.glb`, `npc_settler.glb`.
 - **Architectural & Industrial:** `airlock_door.glb`, `corridor_module.glb`, `facility_rib.glb`, `observation_window.glb`, `pipe_assembly.glb`, `metal_staircase.glb`, `railing_section.glb`, `research_generator.glb`, `storage_shelf.glb`, `office_chair.glb`, `crate_supply.glb`, `ruined_arch.glb`, `bridge_collapsed.glb`.
 - **Geological Formations:** `cliff_ledge.glb`, `boulder_cluster_crag.glb`.
 
@@ -21,4 +22,5 @@ Built via Blender 5.3.0 headless Python:
 - **Emissives:** `emissive_cyan.png`, `emissive_amber.png`.
 
 ## Audio (`tools/generate_audio.py` -> `assets/audio/*.wav`)
-- `step_metal.wav`, `step_earth.wav`, `door_airlock.wav`, `terminal_beep.wav`, `flashlight_click.wav`, `ambience_chamber.wav`, `ambience_wind.wav`.
+- **Exploration & UI:** `step_metal.wav`, `step_earth.wav`, `door_airlock.wav`, `terminal_beep.wav`, `flashlight_click.wav`, `pickup_item.wav`, `echo_pulse.wav`, `quest_complete.wav`, `ambience_chamber.wav`, `ambience_wind.wav`.
+- **Combat & AI:** `pistol_fire.wav`, `scattergun_fire.wav`, `baton_swing.wav`, `baton_hit.wav`, `reload_click.wav`, `empty_click.wav`, `enemy_hit.wav`, `enemy_alert.wav`, `player_hurt.wav`.

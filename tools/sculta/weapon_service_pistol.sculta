@@ -1,0 +1,8 @@
+# Genesis Service Pistol (Compact Industrial Security Handgun, pointing +Y/-Y aligned in Godot after import)
+_frame = box(0.036, 0.22, 0.042) | bevel("top_rim", 0.006) | move(0.0, 0.02, 0.04)
+_slide = box(0.038, 0.23, 0.036) | bevel("top_rim", 0.008) | move(0.0, 0.025, 0.078)
+_barrel = box(0.020, 0.05, 0.020) | move(0.0, 0.145, 0.076)
+_grip = box(0.032, 0.055, 0.115) | bevel("top_rim", 0.005) | rot(-14, 0, 0) | move(0.0, -0.058, -0.035)
+_guard = box(0.018, 0.06, 0.012) | move(0.0, 0.005, -0.002)
+pistol_body = _frame | add(_slide) | add(_barrel) | add(_grip) | add(_guard) | mat("PistolSteel", color=(0.24, 0.27, 0.30), roughness=0.45, metallic=0.72)
+pistol_sight = box(0.012, 0.016, 0.010) | move(0.0, -0.075, 0.100) | mat("SightCyan", color=(0.25, 0.96, 0.84), roughness=0.2, metallic=0.1)

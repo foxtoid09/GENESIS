@@ -64,6 +64,10 @@ func populate(
 				continue
 			if Vector2(tx - 9.5, tz + 47.5).length() < 4.5:
 				continue
+			if Vector2(tx - 18.5, tz + 51.0).length() < 9.0:
+				continue
+			if Vector2(tx + 10.5, tz + 72.0).length() < 6.8:
+				continue
 
 			var ty: float = float(height_fn.call(tx, tz)) - 0.06
 			if ty < water_y + 0.35:
@@ -257,6 +261,8 @@ func _build_ground_tufts(height_fn: Callable, trail_x_fn: Callable, water_y: flo
 		var gx := rng.randf_range(-32.0, 32.0)
 		var gz := rng.randf_range(-74.0, -17.5)
 		if absf(gx - float(trail_x_fn.call(gz))) < 1.35 and gz > -44.0 and rng.randf() < 0.8:
+			continue
+		if Vector2(gx + 10.5, gz + 72.0).length() < 4.6:
 			continue
 		var gy: float = float(height_fn.call(gx, gz)) - 0.04
 		if gy < water_y + 0.08 or gy > 5.0:

@@ -16,17 +16,19 @@ You awaken inside a damaged containment chamber in an abandoned research facilit
 - **Echoes (Signature Mechanic):** Temporarily perceive fragments of the past—hidden routes, intact structures, lost recordings, and facility states.
 - **Respect for Player Time:** Deliberate landmarks, low-tedium survival pacing, and meaningful discoveries.
 
-## Controls (Milestone 1)
+## Controls (Chapter 1)
 | Action | Input |
 |---|---|
 | Move | `W` `A` `S` `D` |
 | Look | Mouse |
-| Sprint | `Shift` |
-| Crouch | `C` or `Ctrl` |
-| Jump | `Space` |
-| Interact / Inspect | `E` |
-| Toggle Flashlight / Suit Lamp | `F` |
-| Pause / Settings | `Esc` |
+| Sprint / Crouch / Jump & Mantle | `Shift` / `C` or `Ctrl` / `Space` |
+| Fire / Melee Attack & Reload | `Left Click` / `R` |
+| Interact / Activate Echo Pulse | `E` / `Q` |
+| Inventory, Crafting & Skills | `Tab` |
+| Quest Journal & Logs | `J` |
+| Quick Hotbar Slots | `1` – `4` |
+| Toggle Suit Lamp | `F` |
+| Pause / Save & Load / Settings | `Esc` (`F3` Developer Debug) |
 
 ## Project Structure
 ```text
@@ -42,8 +44,8 @@ GENESIS/
 ```
 
 ## Status & Playtesting
-- **Current Stage:** Milestone 1 Complete & Verified (Playable Containment Chamber 04 & Overgrowth Threshold)
+- **Current Stage:** First Playable Chapter Complete & Verified (Awakening, Combat, AI, Crafting, Haven, Echoes, The Sleeping Giant, Save/Load)
 - **Engine:** Godot `4.8.stable`
 - **Launch:** `godot --path .` (or open `project.godot` in Godot 4)
-- **Run Automated Tests:** `godot_console --headless --path . res://tests/TestRunner.tscn`
+- **Run Automated Tests:** `godot_console --path . res://tests/TestRunner.tscn`
 - **License:** MIT (`LICENSE`)

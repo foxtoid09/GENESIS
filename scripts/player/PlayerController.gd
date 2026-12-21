@@ -5,6 +5,8 @@ extends CharacterBody3D
 signal interactable_focused(prompt: String)
 signal interactable_unfocused
 signal surface_changed(is_interior: bool)
+signal echo_pulse_requested
+signal respawn_requested
 
 @export var walk_speed: float = 4.8
 @export var sprint_speed: float = 7.8
@@ -25,6 +27,11 @@ signal surface_changed(is_interior: bool)
 @onready var interaction_ray: RayCast3D = $Head/Camera3D/InteractionRay
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
 @onready var ceiling_ray: RayCast3D = $CeilingRay
+@onready var stats: PlayerStats = $PlayerStats
+@onready var inventory: InventoryComponent = $Inventory
+@onready var mantle_low_ray: RayCast3D = $MantleLowRay
+@onready var mantle_high_ray: RayCast3D = $MantleHighRay
+@onready var weapon_vm: WeaponViewModel = $Head/Camera3D/WeaponViewModel
 @onready var footstep_player: AudioStreamPlayer = $FootstepPlayer
 @onready var click_player: AudioStreamPlayer = $ClickPlayer
 
@@ -35,6 +42,11 @@ var _step_distance: float = 0.0
 var _bob_phase: float = 0.0
 var _current_target: Interactable = null
 var _was_interior: bool = true
+var _was_on_floor: bool = true
+var _last_air_vy: float = 0.0
+var _is_mantling: bool = false
+var _damage_shake: float = 0.0
+var _sprint_noise_timer: float = 0.0
 
 var _step_metal: AudioStream = preload("res://assets/audio/step_metal.wav")
 var _step_earth: AudioStream = preload("res://assets/audio/step_earth.wav")
@@ -42,11 +54,22 @@ var _click_sfx: AudioStream = preload("res://assets/audio/flashlight_click.wav")
 
 
 func _ready() -> void:
+	add_to_group("player")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	flashlight.visible = false
 	click_player.stream = _click_sfx
 	SettingsManager.settings_changed.connect(_on_settings_changed)
 	_on_settings_changed()
+	if stats:
+		stats.damaged.connect(func(_amt: float, _src: String) -> void:
+			_damage_shake = 0.14
+		)
+	if weapon_vm:
+		weapon_vm.bind(inventory, stats, camera)
+		weapon_vm.recoil_applied.connect(func(kick: float) -> void:
+			_pitch = clampf(_pitch + kick, deg_to_rad(-86.0), deg_to_rad(86.0))
+			head.rotation.x = _pitch
+		)
 
 
 func _notification(what: int) -> void:
@@ -62,7 +85,7 @@ func _on_settings_changed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if GameState.is_paused:
+	if GameState.is_paused or (stats and stats.is_dead):
 		return
 
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -71,22 +94,55 @@ func _unhandled_input(event: InputEvent) -> void:
 		_pitch = clampf(_pitch - event.relative.y * sens, deg_to_rad(-86.0), deg_to_rad(86.0))
 		head.rotation.x = _pitch
 	elif event.is_action_pressed("flashlight"):
+		if not flashlight.visible and stats and stats.suit_energy < 1.0:
+			return
 		flashlight.visible = not flashlight.visible
 		click_player.pitch_scale = randf_range(0.95, 1.06)
 		click_player.play()
 	elif event.is_action_pressed("interact"):
 		if _current_target and _current_target.can_interact():
 			_current_target.trigger_interact(self)
+	elif event.is_action_pressed("echo_pulse"):
+		echo_pulse_requested.emit()
+	elif event.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if weapon_vm:
+			weapon_vm.try_attack()
+	elif event.is_action_pressed("reload"):
+		if weapon_vm:
+			weapon_vm.try_reload()
+	else:
+		for h_idx in range(4):
+			if event.is_action_pressed("hotbar_%d" % (h_idx + 1)):
+				if inventory:
+					inventory.activate_hotbar(h_idx, stats)
+				break
 
 
 func _physics_process(delta: float) -> void:
-	if GameState.is_paused:
+	if GameState.is_paused or (stats and stats.is_dead):
+		return
+
+	if _is_mantling:
+		_update_interaction_ray()
 		return
 
 	_handle_crouch(delta)
 	_handle_movement(delta)
 	_update_interaction_ray()
 	_update_interior_state()
+
+	var is_sprinting_now := Input.is_action_pressed("sprint") and Input.get_vector("move_left", "move_right", "move_forward", "move_back").y < -0.1 and Vector2(velocity.x, velocity.z).length() > walk_speed + 0.3
+	if weapon_vm:
+		weapon_vm.update_movement_sway(Vector2(velocity.x, velocity.z).length(), is_sprinting_now)
+	if stats:
+		stats.tick(delta, is_sprinting_now, flashlight.visible)
+		if flashlight.visible and stats.suit_energy <= 0.2:
+			flashlight.visible = false
+	if is_sprinting_now:
+		_sprint_noise_timer += delta
+		if _sprint_noise_timer >= 0.45:
+			_sprint_noise_timer = 0.0
+			get_tree().call_group("noise_listeners", "on_world_noise", global_position, 11.0, self)
 
 
 func _handle_crouch(delta: float) -> void:
@@ -108,14 +164,26 @@ func _handle_crouch(delta: float) -> void:
 
 func _handle_movement(delta: float) -> void:
 	if is_on_floor():
+		if not _was_on_floor and _last_air_vy < -11.5:
+			var fall_dmg := (absf(_last_air_vy) - 11.5) * 5.2
+			if stats:
+				stats.take_damage(fall_dmg, "fall")
+			_play_footstep()
+		_was_on_floor = true
+		_last_air_vy = 0.0
 		_coyote_timer = 0.12
 	else:
+		_was_on_floor = false
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
 		velocity.y -= gravity * delta
+		_last_air_vy = minf(_last_air_vy, velocity.y)
 
-	if Input.is_action_just_pressed("jump") and _coyote_timer > 0.0 and not _is_crouching:
-		velocity.y = jump_velocity
-		_coyote_timer = 0.0
+	if Input.is_action_just_pressed("jump") and not _is_crouching:
+		if _try_mantle():
+			return
+		if _coyote_timer > 0.0 and (not stats or stats.consume_stamina(8.0)):
+			velocity.y = jump_velocity
+			_coyote_timer = 0.0
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var forward := -global_transform.basis.z
@@ -125,11 +193,12 @@ func _handle_movement(delta: float) -> void:
 	if move_dir.length_squared() > 0.001:
 		move_dir = move_dir.normalized()
 
-	var target_speed := walk_speed
+	var spd_mult := stats.get_speed_multiplier() if stats else 1.0
+	var target_speed := walk_speed * spd_mult
 	if _is_crouching:
-		target_speed = crouch_speed
-	elif Input.is_action_pressed("sprint") and input_vec.y < -0.1:
-		target_speed = sprint_speed
+		target_speed = crouch_speed * spd_mult
+	elif Input.is_action_pressed("sprint") and input_vec.y < -0.1 and (not stats or stats.can_sprint()):
+		target_speed = sprint_speed * spd_mult
 
 	var target_vel := move_dir * target_speed
 	var accel := accel_ground if is_on_floor() else accel_air
@@ -138,20 +207,45 @@ func _handle_movement(delta: float) -> void:
 
 	move_and_slide()
 
-	# Head bob & footsteps
+	# Head bob, damage micro-kick & footsteps
 	var horiz_speed := Vector2(velocity.x, velocity.z).length()
+	var target_cam_pos := Vector3.ZERO
+	if _damage_shake > 0.0:
+		_damage_shake = maxf(0.0, _damage_shake - delta)
+		target_cam_pos += Vector3(randf_range(-0.04, 0.04), randf_range(-0.03, 0.03), 0.0)
 	if is_on_floor() and horiz_speed > 0.4:
-		_bob_phase += delta * horiz_speed * 1.9
-		camera.position.y = sin(_bob_phase) * 0.032
-		camera.position.x = cos(_bob_phase * 0.5) * 0.016
+		if SettingsManager.camera_bob_enabled:
+			_bob_phase += delta * horiz_speed * 1.9
+			target_cam_pos += Vector3(cos(_bob_phase * 0.5) * 0.014, sin(_bob_phase) * 0.028, 0.0)
+		camera.position = camera.position.lerp(target_cam_pos, clampf(delta * 16.0, 0.0, 1.0))
 		_step_distance += horiz_speed * delta
-		var stride := 2.15 if target_speed > walk_speed + 0.5 else 1.75
+		var stride := 2.15 if target_speed > walk_speed * spd_mult + 0.5 else 1.75
 		if _step_distance >= stride:
 			_step_distance = 0.0
 			_play_footstep()
 	else:
-		camera.position = camera.position.lerp(Vector3.ZERO, clampf(delta * 10.0, 0.0, 1.0))
+		camera.position = camera.position.lerp(target_cam_pos, clampf(delta * 10.0, 0.0, 1.0))
 		_step_distance = 1.2
+
+
+func _try_mantle() -> bool:
+	if is_on_floor() or not mantle_low_ray or not mantle_high_ray:
+		return false
+	if not mantle_low_ray.is_colliding() or mantle_high_ray.is_colliding():
+		return false
+	if Input.get_vector("move_left", "move_right", "move_forward", "move_back").y >= 0.0:
+		return false
+	_is_mantling = true
+	var dest := global_position + (-global_transform.basis.z * 0.55) + Vector3(0.0, 1.05, 0.0)
+	var tw := create_tween()
+	tw.set_trans(Tween.TRANS_QUAD)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "global_position", dest, 0.20)
+	tw.finished.connect(func() -> void:
+		_is_mantling = false
+		velocity.y = 0.0
+	)
+	return true
 
 
 func _play_footstep() -> void:

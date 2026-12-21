@@ -109,6 +109,81 @@ def gen_ambience_wind() -> None:
     save_wav((wind * 0.45 + shimmer) * 0.35, "ambience_wind.wav", loop_fade=True)
 
 
+def gen_combat_sfx() -> None:
+    rng = np.random.default_rng(21)
+    # Pistol fire
+    t = np.linspace(0, 0.24, int(SR * 0.24), endpoint=False)
+    crack = bandpass(rng.normal(0, 1, len(t)), 600, 4800) * np.exp(-t * 36)
+    punch = np.sin(2 * np.pi * (240 * np.exp(-t * 28) + 65) * t) * np.exp(-t * 24)
+    save_wav((crack * 0.65 + punch * 0.55) * 0.85, "pistol_fire.wav")
+
+    # Scattergun fire
+    ts = np.linspace(0, 0.45, int(SR * 0.45), endpoint=False)
+    boom = lowpass(rng.normal(0, 1, len(ts)), 1400) * np.exp(-ts * 10)
+    sub = np.sin(2 * np.pi * (165 * np.exp(-ts * 18) + 42) * ts) * np.exp(-ts * 14)
+    rack = bandpass(rng.normal(0, 1, len(ts)), 1200, 3400) * np.exp(-((ts - 0.14) ** 2) / 0.002) * 0.4
+    save_wav((boom * 0.8 + sub * 0.7 + rack) * 0.9, "scattergun_fire.wav")
+
+    # Baton swing
+    tw = np.linspace(0, 0.18, int(SR * 0.18), endpoint=False)
+    whoosh = bandpass(rng.normal(0, 1, len(tw)), 400, 2200) * np.sin(np.pi * tw / 0.18)
+    hum = np.sin(2 * np.pi * (320 + 180 * tw / 0.18) * tw) * 0.18
+    save_wav((whoosh * 0.55 + hum) * 0.65, "baton_swing.wav")
+
+    # Baton electric hit
+    th = np.linspace(0, 0.22, int(SR * 0.22), endpoint=False)
+    zap = np.sin(2 * np.pi * 190 * th + 4.0 * np.sin(2 * np.pi * 55 * th)) * np.exp(-th * 16)
+    spark = bandpass(rng.normal(0, 1, len(th)), 1800, 6200) * np.exp(-th * 22)
+    save_wav((zap * 0.55 + spark * 0.5) * 0.8, "baton_hit.wav")
+
+    # Reload click & empty click
+    tr = np.linspace(0, 0.28, int(SR * 0.28), endpoint=False)
+    c1 = bandpass(rng.normal(0, 1, len(tr)), 1400, 5200) * np.exp(-((tr - 0.04) ** 2) / 0.00018)
+    c2 = bandpass(rng.normal(0, 1, len(tr)), 900, 3800) * np.exp(-((tr - 0.17) ** 2) / 0.00025) * 0.9
+    save_wav((c1 + c2) * 0.7, "reload_click.wav")
+
+    te = np.linspace(0, 0.08, int(SR * 0.08), endpoint=False)
+    save_wav(bandpass(rng.normal(0, 1, len(te)), 2000, 5800) * np.exp(-te * 85) * 0.55, "empty_click.wav")
+
+
+def gen_gameplay_sfx() -> None:
+    rng = np.random.default_rng(31)
+    # Item pickup
+    tp = np.linspace(0, 0.14, int(SR * 0.14), endpoint=False)
+    save_wav((np.sin(2 * np.pi * 660 * tp) * np.exp(-tp * 22) + np.sin(2 * np.pi * 990 * tp) * np.exp(-tp * 18) * 0.6) * 0.38, "pickup_item.wav")
+
+    # Echo resonance pulse
+    te = np.linspace(0, 1.35, int(SR * 1.35), endpoint=False)
+    chord = (
+        np.sin(2 * np.pi * 220 * te) * 0.40
+        + np.sin(2 * np.pi * 330 * te) * 0.30
+        + np.sin(2 * np.pi * 440 * te) * 0.22
+        + np.sin(2 * np.pi * 659.25 * te) * 0.14
+    )
+    env = np.sin(np.pi * np.clip(te / 1.35, 0, 1)) ** 0.7 * np.exp(-te * 1.4)
+    shimmer = bandpass(rng.normal(0, 1, len(te)), 1100, 3600) * env * 0.18
+    save_wav((chord * env + shimmer) * 0.65, "echo_pulse.wav")
+
+    # Quest complete / unlock chime
+    tq1 = np.linspace(0, 0.14, int(SR * 0.14), endpoint=False)
+    tq2 = np.linspace(0, 0.16, int(SR * 0.16), endpoint=False)
+    tq3 = np.linspace(0, 0.36, int(SR * 0.36), endpoint=False)
+    n1 = np.sin(2 * np.pi * 440 * tq1) * np.exp(-tq1 * 12)
+    n2 = np.sin(2 * np.pi * 554.37 * tq2) * np.exp(-tq2 * 10)
+    n3 = np.sin(2 * np.pi * 659.25 * tq3) * np.exp(-tq3 * 6)
+    save_wav(np.concatenate([n1, n2, n3]) * 0.42, "quest_complete.wav")
+
+    # Enemy hit & alert & player hurt
+    th = np.linspace(0, 0.12, int(SR * 0.12), endpoint=False)
+    save_wav((np.sin(2 * np.pi * 150 * np.exp(-th * 20) * th) * 0.6 + lowpass(rng.normal(0, 1, len(th)), 1200) * 0.4) * np.exp(-th * 26) * 0.7, "enemy_hit.wav")
+
+    ta = np.linspace(0, 0.32, int(SR * 0.32), endpoint=False)
+    save_wav((np.sin(2 * np.pi * (420 + 260 * np.sin(ta * 14)) * ta) * np.exp(-ta * 7)) * 0.45, "enemy_alert.wav")
+
+    tp2 = np.linspace(0, 0.25, int(SR * 0.25), endpoint=False)
+    save_wav((np.sin(2 * np.pi * 92 * tp2) * np.exp(-tp2 * 14) + lowpass(rng.normal(0, 1, len(tp2)), 650) * np.exp(-tp2 * 18) * 0.6) * 0.7, "player_hurt.wav")
+
+
 if __name__ == "__main__":
     gen_step_metal()
     gen_step_earth()
@@ -117,3 +192,5 @@ if __name__ == "__main__":
     gen_flashlight_click()
     gen_ambience_chamber()
     gen_ambience_wind()
+    gen_combat_sfx()
+    gen_gameplay_sfx()

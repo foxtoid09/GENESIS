@@ -1,0 +1,7 @@
+# First-Person Damaged Genesis Exploration Suit Forearm & Gloved Hand
+_forearm = box(0.085, 0.28, 0.08) | bevel("top_rim", 0.015) | move(0.0, -0.14, 0.0)
+_cuff = box(0.105, 0.06, 0.10) | bevel("top_rim", 0.012) | move(0.0, -0.02, 0.0)
+_palm = box(0.08, 0.09, 0.065) | bevel("top_rim", 0.012) | move(0.0, 0.06, 0.01)
+_fingers = box(0.072, 0.055, 0.055) | move(0.0, 0.11, 0.0)
+arm_suit = _forearm | add(_cuff) | add(_palm) | add(_fingers) | mat("SuitWeave", color=(0.24, 0.29, 0.30), roughness=0.72, metallic=0.22)
+wrist_strip = box(0.022, 0.045, 0.014) | move(-0.046, -0.02, 0.032) | mat("SuitCyan", color=(0.22, 0.92, 0.80), roughness=0.2, metallic=0.05)

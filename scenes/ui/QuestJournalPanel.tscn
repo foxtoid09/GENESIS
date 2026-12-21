@@ -1,0 +1,81 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/QuestJournalPanel.gd" id="1_journal"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_j"]
+bg_color = Color(0.04, 0.06, 0.075, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.88, 0.76, 0.85)
+
+[node name="QuestJournalPanel" type="PanelContainer"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -330.0
+offset_top = -210.0
+offset_right = 330.0
+offset_bottom = 210.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_j")
+script = ExtResource("1_journal")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.24, 0.92, 0.80, 1)
+theme_override_font_sizes/font_size = 18
+text = "MISSION JOURNAL & INTEL [J]"
+
+[node name="CloseBtn" type="Button" parent="Margin/VBox/Header"]
+custom_minimum_size = Vector2(96, 28)
+layout_mode = 2
+text = "CLOSE"
+
+[node name="Tabs" type="TabContainer" parent="Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="QUESTS" type="MarginContainer" parent="Margin/VBox/Tabs"]
+layout_mode = 2
+theme_override_constants/margin_top = 8
+metadata/_tab_index = 0
+
+[node name="QuestsText" type="RichTextLabel" parent="Margin/VBox/Tabs/QUESTS"]
+layout_mode = 2
+bbcode_enabled = true
+text = "Loading..."
+
+[node name="LOGS" type="MarginContainer" parent="Margin/VBox/Tabs"]
+visible = false
+layout_mode = 2
+theme_override_constants/margin_top = 8
+metadata/_tab_index = 1
+
+[node name="LogsText" type="RichTextLabel" parent="Margin/VBox/Tabs/LOGS"]
+layout_mode = 2
+bbcode_enabled = true
+text = "Loading..."
+
+[connection signal="pressed" from="Margin/VBox/Header/CloseBtn" to="." method="close_journal"]

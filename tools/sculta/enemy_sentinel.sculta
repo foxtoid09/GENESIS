@@ -1,0 +1,8 @@
+# Sentinel Drone (Hovering Ancient Genesis Security Machine)
+_core = box(0.56, 0.56, 0.54) | bevel("top_rim", 0.12) | move(0.0, 0.0, 1.45)
+_hood = box(0.66, 0.48, 0.22) | bevel("top_rim", 0.06) | move(0.0, -0.02, 1.72)
+_wing_l = box(0.16, 0.42, 0.52) | bevel("top_rim", 0.03) | rot(0, 0, 14) | move(-0.44, 0.0, 1.42)
+_wing_r = box(0.16, 0.42, 0.52) | bevel("top_rim", 0.03) | rot(0, 0, -14) | move(0.44, 0.0, 1.42)
+_tail = box(0.18, 0.28, 0.18) | rot(18, 0, 0) | move(0.0, -0.34, 1.38)
+sentinel_hull = _core | add(_hood) | add(_wing_l) | add(_wing_r) | add(_tail) | mat("SentinelAlloy", color=(0.24, 0.28, 0.32), roughness=0.38, metallic=0.72)
+sentinel_eye = box(0.24, 0.12, 0.16) | move(0.0, 0.28, 1.46) | mat("SentinelLens", color=(0.95, 0.24, 0.22), roughness=0.15, metallic=0.1)

@@ -25,14 +25,13 @@
   - [x] Fixed P0 water depth/UV/normal/reflection defects (`depth_draw_never`, sinusoidal normals, stream clearance).
   - [x] Upgraded flanking mountains (domain-warped ridged terraces + `cliff_ledge.glb`), angular trail crags, Halo layering, interior readability, `retro_enabled` / `water_quality` settings, and `F3` `DebugOverlay`.
   - [x] Verified **20/20 PASS** in `TestRunner.tscn` + before/after/moving-camera screenshots (`60.0 FPS` Medium & High).
-- [ ] **Milestone 2 — The Overgrowth (Open World Slice)**
-  - Seeded chunked terrain, foliage MultiMesh, roads/ruins, water, day-night cycle, weather, distant landmarks.
-- [ ] **Milestone 3 — Survival Systems**
-  - Health, stamina, hunger, thirst, gathering, campfires, crafting, versioned save/load.
-- [ ] **Milestone 4 — Combat & Creatures**
-  - Melee & ranged tools, telegraphed enemy FSM AI, hit feedback, wildlife, respawn loop.
-- [ ] **Milestone 5 — RPG, Factions & Echoes**
-  - NPCs, dialogue, quests, progression, Echoes phase-shift mechanic.
-- [ ] **Milestone 6 — Vertical Slice (~500x500m, 8+ locations, 1 underground facility, Echo puzzle)**
+- [x] **Core Gameplay Systems & First Playable Chapter (Batches A–F)**
+  - [x] Responsive FPS movement (mantle, fall damage, surface footsteps, rebindable controls) + Survival Stats + Atomic Inventory & Hotbar.
+  - [x] Sculta FP arms, 3 weapons (Shock Baton, Service Pistol, Industrial Scattergun), 3 enemies (Strider, Sentinel Drone, Hollow), FSM AI & terrain NavigationRegion3D.
+  - [x] Loot containers, field/workbench crafting, campfire recovery, 4-branch RPG progression, Death/Respawn.
+  - [x] Haven Settlement (`Elias`, `Lyra`, `Silas`, `Nara`), branching dialogue, trading, `QuestManager` + `[J]` Journal.
+  - [x] Signature Echo reconstruction mechanic (`EchoNode` + `echo_ghost.gdshader`) + Complete Chapter 1 Sequences A–F + atomic `SaveSystem`.
+  - [x] Verified **40/40 PASS** in `TestRunner.tscn` + `00..16` screenshots (`61.5 FPS` Medium / `60.7 FPS` High).
+- [ ] **Milestone 6 — Full Vertical Slice (~500×500m Overgrowth Expansion & Underground Facility)**
 - [ ] **Milestone 7 — Expansion**
 - [ ] **Milestone 8 — Release Preparation**

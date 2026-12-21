@@ -120,9 +120,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -210.0
-offset_top = -150.0
+offset_top = -180.0
 offset_right = 210.0
-offset_bottom = 150.0
+offset_bottom = 180.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_card")
@@ -156,10 +156,16 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
+[node name="ContinueBtn" type="Button" parent="CenterPanel/Margin/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "CONTINUE EXPEDITION"
+
 [node name="StartBtn" type="Button" parent="CenterPanel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
-text = "AWAKEN (ENTER CONTAINMENT)"
+text = "AWAKEN (NEW GAME)"
 
 [node name="SettingsBtn" type="Button" parent="CenterPanel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 38)
@@ -186,12 +192,13 @@ grow_horizontal = 0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.65, 0.74, 0.72, 0.7)
 theme_override_font_sizes/font_size = 12
-text = "VISUAL OVERHAUL BUILD // 100% OFFLINE"
+text = "CHAPTER 1 VERTICAL SLICE // 100% OFFLINE"
 horizontal_alignment = 2
 
 [node name="SettingsMenu" parent="." instance=ExtResource("2_settings")]
 visible = false
 
+[connection signal="pressed" from="CenterPanel/Margin/VBox/ContinueBtn" to="." method="_on_continue_pressed"]
 [connection signal="pressed" from="CenterPanel/Margin/VBox/StartBtn" to="." method="_on_start_pressed"]
 [connection signal="pressed" from="CenterPanel/Margin/VBox/SettingsBtn" to="." method="_on_settings_pressed"]
 [connection signal="pressed" from="CenterPanel/Margin/VBox/QuitBtn" to="." method="_on_quit_pressed"]

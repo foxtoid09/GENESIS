@@ -62,8 +62,9 @@ func _run_capture() -> void:
 	player.head.rotation.x = deg_to_rad(-3.0)
 	await _save_shot("02_interior_corridor")
 
-	# 3. Exit into The Overgrowth (airlock open from bunker deck reveal)
-	world.airlock_door.set_open(true)
+	# 3. Exit into The Overgrowth (install fuse + open airlock from bunker deck reveal)
+	player.inventory.add_item("vault_power_fuse", 1)
+	world.airlock_switch.trigger_interact(player)
 	for _i in range(95):
 		await tree.process_frame
 	player.global_position = Vector3(0.0, 0.05, -14.6)
@@ -161,6 +162,44 @@ func _run_capture() -> void:
 	await _save_shot("12_no_retro_check")
 	SettingsManager.retro_enabled = true
 	SettingsManager.apply_preset("Medium")
+
+	# 13. First-Person Equipment & Combat Check (Service Pistol held near Ruins)
+	player.inventory.add_item("pistol_service", 1)
+	player.inventory.add_item("ammo_9mm", 12)
+	player.inventory.equip_weapon("pistol_service")
+	player.global_position = Vector3(2.8, world._terrain_height(2.8, -36.5) + 0.1, -36.5)
+	player.rotation.y = deg_to_rad(18.0)
+	player.head.rotation.x = deg_to_rad(2.0)
+	await _save_shot("13_weapon_combat")
+
+	# 14. Signature Echo Reconstruction (Monolith Relay Ruins)
+	for e in tree.get_nodes_in_group("echo_nodes"):
+		if e is EchoNode:
+			(e as EchoNode).activate(player)
+	if game.hud:
+		game.hud.close_log()
+	player.global_position = Vector3(3.4, world._terrain_height(3.4, -36.5) + 0.1, -36.5)
+	player.rotation.y = deg_to_rad(26.0)
+	player.head.rotation.x = deg_to_rad(6.0)
+	for _e in range(25):
+		await tree.process_frame
+	await _save_shot("14_echo_reconstruction")
+
+	# 15. Haven Settlement & Settler NPCs
+	player.global_position = Vector3(13.8, world._terrain_height(13.8, -50.8) + 0.2, -50.8)
+	player.rotation.y = deg_to_rad(-92.0)
+	player.head.rotation.x = deg_to_rad(-4.0)
+	for _h in range(10):
+		await tree.process_frame
+	await _save_shot("15_haven_settlement")
+
+	# 16. Halo Observation Station & Sentinel Defenders
+	player.global_position = Vector3(-8.5, world._terrain_height(-8.5, -67.5) + 0.3, -67.5)
+	player.rotation.y = deg_to_rad(18.0)
+	player.head.rotation.x = deg_to_rad(4.0)
+	for _s in range(10):
+		await tree.process_frame
+	await _save_shot("16_halo_station_ending")
 
 	# 8. Nighttime Environment (unobstructed view past ruined arch, pause menu cleared)
 	GameState.set_paused(false)

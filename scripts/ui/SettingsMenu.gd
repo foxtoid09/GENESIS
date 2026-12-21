@@ -31,10 +31,18 @@ signal closed
 @onready var water_check: CheckButton = $Panel/Margin/VBox/Toggles/WaterCheck
 @onready var fullscreen_check: CheckButton = $Panel/Margin/VBox/Toggles/FullscreenCheck
 @onready var vsync_check: CheckButton = $Panel/Margin/VBox/Toggles/VsyncCheck
+@onready var bob_check: CheckButton = $Panel/Margin/VBox/Toggles/BobCheck
+@onready var action_option: OptionButton = $Panel/Margin/VBox/RebindRow/ActionOption
+@onready var rebind_btn: Button = $Panel/Margin/VBox/RebindRow/RebindBtn
+
+var _awaiting_rebind: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	action_option.clear()
+	for a in SettingsManager.REBINDABLE_ACTIONS:
+		action_option.add_item(a.capitalize().replace("_", " "))
 	sync_from_settings()
 
 
@@ -60,6 +68,7 @@ func sync_from_settings() -> void:
 	water_check.set_pressed_no_signal(SettingsManager.water_quality >= 1)
 	fullscreen_check.set_pressed_no_signal(SettingsManager.fullscreen)
 	vsync_check.set_pressed_no_signal(SettingsManager.vsync_enabled)
+	bob_check.set_pressed_no_signal(SettingsManager.camera_bob_enabled)
 	_refresh_labels()
 
 
@@ -70,6 +79,9 @@ func _refresh_labels() -> void:
 	scale_val.text = "%d%%" % int(scale_slider.value)
 	dist_val.text = "%d m" % int(dist_slider.value)
 	veg_val.text = "%d%%" % int(veg_slider.value)
+	if not _awaiting_rebind and action_option.item_count > 0:
+		var act := SettingsManager.REBINDABLE_ACTIONS[clampi(action_option.selected, 0, SettingsManager.REBINDABLE_ACTIONS.size() - 1)]
+		rebind_btn.text = "KEY: " + SettingsManager.get_action_key_label(act)
 
 
 func _on_preset_low() -> void:
@@ -193,7 +205,41 @@ func _on_vsync_toggled(pressed: bool) -> void:
 	SettingsManager.apply_all()
 
 
+func _on_bob_toggled(pressed: bool) -> void:
+	SettingsManager.camera_bob_enabled = pressed
+	SettingsManager.apply_all()
+
+
+func _on_rebind_action_selected(_idx: int) -> void:
+	_awaiting_rebind = false
+	_refresh_labels()
+
+
+func _on_rebind_pressed() -> void:
+	_awaiting_rebind = true
+	rebind_btn.text = "PRESS A KEY..."
+
+
+func _input(event: InputEvent) -> void:
+	if not _awaiting_rebind or not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var kev := event as InputEventKey
+		if kev.physical_keycode == KEY_ESCAPE:
+			_awaiting_rebind = false
+			_refresh_labels()
+			get_viewport().set_input_as_handled()
+			return
+		var act := SettingsManager.REBINDABLE_ACTIONS[clampi(action_option.selected, 0, SettingsManager.REBINDABLE_ACTIONS.size() - 1)]
+		var code := int(kev.physical_keycode if kev.physical_keycode != 0 else kev.keycode)
+		SettingsManager.rebind_action(act, code)
+		_awaiting_rebind = false
+		_refresh_labels()
+		get_viewport().set_input_as_handled()
+
+
 func _on_back_pressed() -> void:
+	_awaiting_rebind = false
 	SettingsManager.save_settings()
 	visible = false
 	closed.emit()

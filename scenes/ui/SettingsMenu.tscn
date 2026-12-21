@@ -27,9 +27,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -310.0
-offset_top = -295.0
+offset_top = -312.0
 offset_right = 310.0
-offset_bottom = 295.0
+offset_bottom = 312.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -255,6 +255,28 @@ layout_mode = 2
 button_pressed = true
 text = "V-Sync"
 
+[node name="BobCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Camera Head-Bob"
+
+[node name="RebindRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RebindLabel" type="Label" parent="Panel/Margin/VBox/RebindRow"]
+layout_mode = 2
+text = "Keybind:"
+
+[node name="ActionOption" type="OptionButton" parent="Panel/Margin/VBox/RebindRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="RebindBtn" type="Button" parent="Panel/Margin/VBox/RebindRow"]
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+text = "KEY: W"
+
 [node name="BackButton" type="Button" parent="Panel/Margin/VBox"]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -283,4 +305,7 @@ text = "SAVE & RETURN"
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/WaterCheck" to="." method="_on_water_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/FullscreenCheck" to="." method="_on_fullscreen_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/VsyncCheck" to="." method="_on_vsync_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/BobCheck" to="." method="_on_bob_toggled"]
+[connection signal="item_selected" from="Panel/Margin/VBox/RebindRow/ActionOption" to="." method="_on_rebind_action_selected"]
+[connection signal="pressed" from="Panel/Margin/VBox/RebindRow/RebindBtn" to="." method="_on_rebind_pressed"]
 [connection signal="pressed" from="Panel/Margin/VBox/BackButton" to="." method="_on_back_pressed"]

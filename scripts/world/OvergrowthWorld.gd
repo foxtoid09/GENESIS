@@ -92,6 +92,7 @@ var _time_accum: float = 0.0
 
 
 func _ready() -> void:
+	add_to_group("world_root")
 	_build_chamber_and_corridor()
 	_build_bunker_overlook()
 	_build_overgrowth_terrain()
@@ -114,10 +115,32 @@ func _ready() -> void:
 	_build_gi_occluders_and_fog_volumes()
 	_build_decals()
 	_build_ambient_vfx()
+	OvergrowthChapterBuilder.populate(self)
+	_build_navigation_mesh()
 	_wire_interactions()
 	_setup_audio()
 	SettingsManager.settings_changed.connect(_on_settings_changed)
 	_on_settings_changed()
+
+
+func _build_navigation_mesh() -> void:
+	if not terrain_mesh_inst or not terrain_mesh_inst.mesh:
+		return
+	var nav_reg := NavigationRegion3D.new()
+	nav_reg.name = "OvergrowthNavRegion"
+	var nav_mesh := NavigationMesh.new()
+	nav_mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nav_mesh.agent_radius = 0.5
+	nav_mesh.agent_height = 1.75
+	nav_mesh.agent_max_climb = 0.75
+	nav_mesh.agent_max_slope = 48.0
+	nav_mesh.cell_size = 0.5
+	nav_mesh.cell_height = 0.25
+	nav_reg.navigation_mesh = nav_mesh
+	$OvergrowthExterior.add_child(nav_reg)
+	var src_geom := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nav_mesh, src_geom, $OvergrowthExterior)
+	NavigationServer3D.bake_from_source_geometry_data(nav_mesh, src_geom)
 
 
 func _process(delta: float) -> void:
@@ -420,6 +443,14 @@ func _terrain_height(x: float, z: float) -> float:
 	var valley_drop := -1.85
 
 	var h := valley_drop + n_macro + n_ridge * (1.0 - trail_flatten * 0.75) + n_detail + cliff_l + cliff_r + stream_carve + rear_hill + ridge_horizon
+	var d_haven := Vector2(x - 18.5, z + 51.0).length()
+	if d_haven < 13.0:
+		var t_haven := 1.0 - smoothstep(7.2, 13.0, d_haven)
+		h = lerpf(h, -0.35, t_haven)
+	var d_obs := Vector2(x + 10.5, z + 72.0).length()
+	if d_obs < 12.0:
+		var t_obs := 1.0 - smoothstep(7.0, 12.0, d_obs)
+		h = lerpf(h, 2.85, t_obs)
 	if z > -22.0 and z < -17.5 and absf(x) < 4.5:
 		h = lerpf(-1.68, h, clampf((-18.5 - z) / 3.5, 0.0, 1.0))
 	if z > -18.0 and z < 7.5 and absf(x) < 8.5:
@@ -597,8 +628,8 @@ func _populate_overgrowth_props() -> void:
 
 	for cs in [
 		Vector3(-18.5, 0.0, -22.0), Vector3(-22.0, 0.0, -36.0), Vector3(-20.0, 0.0, -52.0),
-		Vector3(19.0, 0.0, -24.0), Vector3(23.0, 0.0, -40.0), Vector3(21.0, 0.0, -56.0),
-		Vector3(-14.0, 0.0, -72.0), Vector3(15.0, 0.0, -78.0), Vector3(-26.0, 0.0, -84.0),
+		Vector3(19.0, 0.0, -24.0), Vector3(23.0, 0.0, -40.0), Vector3(26.5, 0.0, -56.0),
+		Vector3(-18.0, 0.0, -72.0), Vector3(15.0, 0.0, -78.0), Vector3(-26.0, 0.0, -84.0),
 	]:
 		var sc := rng.randf_range(1.15, 1.75)
 		_spawn_prop(_scene_cliff, cs, rng.randf_range(0.0, TAU), Vector3.ONE * sc, Vector3(5.0 * sc, 4.0 * sc, 4.0 * sc))
@@ -606,7 +637,7 @@ func _populate_overgrowth_props() -> void:
 	for cl_spec in [
 		[Vector3(14.8, 0.0, -25.0), -0.45, 1.15],
 		[Vector3(17.2, 0.0, -34.0), -0.85, 1.30],
-		[Vector3(18.5, 0.0, -48.0), -0.55, 1.40],
+		[Vector3(26.2, 0.0, -49.5), -0.55, 1.40],
 		[Vector3(-15.5, 0.0, -28.0), 0.70, 1.20],
 		[Vector3(-17.8, 0.0, -42.0), 0.95, 1.35],
 		[mega_pos + Vector3(-8.5, 0.0, 6.0), 0.40, 1.65],
@@ -859,15 +890,37 @@ func _spawn_prop(
 
 func _wire_interactions() -> void:
 	var ext_switch: Interactable = $ContainmentChamber/AirlockSwitchExt/Interactable
-	var toggle_airlock := func(_actor: Node3D) -> void:
+	var toggle_airlock := func(actor: Node3D) -> void:
 		if not airlock_door:
 			return
+		var inv: InventoryComponent = actor.get_node_or_null("Inventory") as InventoryComponent if actor else null
+		if not airlock_door.is_open and not bool(GameState.get_flag("airlock_powered", false)):
+			if inv and inv.has_item("vault_power_fuse", 1):
+				inv.remove_item("vault_power_fuse", 1)
+				GameState.set_flag("airlock_powered", true)
+				GameState.record_toast("Auxiliary Power Fuse installed — Airlock Override active!")
+			else:
+				GameState.record_toast("AIRLOCK UNPOWERED: Recover the Auxiliary Power Fuse in the observation alcove.")
+				return
 		airlock_door.toggle()
+		if airlock_door.is_open:
+			QuestManager.report_event("interact", "airlock_open", 1)
 		var label := "[E] Close Airlock" if airlock_door.is_open else "[E] Open Airlock"
 		if airlock_switch:
 			airlock_switch.prompt_text = label
 		if ext_switch:
 			ext_switch.prompt_text = label
+
+	if player and player.inventory:
+		player.inventory.inventory_changed.connect(func() -> void:
+			if player.inventory.has_item("vault_power_fuse", 1):
+				QuestManager.report_event("collect", "vault_power_fuse", 1)
+			if player.inventory.has_item("echo_cipher_core", 1):
+				QuestManager.report_event("collect", "echo_cipher_core", 1)
+			var bio_cnt := player.inventory.get_count("bio_sample")
+			if bio_cnt > 0:
+				QuestManager.report_event("collect", "bio_sample", bio_cnt)
+		)
 
 	if airlock_switch:
 		airlock_switch.interacted.connect(toggle_airlock)

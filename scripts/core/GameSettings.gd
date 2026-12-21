@@ -6,9 +6,17 @@ signal settings_changed
 const SETTINGS_PATH := "user://settings.cfg"
 const SETTINGS_VERSION := 2
 
+const REBINDABLE_ACTIONS: Array[String] = [
+	"move_forward", "move_back", "move_left", "move_right",
+	"sprint", "crouch", "jump", "interact", "flashlight",
+	"reload", "echo_pulse", "inventory", "journal"
+]
+
 var mouse_sensitivity: float = 0.0022
 var fov: float = 78.0
 var master_volume_db: float = -4.0
+var camera_bob_enabled: bool = true
+var keybindings: Dictionary = {}
 
 # Retro & Graphics settings
 var retro_enabled: bool = true
@@ -81,13 +89,48 @@ func apply_all() -> void:
 
 	var vsync_mode := DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED
 	DisplayServer.window_set_vsync_mode(vsync_mode)
+	_apply_keybindings()
 	settings_changed.emit()
+
+
+func _apply_keybindings() -> void:
+	for action in REBINDABLE_ACTIONS:
+		if not keybindings.has(action):
+			continue
+		var code := int(keybindings[action])
+		if code <= 0:
+			continue
+		InputMap.action_erase_events(action)
+		var ev := InputEventKey.new()
+		ev.physical_keycode = code as Key
+		InputMap.action_add_event(action, ev)
+
+
+func rebind_action(action: String, physical_keycode: int) -> void:
+	if not REBINDABLE_ACTIONS.has(action) or physical_keycode <= 0:
+		return
+	keybindings[action] = physical_keycode
+	_apply_keybindings()
+	settings_changed.emit()
+
+
+func get_action_key_label(action: String) -> String:
+	var events := InputMap.action_get_events(action)
+	for ev in events:
+		if ev is InputEventKey:
+			var kc: Key = (ev as InputEventKey).physical_keycode
+			if kc == 0:
+				kc = (ev as InputEventKey).keycode
+			return OS.get_keycode_string(kc)
+	return "?"
 
 
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "version", SETTINGS_VERSION)
 	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
+	cfg.set_value("controls", "camera_bob_enabled", camera_bob_enabled)
+	cfg.set_value("controls", "keybindings", keybindings)
 	cfg.set_value("camera", "fov", fov)
 	cfg.set_value("audio", "master_volume_db", master_volume_db)
 	cfg.set_value("graphics", "retro_enabled", retro_enabled)
@@ -115,6 +158,10 @@ func load_settings() -> void:
 	if cfg.load(SETTINGS_PATH) != OK:
 		return
 	mouse_sensitivity = clampf(float(cfg.get_value("controls", "mouse_sensitivity", mouse_sensitivity)), 0.0005, 0.01)
+	camera_bob_enabled = bool(cfg.get_value("controls", "camera_bob_enabled", camera_bob_enabled))
+	var saved_keys: Variant = cfg.get_value("controls", "keybindings", {})
+	if saved_keys is Dictionary:
+		keybindings = (saved_keys as Dictionary).duplicate()
 	fov = clampf(float(cfg.get_value("camera", "fov", fov)), 60.0, 110.0)
 	master_volume_db = clampf(float(cfg.get_value("audio", "master_volume_db", master_volume_db)), -40.0, 6.0)
 	retro_enabled = bool(cfg.get_value("graphics", "retro_enabled", retro_enabled))

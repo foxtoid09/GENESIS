@@ -23,6 +23,7 @@ var _mode_idx: int = 0
 var _bypass_retro: bool = false
 var _bypass_water: bool = false
 var _bypass_fog: bool = false
+var _ai_debug: bool = false
 var _accum: float = 0.0
 
 
@@ -79,6 +80,11 @@ func toggle_bypass_fog() -> void:
 	_refresh_labels()
 
 
+func toggle_ai_debug() -> void:
+	_ai_debug = not _ai_debug
+	_refresh_labels()
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
@@ -109,8 +115,16 @@ func _refresh_labels() -> void:
 		fps, vp_res.x, vp_res.y, cpu_ms, gpu_ms, draws, prims, vram_mb
 	]
 	mode_label.text = "[F4] Debug Draw: %s" % DRAW_MODES[_mode_idx]["name"]
-	bypass_label.text = "[F6] Retro: %s  [F7] WaterFX: %s  [F8] Fog: %s" % [
+	bypass_label.text = "[F6] Retro:%s [F7] Water:%s [F8] Fog:%s [F9] AI:%s" % [
 		"OFF" if _bypass_retro else "ON",
 		"OFF" if _bypass_water else "ON",
 		"OFF" if _bypass_fog else "ON",
+		"ON" if _ai_debug else "OFF",
 	]
+	if _ai_debug:
+		var ai_lines: PackedStringArray = []
+		for e in get_tree().get_nodes_in_group("enemies"):
+			if e is EnemyBase:
+				ai_lines.append("%s: %s (HP:%d)" % [e.display_name, e.get_state_name(), int(e.health)])
+		if not ai_lines.is_empty():
+			bypass_label.text += "\n" + " | ".join(ai_lines.slice(0, 4))
