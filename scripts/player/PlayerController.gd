@@ -49,6 +49,12 @@ func _ready() -> void:
 	_on_settings_changed()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN and not GameState.is_paused:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
 func _on_settings_changed() -> void:
 	if camera:
 		camera.fov = SettingsManager.fov

@@ -36,6 +36,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				pause_menu.hide_menu()
 		get_viewport().set_input_as_handled()
+		return
+
+	if GameState.is_paused or (hud and hud.is_log_open()):
+		return
+
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			get_viewport().set_input_as_handled()
+			return
+
+	if sub_viewport:
+		sub_viewport.push_input(event)
 
 
 func _apply_retro_pipeline() -> void:

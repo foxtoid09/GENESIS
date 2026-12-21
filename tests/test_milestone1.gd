@@ -66,6 +66,34 @@ func _run_tests() -> void:
 			if term_int:
 				term_int.trigger_interact(player)
 				_assert(GameState.discovered_logs.has("vault04_boot"), "DataTerminal records recovery log")
+				if game.hud:
+					game.hud.close_log()
+
+			# 3. Verify mouse look input propagates through MainGame -> SubViewport -> PlayerController
+			if DisplayServer.get_name() != "headless":
+				var yaw_before := (player as Node3D).rotation.y
+				var pitch_before := (player as PlayerController).head.rotation.x
+				Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+				var motion := InputEventMouseMotion.new()
+				motion.relative = Vector2(120.0, -80.0)
+				Input.parse_input_event(motion)
+				await get_tree().process_frame
+				var yaw_after := (player as Node3D).rotation.y
+				var pitch_after := (player as PlayerController).head.rotation.x
+				_assert(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED, "Mouse mode is CAPTURED")
+				_assert(not is_equal_approx(yaw_before, yaw_after), "Mouse X rotates player yaw")
+				_assert(not is_equal_approx(pitch_before, pitch_after), "Mouse Y rotates camera pitch")
+			else:
+				print("SKIP (headless): mouse capture requires windowed DisplayServer")
+
+			# 4. Verify flashlight input propagates through MainGame -> SubViewport -> PlayerController
+			var lamp_before := (player as PlayerController).flashlight.visible
+			var f_key := InputEventAction.new()
+			f_key.action = "flashlight"
+			f_key.pressed = true
+			Input.parse_input_event(f_key)
+			await get_tree().process_frame
+			_assert((player as PlayerController).flashlight.visible != lamp_before, "Flashlight key toggles suit lamp")
 
 		game.queue_free()
 		await get_tree().process_frame
