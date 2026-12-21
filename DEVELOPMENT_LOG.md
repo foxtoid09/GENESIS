@@ -23,4 +23,11 @@
   - Redesigned Overgrowth valley terrain with sunken stone trail, flanking cliffs, mountain skyline, distant megastructure silhouette, clustered forest groves, and 1,400-instance wind-swayed `MultiMesh` grass.
   - Refined `retro_post.gdshader` (reduced coarse dither noise, preserved contrast), enabled SSAO, reduced fog washout (`fog_density = 0.0048`), and replaced permanent controls HUD text with contextual fading hints.
   - Verified with before/after screenshot inspection (`tools/screenshots/before/` vs `tools/screenshots/01..05.png`) and windowed `TestRunner.tscn`.
-- **Status:** Milestone 0 & Milestone 1 complete and visually polished. Next: Milestone 2 (The Overgrowth — chunked open terrain, water, day-night cycle, weather).
+- **Major Visual Quality Overhaul:**
+  - Produced 21 detailed Sculta hard-surface/architectural/megastructure models (`corridor_module`, `observation_window`, `research_generator`, `storage_shelf`, `office_chair`, `metal_staircase`, `railing_section`, `bridge_collapsed`, `ancient_artifact`, `megastructure_spire`, `megastructure_inner_ring`, etc.).
+  - Produced 6 distinct organic tree species with roots, branches, and alpha-cutout foliage sprays (`tree_spruce_mature`, `tree_pine_leaning`, `tree_pine_young`, `tree_oak_ancient`, `tree_birch_split`, `tree_dead_snag`) plus ferns, shrubs, mushrooms, exposed roots, fallen logs, and mossy rocks in Blender 5.3.0.
+  - Authored 35 albedo + Sobel normal + alpha-cutout botanical textures and 4 new shaders (`terrain_blend.gdshader`, `water_stylized.gdshader`, `sky_retro.gdshader`, enhanced `psx_surface.gdshader` + `foliage_cutout.gdshader`).
+  - Expanded Containment Chamber 04 with an observation window alcove, pressurized corridor (`z = -6..-14`), flickering emergency light, bunker overlook deck, and stairs down into the Overgrowth valley.
+  - Added winding forest stream, collapsed bridge, observation campsite, rotating megastructure ring, drifting pollen particles, `AtmosphereController` (Golden/Day/Mist/Night presets), and expanded `SettingsMenu` presets (`Low`/`Medium`/`High`, shadow/fog/SSAO/bloom/vegetation density controls).
+  - **Measured Performance:** `63.3 FPS` (`15.8 ms` avg frame time, `818` draw calls, `1,374` objects, `222,353` primitives) in the Overgrowth valley on Intel Arc Graphics; **18/18 PASS** in `TestRunner.tscn` and all 8 overhaul viewpoints + `00_main_menu` visually verified.
+- **Status:** Milestone 0, Milestone 1, and Major Visual Quality Overhaul complete. Ready for **Milestone 2 — The Overgrowth**.

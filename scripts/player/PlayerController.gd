@@ -17,7 +17,7 @@ signal surface_changed(is_interior: bool)
 @export var crouch_height: float = 1.1
 @export var standing_eye_y: float = 1.58
 @export var crouch_eye_y: float = 0.92
-@export var interior_threshold_z: float = -6.0
+@export var interior_threshold_z: float = -14.0
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
@@ -58,6 +58,7 @@ func _notification(what: int) -> void:
 func _on_settings_changed() -> void:
 	if camera:
 		camera.fov = SettingsManager.fov
+		camera.far = SettingsManager.view_distance
 
 
 func _unhandled_input(event: InputEvent) -> void:

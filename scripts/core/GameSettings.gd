@@ -1,23 +1,62 @@
 extends Node
-## Manages persistent player settings (display, retro pipeline, controls, audio).
+## Manages persistent player settings (display, retro pipeline, graphics quality, controls, audio).
 
 signal settings_changed
 
 const SETTINGS_PATH := "user://settings.cfg"
-const SETTINGS_VERSION := 1
+const SETTINGS_VERSION := 2
 
 var mouse_sensitivity: float = 0.0022
 var fov: float = 78.0
 var master_volume_db: float = -4.0
-var render_scale: float = 0.65
+
+# Retro & Graphics settings
+var render_scale: float = 0.70
+var texture_filter_nearest: bool = true
 var dither_enabled: bool = true
 var vertex_snap_enabled: bool = false
+var film_grain_enabled: bool = true
+var bloom_enabled: bool = true
+var ssao_enabled: bool = true
+var shadow_quality: int = 1 # 0=Off, 1=Medium, 2=High
+var fog_quality: int = 1    # 0=Off, 1=Distance, 2=Volumetric
+var view_distance: float = 220.0
+var vegetation_density: float = 0.85
 var fullscreen: bool = false
 var vsync_enabled: bool = true
 
 
 func _ready() -> void:
 	load_settings()
+	apply_all()
+
+
+func apply_preset(preset_name: String) -> void:
+	match preset_name:
+		"Low":
+			render_scale = 0.55
+			bloom_enabled = false
+			ssao_enabled = false
+			shadow_quality = 1
+			fog_quality = 1
+			view_distance = 160.0
+			vegetation_density = 0.55
+		"Medium":
+			render_scale = 0.70
+			bloom_enabled = true
+			ssao_enabled = true
+			shadow_quality = 1
+			fog_quality = 1
+			view_distance = 210.0
+			vegetation_density = 0.85
+		"High":
+			render_scale = 0.85
+			bloom_enabled = true
+			ssao_enabled = true
+			shadow_quality = 2
+			fog_quality = 2
+			view_distance = 260.0
+			vegetation_density = 1.0
 	apply_all()
 
 
@@ -42,8 +81,16 @@ func save_settings() -> void:
 	cfg.set_value("camera", "fov", fov)
 	cfg.set_value("audio", "master_volume_db", master_volume_db)
 	cfg.set_value("graphics", "render_scale", render_scale)
+	cfg.set_value("graphics", "texture_filter_nearest", texture_filter_nearest)
 	cfg.set_value("graphics", "dither_enabled", dither_enabled)
 	cfg.set_value("graphics", "vertex_snap_enabled", vertex_snap_enabled)
+	cfg.set_value("graphics", "film_grain_enabled", film_grain_enabled)
+	cfg.set_value("graphics", "bloom_enabled", bloom_enabled)
+	cfg.set_value("graphics", "ssao_enabled", ssao_enabled)
+	cfg.set_value("graphics", "shadow_quality", shadow_quality)
+	cfg.set_value("graphics", "fog_quality", fog_quality)
+	cfg.set_value("graphics", "view_distance", view_distance)
+	cfg.set_value("graphics", "vegetation_density", vegetation_density)
 	cfg.set_value("graphics", "fullscreen", fullscreen)
 	cfg.set_value("graphics", "vsync_enabled", vsync_enabled)
 	cfg.save(SETTINGS_PATH)
@@ -57,7 +104,15 @@ func load_settings() -> void:
 	fov = clampf(float(cfg.get_value("camera", "fov", fov)), 60.0, 110.0)
 	master_volume_db = clampf(float(cfg.get_value("audio", "master_volume_db", master_volume_db)), -40.0, 6.0)
 	render_scale = clampf(float(cfg.get_value("graphics", "render_scale", render_scale)), 0.35, 1.0)
+	texture_filter_nearest = bool(cfg.get_value("graphics", "texture_filter_nearest", texture_filter_nearest))
 	dither_enabled = bool(cfg.get_value("graphics", "dither_enabled", dither_enabled))
 	vertex_snap_enabled = bool(cfg.get_value("graphics", "vertex_snap_enabled", vertex_snap_enabled))
+	film_grain_enabled = bool(cfg.get_value("graphics", "film_grain_enabled", film_grain_enabled))
+	bloom_enabled = bool(cfg.get_value("graphics", "bloom_enabled", bloom_enabled))
+	ssao_enabled = bool(cfg.get_value("graphics", "ssao_enabled", ssao_enabled))
+	shadow_quality = clampi(int(cfg.get_value("graphics", "shadow_quality", shadow_quality)), 0, 2)
+	fog_quality = clampi(int(cfg.get_value("graphics", "fog_quality", fog_quality)), 0, 2)
+	view_distance = clampf(float(cfg.get_value("graphics", "view_distance", view_distance)), 120.0, 320.0)
+	vegetation_density = clampf(float(cfg.get_value("graphics", "vegetation_density", vegetation_density)), 0.3, 1.0)
 	fullscreen = bool(cfg.get_value("graphics", "fullscreen", fullscreen))
 	vsync_enabled = bool(cfg.get_value("graphics", "vsync_enabled", vsync_enabled))

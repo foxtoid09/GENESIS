@@ -10,7 +10,12 @@
   - [x] Main Menu, Pause Menu, Settings Menu (FOV, sensitivity, volume, render scale, dither, vertex snap).
   - [x] Containment Chamber 04 + Airlock Door + Data Terminal + Overgrowth Threshold test world.
   - [x] Reproducible Sculta 0.4.7 & Blender 5.3.0 `.glb` models, Pillow pixelated textures, and synthesized `.wav` audio.
-  - [x] Automated headless test run (`14/14 PASS`) + live Vulkan launch & screenshot inspection.
+  - [x] Automated headless test run (`18/18 PASS` windowed) + live Vulkan launch & screenshot inspection.
+- [x] **Visual Quality Overhaul (Art Production Milestone)**
+  - [x] 21 Sculta architectural/sci-fi/megastructure models + 6 organic tree species & flora library.
+  - [x] Albedo + normal map PBR retro textures + world-space terrain splat shader + stylized water & sky shaders.
+  - [x] Observation alcove + pressurized corridor + bunker overlook + forest stream + collapsed bridge + campsite + megastructure.
+  - [x] Performance profiled (`63.3 FPS`, `15.8 ms` avg frame time) & 8 viewpoints visually inspected.
 - [ ] **Milestone 2 — The Overgrowth (Open World Slice)**
   - Seeded chunked terrain, foliage MultiMesh, roads/ruins, water, day-night cycle, weather, distant landmarks.
 - [ ] **Milestone 3 — Survival Systems**

@@ -1,0 +1,14 @@
+# Industrial Metal Staircase Flight with Handrails (2.4m run along Y, 1.8m rise along Z)
+_steps = [box(1.5, 0.34, 0.08) | move(0, -1.05 + i * 0.30, 0.12 + i * 0.225) for i in range(8)]
+_stringer_l = box(0.08, 3.0, 0.22) | rot(36.8, 0, 0) | move(-0.78, 0, 0.95)
+_stringer_r = box(0.08, 3.0, 0.22) | rot(36.8, 0, 0) | move(0.78, 0, 0.95)
+stairs = _steps | add(_stringer_l) | add(_stringer_r) | mat("StairSteel", color=(0.20, 0.23, 0.25), roughness=0.62, metallic=0.65) | vcolor(low=(0.12, 0.14, 0.15), high=(0.24, 0.27, 0.29), axis=z, ao=0.3)
+
+_post_l1 = box(0.06, 0.06, 0.95) | move(-0.78, -1.05, 0.58)
+_post_l2 = box(0.06, 0.06, 0.95) | move(-0.78, 1.05, 2.15)
+_rail_l = box(0.05, 2.7, 0.05) | rot(36.8, 0, 0) | move(-0.78, 0, 1.48)
+_rails_l = _post_l1 | add(_post_l2) | add(_rail_l)
+_rails_r = _rails_l | mirror(x)
+rails = _rails_l | add(_rails_r) | mat("RailAmber", color=(0.56, 0.40, 0.18), roughness=0.55, metallic=0.5)
+
+staircase = [stairs, rails]

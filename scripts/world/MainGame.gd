@@ -67,4 +67,6 @@ func _apply_retro_pipeline() -> void:
 	var mat := screen_display.material as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter("dither_enabled", SettingsManager.dither_enabled)
+		mat.set_shader_parameter("film_grain_strength", 0.018 if SettingsManager.film_grain_enabled else 0.0)
 		mat.set_shader_parameter("pixel_grid_scale", 1.0)
+	screen_display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if SettingsManager.texture_filter_nearest else CanvasItem.TEXTURE_FILTER_LINEAR

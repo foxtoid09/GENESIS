@@ -1,0 +1,18 @@
+# Collapsed Steel-and-Plank Stream Footbridge (3.6m span along Y, 1.8m wide)
+_girder_l = box(0.14, 3.8, 0.26) | rot(-5, 0, 0) | move(-0.85, 0, 0.14)
+_girder_r = box(0.14, 3.8, 0.26) | rot(3, 0, 0) | move(0.85, 0, 0.06)
+_posts_l = [box(0.08, 0.08, 0.92) | move(-0.85, sy, 0.48) for sy in [-1.5, 0.0, 1.4]]
+_posts_r = [box(0.08, 0.08, 0.92) | move(0.85, sy, 0.48) for sy in [-1.5, 0.0, 1.4]]
+girders = _girder_l | add(_girder_r) | add(_posts_l) | add(_posts_r) | mat("BridgeSteel", color=(0.24, 0.21, 0.20), roughness=0.72, metallic=0.6)
+
+# Uneven / missing weathered planks
+_p0 = box(1.62, 0.30, 0.07) | rot(0, 0, -3.0) | move(0, -1.55, 0.28)
+_p1 = box(1.62, 0.30, 0.07) | rot(0, 0, 2.5) | move(0, -1.12, 0.26)
+_p2 = box(1.62, 0.30, 0.07) | rot(0, 0, -1.5) | move(0, -0.70, 0.25)
+_p3 = box(1.62, 0.30, 0.07) | rot(0, 0, 4.0) | move(0, -0.04, 0.24)
+_p4 = box(1.62, 0.30, 0.07) | rot(0, 0, -2.5) | move(0, 0.40, 0.23)
+_p5 = box(1.62, 0.30, 0.07) | rot(0, 0, 1.5) | move(0, 0.86, 0.22)
+_p6 = box(1.62, 0.30, 0.07) | rot(0, 0, -3.5) | move(0, 1.45, 0.21)
+planks = _p0 | add(_p1) | add(_p2) | add(_p3) | add(_p4) | add(_p5) | add(_p6) | mat("BridgeWood", color=(0.24, 0.19, 0.15), roughness=0.9, metallic=0.05) | vcolor(low=(0.15, 0.18, 0.12), high=(0.28, 0.22, 0.17), axis=z, ao=0.3)
+
+bridge = [girders, planks]

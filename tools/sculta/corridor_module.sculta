@@ -1,0 +1,13 @@
+# Modular Industrial Research Corridor Bay (3.2m wide x 3.2m high x 2.5m deep, open along Y)
+_shell = box(3.6, 2.5, 3.4) | align_z0(0)
+_hollow = box(2.8, 2.7, 2.9) | move(0, 0, 1.60)
+shell = _shell | cut(_hollow) | mat("CorrWall", color=(0.22, 0.25, 0.26), roughness=0.82, metallic=0.2) | vcolor(low=(0.14, 0.16, 0.16), high=(0.26, 0.29, 0.30), axis=z, ao=0.35)
+
+# Angled structural knee braces & overhead cable tray
+brace_l = box(0.32, 0.28, 0.95) | rot(0, 42, 0) | move(-1.18, 0, 2.75) | mat("CorrSteel", color=(0.14, 0.16, 0.18), roughness=0.55, metallic=0.65)
+brace_r = brace_l | mirror(x)
+tray = box(0.85, 2.48, 0.12) | move(0, 0, 2.88) | mat("CorrSteel", color=(0.14, 0.16, 0.18), roughness=0.55, metallic=0.65)
+rib_f = box(3.15, 0.22, 3.15) | move(0, -1.14, 1.58) | cut(box(2.72, 0.4, 2.84) | move(0, -1.14, 1.56)) | mat("CorrSteel", color=(0.15, 0.17, 0.19), roughness=0.6, metallic=0.6)
+lamp_box = box(0.56, 0.22, 0.08) | move(0, 0, 2.80) | mat("CorrLamp", color=(0.95, 0.72, 0.42), emissive=(0.82, 0.54, 0.22), roughness=0.25)
+
+corridor = [shell, brace_l, brace_r, tray, rib_f, lamp_box]

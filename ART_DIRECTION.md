@@ -1,24 +1,20 @@
 # ART_DIRECTION.md — GENESIS Visual & Audio Identity
 
 ## 1. Visual Pillar: "Overgrown Relic Retro"
-A deliberate fusion of late-PS1 / early-PS2 tactile crispness and atmospheric modern volumetric-style fog and emissive accents:
-- **Geometry:** Chunky, readable silhouettes with chamfered industrial edges and faceted organic forms (50–1,500 tris per prop).
-- **Textures:** Low-resolution pixelated textures (`64x64` to `128x128`) authored procedurally in Python with nearest-neighbor filtering (`texture_filter = 0` / `filter_nearest`), no blurry upscaling.
-- **Shaders:**
-  - Optional vertex snapping (`snap_strength`, toggleable in Settings for players sensitive to jitter).
-  - Screen-space 4x4 ordered Bayer dithering and subtle 5/6-bit color quantization (toggleable in Settings).
-  - Emissive ancient accents (Project Genesis cyan `#39E5C8` and containment amber `#FF9B3D`).
+A deliberate fusion of PS2-inspired geometric detail, carefully authored low-resolution textures, and modern atmospheric lighting:
+- **Architecture & Sci-Fi Geometry (Sculta 0.4.7 CLI):** Beveled industrial corridors, structural ribs, curved pipe runs, broken observation windows, auxiliary generators, research furniture, collapsed footbridges, ancient arches, and the fractured Project Genesis Atmospheric Ring Megastructure—with baked vertex-color AO.
+- **Natural Assets (Blender 5.3.0):** Six distinct tree silhouettes (`tree_spruce_mature`, `tree_pine_leaning`, `tree_pine_young`, `tree_oak_ancient`, `tree_birch_split`, `tree_dead_snag`) with flared exposed roots, curved trunks, branches, and layered alpha-cutout needle/leaf bough sprays, plus ferns, shrubs, fallen logs, mushrooms, exposed roots, and cliff formations.
+- **Materials & Shaders:**
+  - Nearest-neighbor low-resolution albedo textures paired with Sobel normal maps (`*_n.png`).
+  - **Terrain Blending (`terrain_blend.gdshader`):** World-space slope triplanar rock + anti-tiled dual-UV moss, forest humus soil, and wet stream-bank mud/gravel.
+  - **Sky & Water (`sky_retro.gdshader`, `water_stylized.gdshader`):** Gradient retro sky with drifting quantized cloud bands, sun glow, night stars, and rippling stream water.
+  - **Subtle Post-Processing (`retro_post.gdshader`):** Configurable Bayer ordered dithering (`40` color levels, `0.32` strength), optional PSX vertex snapping, subtle film grain, and vignette.
 
-## 2. Color Palettes (The Overgrowth & Vault 04)
-- **Vault 04 Interior:** Deep slate (`#1A2128`), weathered concrete (`#4A535C`), oxidized steel (`#36404A`), emergency amber (`#FF9436`), stasis cyan (`#32E6C8`).
-- **The Overgrowth Exterior:** Moss green (`#3F5E3A`), deep pine (`#213827`), sun-bleached stone (`#8E9082`), damp earth (`#4B3E31`), misty sage sky (`#6B847E`), warm twilight/dawn sun (`#F2C98A`).
+## 2. Color & Lighting Direction
+- **Containment Sector 04:** Dark weathered concrete and perforated grating lit with restrained teal stasis light, dim red/amber observation alcove glow, and flickering corridor emergency lamps.
+- **The Overgrowth:** Warm golden-hour sunlight against cool forest shadows, moss greens, wet mud/slate stream banks, and deep starry night skies. Cyan emissives are reserved strictly for Genesis technology.
 
-## 3. Asset Pipeline (Audited & Reproducible)
-- **Sculta 0.4.7 CLI (`sculta.exe`):** Verified standalone binary (`%LOCALAPPDATA%\sculta\bin\sculta.exe`) for declarative CAD/hard-surface `.sculta` scripts (`sculta eval --strict --scene --out ...glb`), with preview renders via `sculta render`.
-- **Blender 5.3.0 (`blender.exe --background --python ...`):** Complements Sculta for textured low-poly organic/environmental assets (pine trees, boulder clusters, UV-mapped industrial props).
-- **Python 3.13 + Pillow/NumPy/SciPy:** Generates crisp nearest-neighbor pixelated `.png` textures and procedural `.wav` audio.
-
-## 4. Audio Direction
-- Synthesized `.wav` SFX via Python (`numpy` + `scipy` + `wave`):
-  - Subtle low-frequency facility hum / exterior wind ambience.
-  - Crisp mechanical relay clicks, airlock pneumatic hiss, terminal chime, and distinct footstep thuds.
+## 3. Measured Performance (Intel Core Ultra 7 155H / Intel Arc Graphics, 1280×720 Windowed)
+- **Outdoor Overgrowth Valley (Default Medium/Balanced Settings, 70% Render Scale, Shadows + SSAO + Distance Fog, 2,000+ MultiMesh grass/wildflower tufts, 191 world props):**
+  - **Measured FPS:** `63.3 FPS` (`15.8 ms` average frame time over 60 continuous frames)
+  - **Scene Load:** `818` draw calls, `1,374` objects, `222,353` primitives in frame.

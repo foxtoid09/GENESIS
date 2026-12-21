@@ -1,0 +1,8 @@
+# Damaged Observation Window Frame with Mullions (2.4m wide x 1.5m tall)
+_outer = box(2.40, 0.34, 1.50) | align_z0(0)
+_hole_l = box(1.02, 0.50, 1.18) | move(-0.56, 0, 0.75)
+_hole_r = box(1.02, 0.50, 1.18) | move(0.56, 0, 0.75)
+frame = _outer | cut(_hole_l) | cut(_hole_r) | mat("WinSteel", color=(0.18, 0.21, 0.23), roughness=0.6, metallic=0.65)
+shard1 = box(0.34, 0.02, 0.42) | rot(0, 14, 0) | move(-0.90, 0, 0.36) | mat("Glass", color=(0.45, 0.62, 0.60), alpha=0.55, roughness=0.15)
+shard2 = box(0.28, 0.02, 0.36) | rot(0, -18, 0) | move(0.92, 0, 1.16) | mat("Glass", color=(0.45, 0.62, 0.60), alpha=0.55, roughness=0.15)
+obs_window = [frame, shard1, shard2]

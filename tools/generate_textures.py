@@ -1,4 +1,4 @@
-"""Generate detailed original retro textures (RGB & RGBA) for GENESIS."""
+"""Generate coherent PBR-ready retro albedo, normal, and alpha-cutout textures for GENESIS."""
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
@@ -11,306 +11,375 @@ def save_png(arr: np.ndarray, name: str, mode: str = "RGB") -> None:
     arr_u8 = np.clip(arr, 0, 255).astype(np.uint8)
     img = Image.fromarray(arr_u8, mode=mode)
     img.save(OUT_DIR / name)
-    print(f"Generated {name} ({img.size[0]}x{img.size[1]} {mode})")
+    print(f"Tex: {name} ({img.size[0]}x{img.size[1]} {mode})")
 
 
-def fbm_tile(h: int, w: int, seed: int) -> np.ndarray:
+def save_normal_from_height(height: np.ndarray, name: str, strength: float = 2.4) -> None:
+    # Tileable central-difference Sobel normal map
+    dx = (np.roll(height, -1, axis=1) - np.roll(height, 1, axis=1)) * strength
+    dy = (np.roll(height, -1, axis=0) - np.roll(height, 1, axis=0)) * strength
+    nx = -dx
+    ny = -dy
+    nz = np.ones_like(height)
+    norm = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+    rgb = np.stack([(nx / norm) * 0.5 + 0.5, (ny / norm) * 0.5 + 0.5, (nz / norm) * 0.5 + 0.5], axis=-1) * 255.0
+    save_png(rgb, name, mode="RGB")
+
+
+def smooth_tile(h: int, w: int, seed: int, octaves: list[tuple[int, float]]) -> np.ndarray:
     rng = np.random.default_rng(seed)
     acc = np.zeros((h, w), dtype=np.float32)
-    weights = [(16, 0.45), (8, 0.30), (4, 0.15), (2, 0.10)]
-    for scale, wt in weights:
-        gh, gw = max(2, h // scale), max(2, w // scale)
-        g = rng.random((gh, gw), dtype=np.float32)
-        up = np.kron(g, np.ones((max(1, h // gh), max(1, w // gw)), dtype=np.float32))[:h, :w]
-        acc += up * wt
-    return acc
+    yy, xx = np.mgrid[0:h, 0:w]
+    for freq, wt in octaves:
+        phase_x = rng.uniform(0, 2 * np.pi)
+        phase_y = rng.uniform(0, 2 * np.pi)
+        # Smooth periodic trigonometric + jittered noise field (zero square grid artifacts)
+        wave = (
+            np.sin(2 * np.pi * freq * xx / w + phase_x + 0.6 * np.cos(2 * np.pi * freq * yy / h))
+            * np.cos(2 * np.pi * freq * yy / h + phase_y + 0.6 * np.sin(2 * np.pi * freq * xx / w))
+        )
+        grid = rng.random((max(2, freq * 2), max(2, freq * 2)), dtype=np.float32)
+        pil_g = Image.fromarray((grid * 255).astype(np.uint8)).resize((w, h), resample=Image.BILINEAR)
+        interp = np.array(pil_g, dtype=np.float32) / 255.0
+        acc += (0.45 * (wave * 0.5 + 0.5) + 0.55 * interp) * wt
+    total_w = sum(wt for _, wt in octaves)
+    return acc / max(1e-5, total_w)
 
 
-def gen_concrete_wall() -> None:
+def gen_concrete_and_damaged() -> None:
     h, w = 128, 128
-    n = fbm_tile(h, w, 101)
+    n = smooth_tile(h, w, 101, [(2, 0.45), (5, 0.30), (12, 0.15), (28, 0.10)])
+    height = n.copy()
     base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 66 + n * 34
-    base[..., 1] = 71 + n * 34
-    base[..., 2] = 75 + n * 34
+    base[..., 0] = 68 + n * 34
+    base[..., 1] = 72 + n * 34
+    base[..., 2] = 75 + n * 32
 
-    # Panel seams + bevel highlight
     for pos in (0, 64):
         base[pos:pos + 2, :, :] *= 0.48
-        base[pos + 2:pos + 3, :, :] += 10
         base[:, pos:pos + 2, :] *= 0.48
-        base[:, pos + 2:pos + 3, :] += 10
+        height[pos:pos + 2, :] -= 0.28
+        height[:, pos:pos + 2] -= 0.28
 
-    # Formwork tie-rod holes
     for hy in (16, 48, 80, 112):
         for hx in (16, 48, 80, 112):
-            base[hy:hy + 2, hx:hx + 2, :] *= 0.4
+            base[hy:hy + 2, hx:hx + 2, :] *= 0.42
+            height[hy:hy + 2, hx:hx + 2] -= 0.35
 
-    # Water drip stains & damp mossy bottom
-    col_streak = fbm_tile(h, w, 102)
     y_grad = np.linspace(0.0, 1.0, h)[:, None]
-    grime = (y_grad ** 1.8) * (0.35 + 0.65 * col_streak)
+    streak = smooth_tile(h, w, 102, [(3, 0.6), (9, 0.4)])
+    grime = (y_grad ** 1.7) * (0.35 + 0.65 * streak)
     base[..., 0] -= grime * 22
-    base[..., 1] += grime * 6
+    base[..., 1] += grime * 5
     base[..., 2] -= grime * 24
 
-    # Hairline diagonal crack
-    for i in range(28, 86):
-        cx = int(42 + np.sin(i * 0.18) * 4 + (i - 28) * 0.35)
-        if 0 <= cx < w - 1:
-            base[i, cx:cx + 2, :] *= 0.45
+    for i in range(20, 96):
+        cx = int(42 + np.sin(i * 0.16) * 5 + (i - 20) * 0.3) % w
+        base[i, cx:min(w, cx + 2), :] *= 0.45
+        height[i, cx:min(w, cx + 2)] -= 0.4
 
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "concrete_wall.png")
+    save_png(np.round(base / 4.0) * 4.0, "concrete_wall.png")
+    save_normal_from_height(height, "concrete_wall_n.png", strength=2.6)
 
-
-def gen_concrete_damaged() -> None:
-    h, w = 128, 128
-    n = fbm_tile(h, w, 111)
-    n2 = fbm_tile(h, w, 112)
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 62 + n * 30
-    base[..., 1] = 65 + n * 30
-    base[..., 2] = 68 + n * 30
-
-    # Exposed dark spall patch & rusted rebar streaks
-    spall = n2 > 0.62
-    base[spall, 0] = 36 + n[spall] * 18
-    base[spall, 1] = 34 + n[spall] * 16
-    base[spall, 2] = 34 + n[spall] * 16
-    for rx in (44, 62, 80):
+    # Damaged spalled concrete
+    n2 = smooth_tile(h, w, 112, [(3, 0.5), (7, 0.35), (16, 0.15)])
+    dmg = base.copy()
+    dmg_h = height.copy()
+    spall = n2 > 0.60
+    dmg[spall, 0] = 38 + n[spall] * 20
+    dmg[spall, 1] = 35 + n[spall] * 18
+    dmg[spall, 2] = 35 + n[spall] * 18
+    dmg_h[spall] -= 0.45
+    for rx in (44, 62, 82):
         mask = spall & (np.abs(np.arange(w)[None, :] - rx) <= 1)
-        base[mask] = [108, 56, 36]
+        dmg[mask] = [115, 58, 36]
+        dmg_h[mask] += 0.25
+    save_png(np.round(dmg / 4.0) * 4.0, "concrete_damaged.png")
+    save_normal_from_height(dmg_h, "concrete_damaged_n.png", strength=3.0)
 
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "concrete_damaged.png")
 
-
-def gen_metal_floor() -> None:
+def gen_metals() -> None:
     h, w = 128, 128
-    n = fbm_tile(h, w, 202)
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 38 + n * 22
-    base[..., 1] = 44 + n * 24
-    base[..., 2] = 50 + n * 26
-
-    # 2x2 floor grating panels
+    n = smooth_tile(h, w, 202, [(3, 0.4), (8, 0.35), (20, 0.25)])
+    # Industrial floor grating
+    fl = np.zeros((h, w, 3), dtype=np.float32)
+    fl[..., 0] = 36 + n * 20
+    fl[..., 1] = 42 + n * 22
+    fl[..., 2] = 48 + n * 24
+    fl_h = n * 0.25
     for p in (0, 64):
-        base[p:p + 2, :, :] *= 0.4
-        base[:, p:p + 2, :] *= 0.4
-        base[p + 2:p + 3, :, :] += 12
-    # Perforated slots & diamond ribs
+        fl[p:p + 2, :, :] *= 0.4
+        fl[:, p:p + 2, :] *= 0.4
+        fl_h[p:p + 2, :] -= 0.3
+        fl_h[:, p:p + 2] -= 0.3
     for y in range(6, 124, 8):
         for x in range(6, 124, 8):
             if (x % 64 > 4) and (y % 64 > 4):
-                base[y:y + 3, x:x + 2, :] *= 0.62
-                base[y + 3:y + 4, x:x + 2, :] += 10
-    # Subtle oil & rust wear
-    oil = np.clip((n - 0.65) * 3.0, 0.0, 1.0)
-    base[..., 0] = base[..., 0] * (1 - oil * 0.5) + 75 * oil * 0.5
-    base[..., 1] = base[..., 1] * (1 - oil * 0.5) + 46 * oil * 0.5
-    base[..., 2] = base[..., 2] * (1 - oil * 0.5) + 32 * oil * 0.5
-    base = np.round(base / 4.0) * 4.0
-    save_png(base, "metal_floor.png")
+                fl[y:y + 3, x:x + 2, :] *= 0.58
+                fl_h[y:y + 3, x:x + 2] -= 0.35
+    oil = np.clip((n - 0.62) * 2.8, 0.0, 1.0)
+    fl[..., 0] = fl[..., 0] * (1 - oil * 0.5) + 74 * oil * 0.5
+    fl[..., 1] = fl[..., 1] * (1 - oil * 0.5) + 46 * oil * 0.5
+    save_png(np.round(fl / 4.0) * 4.0, "metal_floor.png")
+    save_normal_from_height(fl_h, "metal_floor_n.png", strength=2.8)
+
+    # Painted chipped institutional metal
+    n_chip = smooth_tile(h, w, 222, [(3, 0.45), (9, 0.35), (20, 0.20)])
+    pm = np.zeros((h, w, 3), dtype=np.float32)
+    pm[..., 0] = 56 + n * 18
+    pm[..., 1] = 68 + n * 20
+    pm[..., 2] = 64 + n * 18
+    pm_h = n * 0.2
+    chip = n_chip > 0.65
+    pm[chip] = [78, 52, 42]
+    pm_h[chip] -= 0.18
+    pm[0:2, :, :] *= 0.5
+    pm[:, 0:2, :] *= 0.5
+    for rx in (8, 56, 72, 120):
+        for ry in (8, 120):
+            pm[ry:ry + 2, rx:rx + 2, :] += 22
+            pm_h[ry:ry + 2, rx:rx + 2] += 0.25
+    save_png(np.round(pm / 4.0) * 4.0, "painted_metal.png")
+    save_normal_from_height(pm_h, "painted_metal_n.png", strength=2.2)
+
+    # Rusted steel hull
+    rh = np.zeros((h, w, 3), dtype=np.float32)
+    rh[..., 0] = 50 + n * 24
+    rh[..., 1] = 58 + n * 22
+    rh[..., 2] = 62 + n * 20
+    rust = np.clip((n_chip - 0.52) * 3.0, 0.0, 1.0)
+    rh[..., 0] = rh[..., 0] * (1 - rust) + 122 * rust
+    rh[..., 1] = rh[..., 1] * (1 - rust) + 60 * rust
+    rh[..., 2] = rh[..., 2] * (1 - rust) + 38 * rust
+    rh[0:2, :, :] *= 0.5
+    rh[:, 0:2, :] *= 0.5
+    save_png(np.round(rh / 4.0) * 4.0, "rusted_hull.png")
+    save_normal_from_height(n * 0.4 + rust * 0.35, "rusted_hull_n.png", strength=2.4)
 
 
-def gen_hazard_stripe() -> None:
+def gen_terrain_layers() -> None:
+    h, w = 128, 128
+    # 1. Lush forest moss & grass (smooth organic variation, NO checkerboard)
+    n1 = smooth_tile(h, w, 401, [(2, 0.45), (5, 0.30), (11, 0.15), (24, 0.10)])
+    n2 = smooth_tile(h, w, 402, [(4, 0.4), (10, 0.35), (22, 0.25)])
+    moss = np.zeros((h, w, 3), dtype=np.float32)
+    moss[..., 0] = 44 + n1 * 26 + (n2 - 0.5) * 14
+    moss[..., 1] = 74 + n1 * 34 + (n2 - 0.5) * 18
+    moss[..., 2] = 36 + n1 * 18 + (n2 - 0.5) * 10
+    save_png(np.round(moss / 3.0) * 3.0, "moss_ground.png")
+    save_normal_from_height(n1 * 0.6 + n2 * 0.4, "moss_ground_n.png", strength=2.2)
+
+    # 2. Forest soil & humus under canopy
+    n3 = smooth_tile(h, w, 415, [(3, 0.45), (8, 0.35), (18, 0.20)])
+    soil = np.zeros((h, w, 3), dtype=np.float32)
+    soil[..., 0] = 56 + n3 * 28
+    soil[..., 1] = 44 + n3 * 22
+    soil[..., 2] = 31 + n3 * 16
+    twigs = n2 > 0.78
+    soil[twigs] += [16, 12, 6]
+    save_png(np.round(soil / 3.0) * 3.0, "forest_soil.png")
+    save_normal_from_height(n3, "forest_soil_n.png", strength=2.6)
+
+    # 3. Gravel & wet mud (stream banks / trail wear)
+    n4 = smooth_tile(h, w, 430, [(5, 0.35), (12, 0.35), (26, 0.30)])
+    grav = np.zeros((h, w, 3), dtype=np.float32)
+    grav[..., 0] = 68 + n4 * 32
+    grav[..., 1] = 63 + n4 * 28
+    grav[..., 2] = 54 + n4 * 24
+    pebs = n4 > 0.72
+    grav[pebs] += 18
+    save_png(np.round(grav / 3.0) * 3.0, "gravel_mud.png")
+    save_normal_from_height(n4, "gravel_mud_n.png", strength=3.0)
+
+    # 4. Cliff rock strata
+    n5 = smooth_tile(h, w, 480, [(3, 0.45), (8, 0.35), (18, 0.20)])
+    yy = np.linspace(0, 1, h)[:, None]
+    strata = np.sin(yy * 10 * np.pi + n5 * 2.8) * 0.5 + 0.5
+    rh = 0.55 * n5 + 0.45 * strata
+    rock = np.zeros((h, w, 3), dtype=np.float32)
+    rock[..., 0] = 52 + rh * 42
+    rock[..., 1] = 56 + rh * 42
+    rock[..., 2] = 58 + rh * 40
+    lichen = (n2 > 0.72) & (n5 > 0.55)
+    rock[lichen] = [66, 88, 56]
+    save_png(np.round(rock / 3.0) * 3.0, "cliff_rock.png")
+    save_normal_from_height(rh, "cliff_rock_n.png", strength=3.4)
+
+    # 5. Ancient cracked stone road / flagstones
+    sp = np.zeros((h, w, 3), dtype=np.float32)
+    sp[..., 0] = 86 + n1 * 26
+    sp[..., 1] = 90 + n1 * 24
+    sp[..., 2] = 82 + n1 * 22
+    sp_h = n1 * 0.4 + 0.5
+    for y in (0, 42, 86):
+        sp[y:y + 3, :, :] = [48, 70, 40]
+        sp_h[y:y + 3, :] = 0.1
+    for x in (0, 64):
+        sp[0:42, x:x + 3, :] = [48, 70, 40]
+        sp[86:128, x:x + 3, :] = [48, 70, 40]
+        sp_h[0:42, x:x + 3] = 0.1
+        sp_h[86:128, x:x + 3] = 0.1
+    for x in (32, 96):
+        sp[42:86, x:x + 3, :] = [48, 70, 40]
+        sp_h[42:86, x:x + 3] = 0.1
+    save_png(np.round(sp / 4.0) * 4.0, "stone_path.png")
+    save_normal_from_height(sp_h, "stone_path_n.png", strength=3.0)
+
+
+def gen_barks_and_tech() -> None:
+    h, w = 128, 128
+    n = smooth_tile(h, w, 505, [(4, 0.4), (10, 0.35), (22, 0.25)])
+    xx = np.linspace(0, 1, w)[None, :]
+    furrow = np.sin(xx * 16 * np.pi + n * 2.2) * 0.5 + 0.5
+    bh = 0.5 * furrow + 0.5 * n
+
+    bark = np.zeros((h, w, 3), dtype=np.float32)
+    bark[..., 0] = 44 + bh * 40
+    bark[..., 1] = 32 + bh * 30
+    bark[..., 2] = 24 + bh * 20
+    lichen = (n > 0.74) & (furrow < 0.45)
+    bark[lichen] = [52, 80, 46]
+    save_png(bark, "bark_pine.png")
+    save_normal_from_height(bh, "bark_pine_n.png", strength=3.2)
+
+    oak = np.zeros((h, w, 3), dtype=np.float32)
+    oak[..., 0] = 52 + bh * 32
+    oak[..., 1] = 48 + bh * 30
+    oak[..., 2] = 42 + bh * 26
+    save_png(oak, "bark_hardwood.png")
+    save_normal_from_height(bh, "bark_hardwood_n.png", strength=3.0)
+
+    # Monolith precision stone
+    ms = np.zeros((h, w, 3), dtype=np.float32)
+    ms[..., 0] = 32 + n * 22
+    ms[..., 1] = 37 + n * 24
+    ms[..., 2] = 42 + n * 26
+    ms_h = n * 0.35
+    for y in (24, 64, 104):
+        ms[y:y + 2, 10:118, :] += 16
+        ms_h[y:y + 2, 10:118] -= 0.3
+    save_png(ms, "monolith_stone.png")
+    save_normal_from_height(ms_h, "monolith_stone_n.png", strength=2.6)
+
+
+def gen_foliage_cutouts() -> None:
+    rng = np.random.default_rng(808)
+
+    # 1. Pine bough spray (128x128 RGBA) — twig + radiating dark-to-olive needle fans
+    img = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # Central woody stem + side twigs
+    d.line([(64, 126), (64, 18)], fill=(58, 42, 30, 255), width=4)
+    for ty in (100, 78, 56, 36):
+        span = int((ty / 128.0) * 42) + 12
+        d.line([(64, ty), (64 - span, ty - 18)], fill=(58, 42, 30, 255), width=3)
+        d.line([(64, ty), (64 + span, ty - 18)], fill=(58, 42, 30, 255), width=3)
+    # Dense needles along stems
+    for _ in range(420):
+        sy = int(rng.integers(14, 118))
+        max_w = int(14 + (sy / 120.0) * 48)
+        sx = int(64 + rng.integers(-max_w, max_w + 1))
+        ang = rng.uniform(-1.1, 1.1) + (0.6 if sx > 64 else -0.6)
+        length = rng.uniform(10, 22)
+        ex = int(np.clip(sx + np.sin(ang) * length, 2, 125))
+        ey = int(np.clip(sy - np.cos(ang) * length, 2, 125))
+        shade = rng.uniform(0.75, 1.2)
+        col = (int(32 * shade), int(rng.integers(64, 104) * shade), int(34 * shade), 255)
+        d.line([(sx, sy), (ex, ey)], fill=col, width=int(rng.integers(2, 4)))
+    save_png(np.array(img), "bough_pine.png", mode="RGBA")
+
+    # 2. Broadleaf branch cluster (128x128 RGBA)
+    img2 = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
+    d2 = ImageDraw.Draw(img2)
+    d2.line([(64, 126), (60, 28)], fill=(56, 44, 32, 255), width=4)
+    d2.line([(62, 86), (22, 48)], fill=(56, 44, 32, 255), width=3)
+    d2.line([(62, 74), (104, 42)], fill=(56, 44, 32, 255), width=3)
+    for _ in range(110):
+        cx = int(rng.integers(18, 110))
+        cy = int(rng.integers(16, 108))
+        if (cx - 64) ** 2 + (cy - 58) ** 2 > 54 ** 2:
+            continue
+        rx = int(rng.integers(6, 12))
+        ry = int(rng.integers(5, 10))
+        c = (
+            int(rng.integers(38, 72)),
+            int(rng.integers(76, 124)),
+            int(rng.integers(32, 56)),
+            255,
+        )
+        d2.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=c)
+    save_png(np.array(img2), "bough_broadleaf.png", mode="RGBA")
+
+    # 3. Fern frond (64x64 RGBA)
+    img3 = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+    d3 = ImageDraw.Draw(img3)
+    d3.line([(32, 63), (32, 6)], fill=(44, 72, 34, 255), width=2)
+    for fy in range(10, 58, 5):
+        span = int((fy / 60.0) * 24) + 4
+        col = (int(38 + fy * 0.2), int(86 + fy * 0.4), int(36 + fy * 0.15), 255)
+        d3.polygon([(32, fy), (32 - span, fy - 4), (32 - span + 3, fy + 2)], fill=col)
+        d3.polygon([(32, fy), (32 + span, fy - 4), (32 + span - 3, fy + 2)], fill=col)
+    save_png(np.array(img3), "fern_frond.png", mode="RGBA")
+
+    # 4. Wild grass & wildflower grass (64x64 RGBA)
+    for fname, with_flowers in [("grass_tuft.png", False), ("grass_wildflower.png", True)]:
+        gimg = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(gimg)
+        for _ in range(30):
+            bx = int(rng.integers(8, 56))
+            tx = int(np.clip(bx + rng.integers(-14, 15), 2, 61))
+            ty = int(rng.integers(6, 36))
+            w_b = int(rng.integers(1, 3))
+            col = (int(rng.integers(42, 74)), int(rng.integers(82, 134)), int(rng.integers(34, 58)), 255)
+            gd.polygon([(bx - w_b, 63), (bx + w_b, 63), (tx, ty)], fill=col)
+            if with_flowers and rng.random() < 0.22:
+                fcol = (228, 206, 132, 255) if rng.random() < 0.6 else (188, 178, 224, 255)
+                gd.ellipse([tx - 2, ty - 2, tx + 2, ty + 2], fill=fcol)
+        arr = np.array(gimg, dtype=np.float32)
+        arr[..., :3] *= np.linspace(0.55, 1.0, 64)[:, None, None][::-1]
+        save_png(arr, fname, mode="RGBA")
+
+
+def gen_signs_and_emissives() -> None:
+    # Hazard stripe
     h, w = 64, 64
-    n = fbm_tile(h, w, 250)
     yy, xx = np.mgrid[0:h, 0:w]
     stripe = ((xx + yy) // 10) % 2 == 0
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[stripe] = [188, 128, 32]
-    base[~stripe] = [34, 36, 38]
-    # Chipped wear
-    chip = n > 0.72
-    base[chip] = base[chip] * 0.55 + 24
-    save_png(base, "hazard_stripe.png")
+    hz = np.zeros((h, w, 3), dtype=np.float32)
+    hz[stripe] = [188, 126, 32]
+    hz[~stripe] = [32, 34, 36]
+    save_png(hz, "hazard_stripe.png")
 
-
-def gen_warning_sign() -> None:
+    # Warning sign
     img = Image.new("RGB", (64, 64), (42, 46, 48))
     d = ImageDraw.Draw(img)
     d.rectangle([2, 2, 61, 61], outline=(185, 130, 38), width=2)
     d.rectangle([4, 4, 59, 16], fill=(185, 130, 38))
-    # Hazard triangle
     d.polygon([(32, 22), (18, 46), (46, 46)], fill=(205, 145, 40), outline=(25, 25, 25))
     d.rectangle([30, 29, 33, 39], fill=(25, 25, 25))
     d.rectangle([30, 41, 33, 43], fill=(25, 25, 25))
-    # Stencil lines
     d.rectangle([12, 51, 52, 53], fill=(175, 185, 180))
     d.rectangle([18, 56, 46, 58], fill=(135, 145, 140))
-    arr = np.array(img, dtype=np.float32)
-    n = fbm_tile(64, 64, 260)
-    arr *= (0.78 + 0.28 * n[..., None])
-    save_png(arr, "warning_sign.png")
+    save_png(np.array(img), "warning_sign.png")
 
-
-def gen_rusted_hull() -> None:
-    h, w = 128, 128
-    n1 = fbm_tile(h, w, 303)
-    n2 = fbm_tile(h, w, 304)
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 52 + n1 * 26
-    base[..., 1] = 61 + n1 * 24
-    base[..., 2] = 66 + n1 * 22
-    rust = np.clip((n2 - 0.55) * 3.2, 0.0, 1.0)
-    base[..., 0] = base[..., 0] * (1 - rust) + 118 * rust
-    base[..., 1] = base[..., 1] * (1 - rust) + 60 * rust
-    base[..., 2] = base[..., 2] * (1 - rust) + 38 * rust
-    base[0:2, :, :] *= 0.55
-    base[:, 0:2, :] *= 0.55
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "rusted_hull.png")
-
-
-def gen_moss_ground() -> None:
-    h, w = 128, 128
-    n1 = fbm_tile(h, w, 401)
-    n2 = fbm_tile(h, w, 402)
-    moss = np.clip((n1 * 0.65 + n2 * 0.35 - 0.30) * 2.4, 0.0, 1.0)
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    # Deep humus earth & lush forest moss
-    base[..., 0] = 66 * (1 - moss) + 46 * moss + (n2 - 0.5) * 22
-    base[..., 1] = 54 * (1 - moss) + 86 * moss + (n2 - 0.5) * 26
-    base[..., 2] = 38 * (1 - moss) + 40 * moss + (n2 - 0.5) * 14
-    pebbles = n2 > 0.88
-    base[pebbles] += [24, 24, 22]
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "moss_ground.png")
-
-
-def gen_stone_path() -> None:
-    h, w = 128, 128
-    n = fbm_tile(h, w, 450)
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 84 + n * 28
-    base[..., 1] = 88 + n * 26
-    base[..., 2] = 80 + n * 24
-    # Flagstone joints with moss
-    for y in (0, 42, 86):
-        base[y:y + 3, :, :] = [48, 72, 42]
-    for x in (0, 64):
-        base[0:42, x:x + 3, :] = [48, 72, 42]
-        base[86:128, x:x + 3, :] = [48, 72, 42]
-    for x in (32, 96):
-        base[42:86, x:x + 3, :] = [48, 72, 42]
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "stone_path.png")
-
-
-def gen_cliff_rock() -> None:
-    h, w = 128, 128
-    n1 = fbm_tile(h, w, 480)
-    n2 = fbm_tile(h, w, 481)
-    strata = np.sin(np.linspace(0, 14 * np.pi, h))[:, None] * 0.5 + 0.5
-    v = 0.45 * n1 + 0.35 * strata + 0.20 * n2
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 52 + v * 42
-    base[..., 1] = 56 + v * 42
-    base[..., 2] = 58 + v * 40
-    lichen = (n2 > 0.78) & (n1 > 0.55)
-    base[lichen] = [68, 92, 62]
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "cliff_rock.png")
-
-
-def gen_bark_pine() -> None:
-    h, w = 64, 64
-    rng = np.random.default_rng(505)
-    col_noise = rng.random((1, w))
-    fine = rng.random((h, w))
-    ridge = np.sin(np.linspace(0, 12 * np.pi, w))[None, :] * 0.5 + 0.5
-    v = 0.45 * col_noise + 0.35 * ridge + 0.20 * fine
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 42 + v * 40
-    base[..., 1] = 32 + v * 30
-    base[..., 2] = 24 + v * 20
-    lichen = (fine > 0.86) & (ridge < 0.42)
-    base[lichen] = [52, 82, 46]
-    save_png(base, "bark_pine.png")
-
-
-def gen_foliage_pine() -> None:
-    h, w = 128, 128
-    n = fbm_tile(h, w, 607)
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 24 + n * 34
-    base[..., 1] = 48 + n * 58
-    base[..., 2] = 28 + n * 28
-    tips = n > 0.74
-    base[tips] += [14, 24, 8]
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "foliage_pine.png")
-
-
-def gen_grass_tuft() -> None:
-    h, w = 64, 64
-    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    d = ImageDraw.Draw(img)
-    rng = np.random.default_rng(777)
-    # Draw crisp overlapping grass & fern blades from bottom edge
-    for _ in range(28):
-        bx = int(rng.integers(8, w - 8))
-        tip_x = int(np.clip(bx + rng.integers(-14, 15), 2, w - 3))
-        tip_y = int(rng.integers(8, 38))
-        width = int(rng.integers(2, 4))
-        col = (
-            int(rng.integers(42, 76)),
-            int(rng.integers(78, 132)),
-            int(rng.integers(36, 62)),
-            255,
-        )
-        d.polygon([(bx - width, h - 1), (bx + width, h - 1), (tip_x, tip_y)], fill=col)
-    arr = np.array(img, dtype=np.float32)
-    # Darken root base for grounded contact feel
-    y_grad = np.linspace(0.55, 1.0, h)[:, None, None]
-    arr[..., :3] *= y_grad[::-1]
-    save_png(arr, "grass_tuft.png", mode="RGBA")
-
-
-def gen_monolith_stone() -> None:
-    h, w = 128, 128
-    n = fbm_tile(h, w, 707)
-    base = np.zeros((h, w, 3), dtype=np.float32)
-    base[..., 0] = 32 + n * 26
-    base[..., 1] = 37 + n * 28
-    base[..., 2] = 43 + n * 30
-    for y in (24, 64, 104):
-        base[y:y + 2, 12:116, :] += 16
-    base = np.round(base / 5.0) * 5.0
-    save_png(base, "monolith_stone.png")
-
-
-def gen_emissives() -> None:
-    h, w = 32, 32
-    yy, xx = np.mgrid[0:h, 0:w]
-    scan = 0.82 + 0.18 * np.sin(yy * 0.8)
-    cyan = np.zeros((h, w, 3), dtype=np.float32)
-    cyan[..., 0] = 42 * scan
-    cyan[..., 1] = 210 * scan
-    cyan[..., 2] = 190 * scan
+    # Emissives
+    cyan = np.zeros((32, 32, 3), dtype=np.float32)
+    cyan[..., 0] = 38
+    cyan[..., 1] = 205
+    cyan[..., 2] = 188
     save_png(cyan, "emissive_cyan.png")
 
-    amber = np.zeros((h, w, 3), dtype=np.float32)
-    amber[..., 0] = 235 * scan
-    amber[..., 1] = 140 * scan
-    amber[..., 2] = 38 * scan
+    amber = np.zeros((32, 32, 3), dtype=np.float32)
+    amber[..., 0] = 232
+    amber[..., 1] = 138
+    amber[..., 2] = 38
     save_png(amber, "emissive_amber.png")
 
 
 if __name__ == "__main__":
-    gen_concrete_wall()
-    gen_concrete_damaged()
-    gen_metal_floor()
-    gen_hazard_stripe()
-    gen_warning_sign()
-    gen_rusted_hull()
-    gen_moss_ground()
-    gen_stone_path()
-    gen_cliff_rock()
-    gen_bark_pine()
-    gen_foliage_pine()
-    gen_grass_tuft()
-    gen_monolith_stone()
-    gen_emissives()
+    gen_concrete_and_damaged()
+    gen_metals()
+    gen_terrain_layers()
+    gen_barks_and_tech()
+    gen_foliage_cutouts()
+    gen_signs_and_emissives()

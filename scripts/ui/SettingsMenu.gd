@@ -1,6 +1,6 @@
 class_name SettingsMenu
 extends Control
-## Reusable settings panel for sensitivity, FOV, volume, render scale, dithering, vertex snap, and display.
+## Reusable settings panel for sensitivity, FOV, volume, retro rendering, graphics presets, and display.
 
 signal closed
 
@@ -12,8 +12,19 @@ signal closed
 @onready var vol_val: Label = $Panel/Margin/VBox/Grid/VolVal
 @onready var scale_slider: HSlider = $Panel/Margin/VBox/Grid/ScaleSlider
 @onready var scale_val: Label = $Panel/Margin/VBox/Grid/ScaleVal
+@onready var dist_slider: HSlider = $Panel/Margin/VBox/Grid/DistSlider
+@onready var dist_val: Label = $Panel/Margin/VBox/Grid/DistVal
+@onready var veg_slider: HSlider = $Panel/Margin/VBox/Grid/VegSlider
+@onready var veg_val: Label = $Panel/Margin/VBox/Grid/VegVal
+
 @onready var dither_check: CheckButton = $Panel/Margin/VBox/Toggles/DitherCheck
 @onready var snap_check: CheckButton = $Panel/Margin/VBox/Toggles/SnapCheck
+@onready var grain_check: CheckButton = $Panel/Margin/VBox/Toggles/GrainCheck
+@onready var filter_check: CheckButton = $Panel/Margin/VBox/Toggles/FilterCheck
+@onready var bloom_check: CheckButton = $Panel/Margin/VBox/Toggles/BloomCheck
+@onready var ssao_check: CheckButton = $Panel/Margin/VBox/Toggles/SsaoCheck
+@onready var shadow_check: CheckButton = $Panel/Margin/VBox/Toggles/ShadowCheck
+@onready var fog_check: CheckButton = $Panel/Margin/VBox/Toggles/FogCheck
 @onready var fullscreen_check: CheckButton = $Panel/Margin/VBox/Toggles/FullscreenCheck
 @onready var vsync_check: CheckButton = $Panel/Margin/VBox/Toggles/VsyncCheck
 
@@ -28,8 +39,17 @@ func sync_from_settings() -> void:
 	fov_slider.set_value_no_signal(SettingsManager.fov)
 	vol_slider.set_value_no_signal(SettingsManager.master_volume_db)
 	scale_slider.set_value_no_signal(SettingsManager.render_scale * 100.0)
+	dist_slider.set_value_no_signal(SettingsManager.view_distance)
+	veg_slider.set_value_no_signal(SettingsManager.vegetation_density * 100.0)
+
 	dither_check.set_pressed_no_signal(SettingsManager.dither_enabled)
 	snap_check.set_pressed_no_signal(SettingsManager.vertex_snap_enabled)
+	grain_check.set_pressed_no_signal(SettingsManager.film_grain_enabled)
+	filter_check.set_pressed_no_signal(SettingsManager.texture_filter_nearest)
+	bloom_check.set_pressed_no_signal(SettingsManager.bloom_enabled)
+	ssao_check.set_pressed_no_signal(SettingsManager.ssao_enabled)
+	shadow_check.set_pressed_no_signal(SettingsManager.shadow_quality >= 1)
+	fog_check.set_pressed_no_signal(SettingsManager.fog_quality >= 2)
 	fullscreen_check.set_pressed_no_signal(SettingsManager.fullscreen)
 	vsync_check.set_pressed_no_signal(SettingsManager.vsync_enabled)
 	_refresh_labels()
@@ -40,6 +60,23 @@ func _refresh_labels() -> void:
 	fov_val.text = "%d deg" % int(fov_slider.value)
 	vol_val.text = "%d dB" % int(vol_slider.value)
 	scale_val.text = "%d%%" % int(scale_slider.value)
+	dist_val.text = "%d m" % int(dist_slider.value)
+	veg_val.text = "%d%%" % int(veg_slider.value)
+
+
+func _on_preset_low() -> void:
+	SettingsManager.apply_preset("Low")
+	sync_from_settings()
+
+
+func _on_preset_med() -> void:
+	SettingsManager.apply_preset("Medium")
+	sync_from_settings()
+
+
+func _on_preset_high() -> void:
+	SettingsManager.apply_preset("High")
+	sync_from_settings()
 
 
 func _on_sens_changed(v: float) -> void:
@@ -66,6 +103,18 @@ func _on_scale_changed(v: float) -> void:
 	SettingsManager.apply_all()
 
 
+func _on_dist_changed(v: float) -> void:
+	SettingsManager.view_distance = v
+	_refresh_labels()
+	SettingsManager.apply_all()
+
+
+func _on_veg_changed(v: float) -> void:
+	SettingsManager.vegetation_density = v / 100.0
+	_refresh_labels()
+	SettingsManager.apply_all()
+
+
 func _on_dither_toggled(pressed: bool) -> void:
 	SettingsManager.dither_enabled = pressed
 	SettingsManager.apply_all()
@@ -73,6 +122,36 @@ func _on_dither_toggled(pressed: bool) -> void:
 
 func _on_snap_toggled(pressed: bool) -> void:
 	SettingsManager.vertex_snap_enabled = pressed
+	SettingsManager.apply_all()
+
+
+func _on_grain_toggled(pressed: bool) -> void:
+	SettingsManager.film_grain_enabled = pressed
+	SettingsManager.apply_all()
+
+
+func _on_filter_toggled(pressed: bool) -> void:
+	SettingsManager.texture_filter_nearest = pressed
+	SettingsManager.apply_all()
+
+
+func _on_bloom_toggled(pressed: bool) -> void:
+	SettingsManager.bloom_enabled = pressed
+	SettingsManager.apply_all()
+
+
+func _on_ssao_toggled(pressed: bool) -> void:
+	SettingsManager.ssao_enabled = pressed
+	SettingsManager.apply_all()
+
+
+func _on_shadow_toggled(pressed: bool) -> void:
+	SettingsManager.shadow_quality = 2 if pressed else 0
+	SettingsManager.apply_all()
+
+
+func _on_fog_toggled(pressed: bool) -> void:
+	SettingsManager.fog_quality = 2 if pressed else 1
 	SettingsManager.apply_all()
 
 

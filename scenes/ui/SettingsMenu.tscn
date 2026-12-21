@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/ui/SettingsMenu.gd" id="1_settings"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.06, 0.085, 0.1, 0.94)
+bg_color = Color(0.05, 0.075, 0.09, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -26,10 +26,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -260.0
-offset_top = -220.0
-offset_right = 260.0
-offset_bottom = 220.0
+offset_left = -310.0
+offset_top = -275.0
+offset_right = 310.0
+offset_bottom = 275.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -37,25 +37,46 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 [node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 18
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_bottom = 18
 
 [node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 11
 
 [node name="Title" type="Label" parent="Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.22, 0.9, 0.78, 1)
-theme_override_font_sizes/font_size = 22
-text = "SYSTEM CONFIGURATION"
+theme_override_font_sizes/font_size = 20
+text = "SYSTEM & GRAPHICS CONFIGURATION"
 horizontal_alignment = 1
+
+[node name="Presets" type="HBoxContainer" parent="Panel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PresetLabel" type="Label" parent="Panel/Margin/VBox/Presets"]
+layout_mode = 2
+text = "Quality Preset:"
+
+[node name="LowBtn" type="Button" parent="Panel/Margin/VBox/Presets"]
+layout_mode = 2
+text = "LOW"
+
+[node name="MedBtn" type="Button" parent="Panel/Margin/VBox/Presets"]
+layout_mode = 2
+text = "MEDIUM"
+
+[node name="HighBtn" type="Button" parent="Panel/Margin/VBox/Presets"]
+layout_mode = 2
+text = "HIGH"
 
 [node name="Grid" type="GridContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
-theme_override_constants/h_separation = 14
-theme_override_constants/v_separation = 10
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 7
 columns = 3
 
 [node name="SensLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
@@ -63,7 +84,7 @@ layout_mode = 2
 text = "Mouse Sensitivity"
 
 [node name="SensSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
-custom_minimum_size = Vector2(200, 0)
+custom_minimum_size = Vector2(210, 0)
 layout_mode = 2
 size_flags_horizontal = 3
 min_value = 0.6
@@ -72,7 +93,7 @@ step = 0.2
 value = 2.2
 
 [node name="SensVal" type="Label" parent="Panel/Margin/VBox/Grid"]
-custom_minimum_size = Vector2(68, 0)
+custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 text = "2.2"
 horizontal_alignment = 2
@@ -113,7 +134,7 @@ horizontal_alignment = 2
 
 [node name="ScaleLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
 layout_mode = 2
-text = "Retro Render Scale"
+text = "Render Scale"
 
 [node name="ScaleSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
 layout_mode = 2
@@ -121,16 +142,51 @@ size_flags_horizontal = 3
 min_value = 35.0
 max_value = 100.0
 step = 5.0
-value = 65.0
+value = 75.0
 
 [node name="ScaleVal" type="Label" parent="Panel/Margin/VBox/Grid"]
 layout_mode = 2
-text = "65%"
+text = "75%"
+horizontal_alignment = 2
+
+[node name="DistLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "View Distance"
+
+[node name="DistSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 120.0
+max_value = 300.0
+step = 20.0
+value = 240.0
+
+[node name="DistVal" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "240 m"
+horizontal_alignment = 2
+
+[node name="VegLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "Vegetation Density"
+
+[node name="VegSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = 30.0
+max_value = 100.0
+step = 10.0
+value = 100.0
+
+[node name="VegVal" type="Label" parent="Panel/Margin/VBox/Grid"]
+layout_mode = 2
+text = "100%"
 horizontal_alignment = 2
 
 [node name="Toggles" type="GridContainer" parent="Panel/Margin/VBox"]
 layout_mode = 2
 theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 2
 columns = 2
 
 [node name="DitherCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
@@ -142,6 +198,36 @@ text = "Ordered Dithering"
 layout_mode = 2
 text = "PSX Vertex Snap"
 
+[node name="GrainCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Subtle Film Grain"
+
+[node name="FilterCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Nearest Filter"
+
+[node name="BloomCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Bloom"
+
+[node name="SsaoCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Ambient Occlusion"
+
+[node name="ShadowCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Shadows"
+
+[node name="FogCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Volumetric Fog"
+
 [node name="FullscreenCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
 layout_mode = 2
 text = "Fullscreen"
@@ -152,16 +238,27 @@ button_pressed = true
 text = "V-Sync"
 
 [node name="BackButton" type="Button" parent="Panel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 text = "SAVE & RETURN"
 
+[connection signal="pressed" from="Panel/Margin/VBox/Presets/LowBtn" to="." method="_on_preset_low"]
+[connection signal="pressed" from="Panel/Margin/VBox/Presets/MedBtn" to="." method="_on_preset_med"]
+[connection signal="pressed" from="Panel/Margin/VBox/Presets/HighBtn" to="." method="_on_preset_high"]
 [connection signal="value_changed" from="Panel/Margin/VBox/Grid/SensSlider" to="." method="_on_sens_changed"]
 [connection signal="value_changed" from="Panel/Margin/VBox/Grid/FovSlider" to="." method="_on_fov_changed"]
 [connection signal="value_changed" from="Panel/Margin/VBox/Grid/VolSlider" to="." method="_on_vol_changed"]
 [connection signal="value_changed" from="Panel/Margin/VBox/Grid/ScaleSlider" to="." method="_on_scale_changed"]
+[connection signal="value_changed" from="Panel/Margin/VBox/Grid/DistSlider" to="." method="_on_dist_changed"]
+[connection signal="value_changed" from="Panel/Margin/VBox/Grid/VegSlider" to="." method="_on_veg_changed"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/DitherCheck" to="." method="_on_dither_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/SnapCheck" to="." method="_on_snap_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/GrainCheck" to="." method="_on_grain_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/FilterCheck" to="." method="_on_filter_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/BloomCheck" to="." method="_on_bloom_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/SsaoCheck" to="." method="_on_ssao_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/ShadowCheck" to="." method="_on_shadow_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/FogCheck" to="." method="_on_fog_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/FullscreenCheck" to="." method="_on_fullscreen_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/VsyncCheck" to="." method="_on_vsync_toggled"]
 [connection signal="pressed" from="Panel/Margin/VBox/BackButton" to="." method="_on_back_pressed"]

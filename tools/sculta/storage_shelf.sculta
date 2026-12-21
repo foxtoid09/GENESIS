@@ -1,0 +1,10 @@
+# Steel Research Storage Rack with Sample Canisters (Sculta-Pipe, Z-up)
+_posts_l = [box(0.07, 0.07, 2.0) | align_z0(0) | move(-0.75, py, 0) for py in [-0.28, 0.28]]
+_posts_r = [box(0.07, 0.07, 2.0) | align_z0(0) | move(0.75, py, 0) for py in [-0.28, 0.28]]
+_shelves = [box(1.56, 0.62, 0.05) | move(0, 0, sz) for sz in [0.18, 0.85, 1.52, 1.98]]
+rack = _posts_l | add(_posts_r) | add(_shelves) | mat("RackSteel", color=(0.20, 0.22, 0.24), roughness=0.65, metallic=0.6) | vcolor(low=(0.12, 0.14, 0.15), high=(0.24, 0.26, 0.28), axis=z, ao=0.35)
+
+can1 = cyl(0.11, 0.42, segs=10) | align_z0(0.875) | move(-0.38, 0, 0) | mat("CanisterAmber", color=(0.48, 0.34, 0.18), roughness=0.5, metallic=0.5)
+can2 = cyl(0.11, 0.38, segs=10) | align_z0(0.875) | move(-0.10, 0.04, 0) | mat("CanisterDark", color=(0.18, 0.26, 0.24), roughness=0.55, metallic=0.5)
+can3 = box(0.38, 0.36, 0.28) | align_z0(1.545) | move(0.32, 0, 0) | mat("BoxOlive", color=(0.24, 0.29, 0.22), roughness=0.7, metallic=0.2)
+storage = [rack, can1, can2, can3]

@@ -1,0 +1,5 @@
+# Ancient Project Genesis Geometric Resonator Artifact (Sculta-Pipe, Z-up)
+pedestal = cyl(0.42, 0.72, segs=8) | align_z0(0) | bevel("top_rim", 0.04) | mat("ArtBasalt", color=(0.15, 0.17, 0.20), roughness=0.85, metallic=0.2)
+cradle = torus(0.32, 0.04, segs=12, rings=8) | rot(72, 0, 18) | move(0, 0, 1.12) | mat("ArtAlloy", color=(0.24, 0.28, 0.30), roughness=0.45, metallic=0.75)
+core = icosphere(0.16, subdiv=1) | move(0, 0, 1.12) | mat("ArtCore", color=(0.18, 0.86, 0.78), emissive=(0.16, 0.72, 0.65), roughness=0.2)
+artifact = [pedestal, cradle, core]

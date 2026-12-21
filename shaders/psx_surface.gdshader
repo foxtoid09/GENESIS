@@ -2,6 +2,9 @@ shader_type spatial;
 render_mode specular_schlick_ggx;
 
 uniform sampler2D albedo_tex : source_color, filter_nearest, repeat_enable;
+uniform sampler2D normal_tex : hint_normal, filter_linear, repeat_enable;
+uniform bool use_normal_map = false;
+uniform float normal_depth : hint_range(0.0, 2.0) = 0.9;
 uniform vec4 albedo_tint : source_color = vec4(1.0);
 uniform vec2 uv_scale = vec2(1.0, 1.0);
 uniform float roughness_val : hint_range(0.0, 1.0) = 0.85;
@@ -31,6 +34,10 @@ void fragment() {
 		tex.rgb *= COLOR.rgb;
 	}
 	ALBEDO = tex.rgb;
+	if (use_normal_map) {
+		NORMAL_MAP = texture(normal_tex, uv).rgb;
+		NORMAL_MAP_DEPTH = normal_depth;
+	}
 	ROUGHNESS = roughness_val;
 	METALLIC = metallic_val;
 	EMISSION = emission_color.rgb * emission_energy;

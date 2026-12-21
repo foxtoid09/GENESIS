@@ -1,5 +1,5 @@
 extends Node
-## Launches MainMenu and MainGame in a real window to capture verification screenshots.
+## Captures all 8 required visual-overhaul viewpoints and logs real Godot Performance telemetry.
 ## Run: godot_console --path . res://tools/ScreenshotRunner.tscn
 
 const OUT_DIR := "res://tools/screenshots/"
@@ -27,59 +27,97 @@ func _run_capture() -> void:
 	var tree := get_tree()
 	DisplayServer.window_set_size(Vector2i(1280, 720))
 
-	# 1. MainMenu screenshot
+	# MainMenu verification shot
 	var menu_res: PackedScene = load("res://scenes/ui/MainMenu.tscn")
 	var menu := menu_res.instantiate()
 	tree.root.add_child(menu)
 	for _i in range(6):
 		await tree.process_frame
-	await _save_shot("01_main_menu")
+	await _save_shot("00_main_menu")
 	menu.queue_free()
 	await tree.process_frame
 
-	# 2. MainGame — Inside Containment Chamber 04 looking at Terminal & Airlock
 	var game_res: PackedScene = load("res://scenes/world/MainGame.tscn")
 	var game := game_res.instantiate()
 	tree.root.add_child(game)
-	for _i in range(8):
+	for _i in range(10):
 		await tree.process_frame
 
 	var world := game.get_node("SubViewport/OvergrowthWorld") as OvergrowthWorld
 	var player := world.player
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-	# Shot 2: Chamber interior (looking toward terminal & closed airlock)
-	player.global_position = Vector3(1.2, 0.05, 2.6)
-	player.rotation.y = deg_to_rad(14.0)
-	player.head.rotation.x = deg_to_rad(-4.0)
-	await _save_shot("02_chamber_interior")
+	# 1. Containment Chamber (looking across stasis bay, observation window, terminal, and hatch)
+	player.global_position = Vector3(2.4, 0.05, 3.2)
+	player.rotation.y = deg_to_rad(32.0)
+	player.head.rotation.x = deg_to_rad(-5.0)
+	await _save_shot("01_containment_chamber")
 
-	# Shot 3: Open airlock & step into threshold looking at Monolith & Pylon
+	# 2. Interior Corridor (looking down pressurized corridor toward outer blast airlock)
+	player.global_position = Vector3(0.0, 0.05, -6.2)
+	player.rotation.y = deg_to_rad(0.0)
+	player.head.rotation.x = deg_to_rad(-3.0)
+	await _save_shot("02_interior_corridor")
+
+	# 3. Exit into The Overgrowth (airlock open from bunker deck reveal)
 	world.airlock_door.set_open(true)
-	for _i in range(90):
+	for _i in range(95):
 		await tree.process_frame
-	player.global_position = Vector3(0.0, 0.05, -7.2)
-	player.rotation.y = deg_to_rad(-6.0)
+	player.global_position = Vector3(0.0, 0.05, -14.6)
+	player.rotation.y = deg_to_rad(-4.0)
 	player.head.rotation.x = deg_to_rad(2.0)
 	player._update_interior_state()
-	for _i in range(4):
-		await tree.process_frame
-	await _save_shot("03_overgrowth_threshold")
+	await _save_shot("03_overgrowth_exit")
 
-	# Shot 4: Monolith & Relay Pylon vista
-	player.global_position = Vector3(-4.2, world._terrain_height(-4.2, -19.0) + 0.1, -19.0)
-	player.rotation.y = deg_to_rad(-26.0)
-	player.head.rotation.x = deg_to_rad(5.0)
-	for _i in range(4):
-		await tree.process_frame
-	await _save_shot("04_monolith_vista")
+	# 4. Forest Trail & Collapsed Stream Bridge
+	player.global_position = Vector3(-1.2, world._terrain_height(-1.2, -23.0) + 0.1, -23.0)
+	player.rotation.y = deg_to_rad(-12.0)
+	player.head.rotation.x = deg_to_rad(-4.0)
+	player._update_interior_state()
+	await _save_shot("04_forest_trail")
 
-	# Shot 5: Looking back at Vault 04 Bunker Facade & Ruined Arch
-	player.global_position = Vector3(-2.6, world._terrain_height(-2.6, -21.5) + 0.1, -21.5)
-	player.rotation.y = deg_to_rad(168.0)
-	player.head.rotation.x = deg_to_rad(3.0)
-	for _i in range(4):
+	# 5. Distant View of Megastructure & Monolith Clearing
+	player.global_position = Vector3(4.5, world._terrain_height(4.5, -34.0) + 0.1, -34.0)
+	player.rotation.y = deg_to_rad(14.0)
+	player.head.rotation.x = deg_to_rad(7.0)
+	await _save_shot("05_megastructure_distant")
+
+	# 6. Close-up of Ancient Architecture (Monolith & Artifact + Ruined Arch)
+	player.global_position = Vector3(5.2, world._terrain_height(5.2, -37.2) + 0.1, -37.2)
+	player.rotation.y = deg_to_rad(44.0)
+	player.head.rotation.x = deg_to_rad(4.0)
+	await _save_shot("06_ancient_arch_closeup")
+
+	# 7. Elevated Landscape Viewpoint (from Observation Campsite looking over valley & bunker)
+	player.global_position = Vector3(9.4, world._terrain_height(9.4, -47.2) + 0.35, -47.2)
+	player.rotation.y = deg_to_rad(148.0)
+	player.head.rotation.x = deg_to_rad(-6.0)
+	await _save_shot("07_elevated_viewpoint")
+
+	# Measure real continuous outdoor performance over 60 uninterrupted frames
+	player.global_position = Vector3(0.0, world._terrain_height(0.0, -22.0) + 0.1, -22.0)
+	player.rotation.y = deg_to_rad(-4.0)
+	player.head.rotation.x = deg_to_rad(2.0)
+	var t_start := Time.get_ticks_usec()
+	for _f in range(60):
 		await tree.process_frame
-	await _save_shot("05_bunker_exterior")
+	var elapsed_s := maxf(0.001, (Time.get_ticks_usec() - t_start) / 1000000.0)
+	var measured_fps := 60.0 / elapsed_s
+	print(
+		"PERF_OUTDOOR_DEFAULT: MeasuredFPS=", snapped(measured_fps, 0.1),
+		" AvgFrameMs=", snapped((elapsed_s / 60.0) * 1000.0, 0.01),
+		" DrawCalls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+		" Objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		" Primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	)
+
+	# 8. Nighttime Environment (unobstructed view past ruined arch)
+	world.atmosphere.apply_preset(AtmosphereController.TimePreset.NIGHT)
+	player.global_position = Vector3(3.4, world._terrain_height(3.4, -36.5) + 0.1, -36.5)
+	player.rotation.y = deg_to_rad(14.0)
+	player.head.rotation.x = deg_to_rad(6.0)
+	for _i in range(6):
+		await tree.process_frame
+	await _save_shot("08_night_environment")
 
 	tree.quit(0)

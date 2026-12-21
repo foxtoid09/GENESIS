@@ -1,0 +1,6 @@
+# Inner Rotating Stabilizer Ring for Megastructure (centered at origin for rotation)
+_r_out = cyl(9.2, 2.2, segs=20, axis=y)
+_r_in = cyl(7.6, 3.0, segs=20, axis=y)
+ring = _r_out | cut(_r_in) | mat("MegaRing", color=(0.22, 0.26, 0.28), roughness=0.55, metallic=0.7)
+vane = box(1.2, 2.8, 2.4) | move(0, 0, 8.4) | radial(4, axis=y) | mat("MegaVane", color=(0.14, 0.70, 0.64), emissive=(0.10, 0.48, 0.42), roughness=0.3)
+inner_ring = [ring, vane]

@@ -1,0 +1,9 @@
+# Retro Lab Task Chair (can be placed upright or knocked over)
+_legs = [box(0.05, 0.46, 0.04) | rot(0, 0, a) | move(0, 0, 0.06) for a in [0, 72, 144, 216, 288]]
+_stem = cyl(0.04, 0.38, segs=8) | align_z0(0.06)
+_seat = box(0.46, 0.44, 0.07) | bevel("all", 0.02) | move(0, 0, 0.46)
+_spine = box(0.07, 0.06, 0.44) | move(0, 0.22, 0.66)
+_back = box(0.42, 0.06, 0.32) | bevel("all", 0.02) | move(0, 0.22, 0.86)
+chair = _legs | add(_stem) | add(_spine) | mat("ChairMetal", color=(0.16, 0.18, 0.20), roughness=0.55, metallic=0.7)
+cushions = _seat | add(_back) | mat("ChairCloth", color=(0.24, 0.28, 0.26), roughness=0.88, metallic=0.05)
+office_chair = [chair, cushions]

@@ -1,0 +1,11 @@
+# Auxiliary Research Power Generator & Cooling Manifold (Sculta-Pipe, Z-up)
+skid = box(1.85, 1.05, 0.16) | align_z0(0) | bevel("top_rim", 0.03) | mat("GenSkid", color=(0.14, 0.16, 0.18), roughness=0.65, metallic=0.7)
+_housing = box(1.52, 0.86, 0.96) | align_z0(0.16) | bevel("vertical", 0.05)
+_vent = box(1.10, 0.10, 0.56) | move(0, -0.42, 0.64)
+body = _housing | cut(_vent) | mat("GenHull", color=(0.26, 0.30, 0.24), roughness=0.68, metallic=0.45) | vcolor(low=(0.16, 0.18, 0.15), high=(0.30, 0.34, 0.28), axis=z, ao=0.35)
+drum = cyl(0.28, 0.82, segs=12, axis=x) | move(-0.22, 0, 1.18) | mat("GenDrum", color=(0.22, 0.24, 0.26), roughness=0.5, metallic=0.7)
+_exhaust = bezier([(0.42, 0, 1.05), (0.42, 0, 1.48), (0.68, 0, 1.68)], segs=10)
+exhaust = tube(_exhaust, r=0.08) | smooth(35) | mat("GenRust", color=(0.34, 0.22, 0.16), roughness=0.75, metallic=0.55)
+gauge = box(0.26, 0.06, 0.22) | move(0.32, -0.44, 0.78) | mat("GenWarn", color=(0.86, 0.48, 0.14), emissive=(0.45, 0.22, 0.05), roughness=0.35)
+
+generator = [skid, body, drum, exhaust, gauge]

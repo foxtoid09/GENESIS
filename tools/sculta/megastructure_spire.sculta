@@ -1,9 +1,30 @@
-# Colossal Distant Genesis Skyline Megastructure (Sculta-Pipe, Z-up, meters)
-_col_l = box(7.0, 7.0, 52.0) | move(-12.0, 0, 26.0)
-_col_r = box(7.0, 7.0, 46.0) | move(12.0, 0, 23.0)
-_bridge = box(30.0, 6.0, 6.5) | move(0, 0, 38.0)
-_crown = cyl(14.0, 5.0, segs=16, axis=y) | move(0, 0, 46.0)
-_crown_hole = cyl(9.5, 8.0, segs=16, axis=y) | move(0, 0, 46.0)
-frame = _col_l | add(_col_r) | add(_bridge) | add(_crown) | cut(_crown_hole) | mat("MegaHull", color=(0.17, 0.21, 0.23), roughness=0.82, metallic=0.35)
-core_node = sphere(2.4, segs=10, rings=6) | move(0, 0, 46.0) | mat("MegaCore", color=(0.18, 0.72, 0.65), emissive=(0.16, 0.60, 0.55), roughness=0.3)
-mega = [frame, core_node]
+# Colossal Ruined Project Genesis Atmospheric Ring & Pylon Array (Sculta-Pipe, Z-up, meters)
+# Stepped brutalist foundations
+_foot_l = box(10.0, 11.0, 4.0) | move(-13.0, 0, 2.0) | bevel("top_rim", 0.4)
+_foot_r = box(10.0, 11.0, 4.0) | move(13.0, 0, 2.0) | bevel("top_rim", 0.4)
+_tower_l = box(6.5, 7.5, 42.0) | move(-13.0, 0, 23.0) | bevel("vertical", 0.5)
+_tower_r = box(6.5, 7.5, 39.0) | move(13.0, 0, 21.5) | bevel("vertical", 0.5)
+_buttress_l = box(4.2, 5.2, 26.0) | rot(0, 18, 0) | move(-18.5, 0, 12.0)
+_buttress_r = box(4.2, 5.2, 24.0) | rot(0, -18, 0) | move(18.5, 0, 11.0)
+_gantry = box(30.0, 5.5, 4.8) | move(0, 0, 31.0)
+_gantry_win = box(5.5, 8.0, 2.6) | move(-4.5, 0, 31.0) | add(box(5.5, 8.0, 2.6) | move(4.5, 0, 31.0))
+
+# Fractured outer containment ring (cut gap on upper-right quadrant)
+_ring_outer = cyl(15.5, 4.6, segs=24, axis=y) | move(0, 0, 46.0)
+_ring_inner = cyl(11.6, 6.2, segs=24, axis=y) | move(0, 0, 46.0)
+_ring_fracture = box(14.0, 9.0, 16.0) | rot(0, 24, 0) | move(10.5, 0, 55.5)
+_ring = _ring_outer | cut(_ring_inner) | cut(_ring_fracture)
+
+structure = _foot_l | add(_foot_r) | add(_tower_l) | add(_tower_r) | add(_buttress_l) | add(_buttress_r) | add(_gantry) | cut(_gantry_win) | add(_ring) | mat("MegaStone", color=(0.17, 0.20, 0.22), roughness=0.86, metallic=0.25) | vcolor(low=(0.10, 0.13, 0.12), high=(0.24, 0.27, 0.29), axis=z, ao=0.3)
+
+# Exposed internal alloy ribs & cross-braces inside ring
+rib_l = box(1.8, 5.4, 8.5) | rot(0, 15, 0) | move(-13.0, 0, 46.0) | mat("MegaSteel", color=(0.24, 0.23, 0.22), roughness=0.65, metallic=0.65)
+rib_bot = box(14.0, 5.4, 1.8) | move(0, 0, 34.0) | mat("MegaSteel", color=(0.24, 0.23, 0.22), roughness=0.65, metallic=0.65)
+# Dangling fractured girder at broken top arc
+broken_beam = box(1.2, 1.8, 7.5) | rot(0, -38, 0) | move(3.5, 0, 59.5) | mat("MegaSteel", color=(0.24, 0.23, 0.22), roughness=0.65, metallic=0.65)
+
+# Purposeful vertical Genesis conduit slits on towers
+conduit_l = box(0.7, 8.0, 20.0) | move(-13.0, 0, 19.0) | mat("MegaCore", color=(0.14, 0.72, 0.65), emissive=(0.12, 0.56, 0.50), roughness=0.25)
+conduit_r = box(0.7, 8.0, 16.0) | move(13.0, 0, 17.0) | mat("MegaCore", color=(0.14, 0.72, 0.65), emissive=(0.12, 0.56, 0.50), roughness=0.25)
+
+mega = [structure, rib_l, rib_bot, broken_beam, conduit_l, conduit_r]
