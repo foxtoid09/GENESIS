@@ -11,6 +11,7 @@ var fov: float = 78.0
 var master_volume_db: float = -4.0
 
 # Retro & Graphics settings
+var retro_enabled: bool = true
 var render_scale: float = 0.70
 var texture_filter_nearest: bool = true
 var dither_enabled: bool = true
@@ -22,6 +23,7 @@ var ssao_enabled: bool = true
 var ssil_enabled: bool = false
 var shadow_quality: int = 1 # 0=Off, 1=Medium, 2=High
 var fog_quality: int = 1    # 0=Off, 1=Distance, 2=Volumetric
+var water_quality: int = 1  # 0=Fast, 1=High
 var view_distance: float = 220.0
 var vegetation_density: float = 0.85
 var fullscreen: bool = false
@@ -42,6 +44,7 @@ func apply_preset(preset_name: String) -> void:
 			ssil_enabled = false
 			shadow_quality = 1
 			fog_quality = 1
+			water_quality = 0
 			view_distance = 160.0
 			vegetation_density = 0.55
 		"Medium":
@@ -51,6 +54,7 @@ func apply_preset(preset_name: String) -> void:
 			ssil_enabled = false
 			shadow_quality = 1
 			fog_quality = 1
+			water_quality = 1
 			view_distance = 220.0
 			vegetation_density = 0.85
 		"High":
@@ -60,6 +64,7 @@ func apply_preset(preset_name: String) -> void:
 			ssil_enabled = true
 			shadow_quality = 2
 			fog_quality = 2
+			water_quality = 1
 			view_distance = 260.0
 			vegetation_density = 1.0
 	apply_all()
@@ -85,6 +90,7 @@ func save_settings() -> void:
 	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
 	cfg.set_value("camera", "fov", fov)
 	cfg.set_value("audio", "master_volume_db", master_volume_db)
+	cfg.set_value("graphics", "retro_enabled", retro_enabled)
 	cfg.set_value("graphics", "render_scale", render_scale)
 	cfg.set_value("graphics", "texture_filter_nearest", texture_filter_nearest)
 	cfg.set_value("graphics", "dither_enabled", dither_enabled)
@@ -96,6 +102,7 @@ func save_settings() -> void:
 	cfg.set_value("graphics", "ssil_enabled", ssil_enabled)
 	cfg.set_value("graphics", "shadow_quality", shadow_quality)
 	cfg.set_value("graphics", "fog_quality", fog_quality)
+	cfg.set_value("graphics", "water_quality", water_quality)
 	cfg.set_value("graphics", "view_distance", view_distance)
 	cfg.set_value("graphics", "vegetation_density", vegetation_density)
 	cfg.set_value("graphics", "fullscreen", fullscreen)
@@ -110,6 +117,7 @@ func load_settings() -> void:
 	mouse_sensitivity = clampf(float(cfg.get_value("controls", "mouse_sensitivity", mouse_sensitivity)), 0.0005, 0.01)
 	fov = clampf(float(cfg.get_value("camera", "fov", fov)), 60.0, 110.0)
 	master_volume_db = clampf(float(cfg.get_value("audio", "master_volume_db", master_volume_db)), -40.0, 6.0)
+	retro_enabled = bool(cfg.get_value("graphics", "retro_enabled", retro_enabled))
 	render_scale = clampf(float(cfg.get_value("graphics", "render_scale", render_scale)), 0.35, 1.0)
 	texture_filter_nearest = bool(cfg.get_value("graphics", "texture_filter_nearest", texture_filter_nearest))
 	dither_enabled = bool(cfg.get_value("graphics", "dither_enabled", dither_enabled))
@@ -121,6 +129,7 @@ func load_settings() -> void:
 	ssil_enabled = bool(cfg.get_value("graphics", "ssil_enabled", ssil_enabled))
 	shadow_quality = clampi(int(cfg.get_value("graphics", "shadow_quality", shadow_quality)), 0, 2)
 	fog_quality = clampi(int(cfg.get_value("graphics", "fog_quality", fog_quality)), 0, 2)
+	water_quality = clampi(int(cfg.get_value("graphics", "water_quality", water_quality)), 0, 1)
 	view_distance = clampf(float(cfg.get_value("graphics", "view_distance", view_distance)), 120.0, 320.0)
 	vegetation_density = clampf(float(cfg.get_value("graphics", "vegetation_density", vegetation_density)), 0.3, 1.0)
 	fullscreen = bool(cfg.get_value("graphics", "fullscreen", fullscreen))

@@ -80,6 +80,8 @@ var _scene_mush: PackedScene = preload("res://assets/models/mushroom_cluster.glb
 var _scene_boulder_a: PackedScene = preload("res://assets/models/boulder_moss_a.glb")
 var _scene_boulder_b: PackedScene = preload("res://assets/models/boulder_moss_b.glb")
 var _scene_cliff: PackedScene = preload("res://assets/models/cliff_outcrop.glb")
+var _scene_cliff_ledge: PackedScene = preload("res://assets/models/cliff_ledge.glb")
+var _scene_crag: PackedScene = preload("res://assets/models/boulder_cluster_crag.glb")
 
 var _psx_materials: Array[ShaderMaterial] = []
 var _terrain_mat: ShaderMaterial = null
@@ -90,11 +92,11 @@ var _time_accum: float = 0.0
 
 
 func _ready() -> void:
-	atmosphere.setup(world_env, sun_light)
 	_build_chamber_and_corridor()
 	_build_bunker_overlook()
 	_build_overgrowth_terrain()
 	_build_water_stream()
+	atmosphere.setup(world_env, sun_light, water_mesh_inst)
 	_build_stone_pathway()
 	_populate_overgrowth_props()
 
@@ -188,7 +190,7 @@ func _build_chamber_and_corridor() -> void:
 	var chamber := $ContainmentChamber
 	var wall_mat := _make_psx_mat(_tex_concrete, Vector2(3.0, 1.5), _tex_concrete_n, 0.9, 0.05)
 	var dmg_mat := _make_psx_mat(_tex_concrete_dmg, Vector2(2.0, 1.5), _tex_concrete_dmg_n, 0.92, 0.08)
-	var floor_mat := _make_psx_mat(_tex_metal, Vector2(4.0, 5.0), _tex_metal_n, 0.42, 0.55)
+	var floor_mat := _make_psx_mat(_tex_metal, Vector2(4.0, 5.0), _tex_metal_n, 0.68, 0.30)
 	var painted_mat := _make_psx_mat(_tex_painted, Vector2(2.0, 1.5), _tex_painted_n, 0.72, 0.35)
 	var hull_mat := _make_psx_mat(_tex_rusted, Vector2(3.0, 1.0), _tex_rusted_n, 0.65, 0.5)
 	var hazard_mat := _make_psx_mat(_tex_hazard, Vector2(3.0, 0.4), null, 0.72, 0.25)
@@ -355,7 +357,7 @@ func _build_bunker_overlook() -> void:
 	_add_box_solid(bunker, Vector3(-2.1, 1.4, -15.4), Vector3(0.55, 2.9, 1.6), hull_mat, Vector3(0, 0, 14))
 	_add_box_solid(bunker, Vector3(2.1, 1.4, -15.4), Vector3(0.55, 2.9, 1.6), hull_mat, Vector3(0, 0, -14))
 
-	for rx in [-2.6, 2.6]:
+	for rx in [-2.15, 2.15]:
 		var rail := _scene_railing.instantiate()
 		rail.position = Vector3(rx, 0.0, -16.75)
 		bunker.add_child(rail)
@@ -395,12 +397,17 @@ func _terrain_height(x: float, z: float) -> float:
 	var dz_bunk := maxf(0.0, maxf(z - 6.8, -17.8 - z))
 	var bunker_mask := clampf(Vector2(dx_bunk, dz_bunk).length() / 3.5, 0.0, 1.0)
 
+	var warp_x := x + sin(z * 0.09) * 2.6 + cos(x * 0.05) * 1.4
+	var warp_z := z + cos(x * 0.085) * 2.4
 	var n_macro := sin(x * 0.065) * 1.4 + cos(z * 0.058) * 1.5
 	var n_ridge := absf(sin((x * 0.11 + z * 0.07))) * 1.65
 	var n_detail := sin(x * 0.24 - z * 0.19) * 0.35
+	var crag := pow(1.0 - absf(sin(warp_x * 0.13 + warp_z * 0.09)), 2.2) * 2.4 + absf(sin(warp_x * 0.27 - warp_z * 0.21)) * 0.85
 
-	var cliff_l := maxf(0.0, (-x - 14.5) * 0.48) + pow(maxf(0.0, (-x - 24.0) * 0.16), 1.65)
-	var cliff_r := maxf(0.0, (x - 16.0) * 0.44) + pow(maxf(0.0, (x - 26.0) * 0.15), 1.65)
+	var cliff_l_base := maxf(0.0, (-x - 14.5) * 0.48) + pow(maxf(0.0, (-x - 24.0) * 0.16), 1.65)
+	var cliff_l := cliff_l_base + (crag * 0.95 + sin(floor(cliff_l_base * 0.38) * 1.7) * 0.65) * clampf(cliff_l_base / 3.5, 0.0, 1.0)
+	var cliff_r_base := maxf(0.0, (x - 16.0) * 0.44) + pow(maxf(0.0, (x - 26.0) * 0.15), 1.65)
+	var cliff_r := cliff_r_base + (crag * 0.90 + cos(floor(cliff_r_base * 0.35) * 1.9) * 0.65) * clampf(cliff_r_base / 3.5, 0.0, 1.0)
 
 	var sz := _stream_center_z(x)
 	var dz_stream := absf(z - sz)
@@ -408,7 +415,8 @@ func _terrain_height(x: float, z: float) -> float:
 
 	var trail_flatten := exp(-(dx_trail * dx_trail) / 10.5) if (z < -17.5 and z > -48.0) else 0.0
 	var rear_hill := maxf(0.0, (z - 6.8) * 0.55)
-	var ridge_horizon := maxf(0.0, (-z - 64.0) * 0.42) * (0.62 + 0.38 * sin(x * 0.08 + 0.6))
+	var ridge_dist := maxf(0.0, (-z - 64.0) * 0.42)
+	var ridge_horizon := ridge_dist * (0.62 + 0.38 * sin(warp_x * 0.08 + 0.6)) + crag * 1.6 * clampf(ridge_dist / 4.0, 0.0, 1.0)
 	var valley_drop := -1.85
 
 	var h := valley_drop + n_macro + n_ridge * (1.0 - trail_flatten * 0.75) + n_detail + cliff_l + cliff_r + stream_carve + rear_hill + ridge_horizon
@@ -483,29 +491,34 @@ func _terrain_splat_weights(p: Vector3) -> Color:
 func _build_water_stream() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs_x := 44
-	var half_w := 3.6
+	var segs_x := 48
+	var segs_z := 8
+	var half_w := 3.8
 	for ix in range(segs_x):
 		var x0 := -32.0 + (ix / float(segs_x)) * 64.0
 		var x1 := -32.0 + ((ix + 1) / float(segs_x)) * 64.0
-		var z0 := _stream_center_z(x0)
-		var z1 := _stream_center_z(x1)
-		var p00 := Vector3(x0, WATER_Y, z0 - half_w)
-		var p01 := Vector3(x0, WATER_Y, z0 + half_w)
-		var p10 := Vector3(x1, WATER_Y, z1 - half_w)
-		var p11 := Vector3(x1, WATER_Y, z1 + half_w)
-		st.set_uv(Vector2(ix * 0.4, 0.0)); st.add_vertex(p00)
-		st.set_uv(Vector2((ix + 1) * 0.4, 0.0)); st.add_vertex(p10)
-		st.set_uv(Vector2((ix + 1) * 0.4, 1.0)); st.add_vertex(p11)
-		st.set_uv(Vector2(ix * 0.4, 0.0)); st.add_vertex(p00)
-		st.set_uv(Vector2((ix + 1) * 0.4, 1.0)); st.add_vertex(p11)
-		st.set_uv(Vector2(ix * 0.4, 1.0)); st.add_vertex(p01)
+		var zc0 := _stream_center_z(x0)
+		var zc1 := _stream_center_z(x1)
+		for iz in range(segs_z):
+			var f0 := -1.0 + 2.0 * (iz / float(segs_z))
+			var f1 := -1.0 + 2.0 * ((iz + 1) / float(segs_z))
+			var p00 := Vector3(x0, WATER_Y, zc0 + f0 * half_w)
+			var p01 := Vector3(x0, WATER_Y, zc0 + f1 * half_w)
+			var p10 := Vector3(x1, WATER_Y, zc1 + f0 * half_w)
+			var p11 := Vector3(x1, WATER_Y, zc1 + f1 * half_w)
+			st.set_uv(Vector2(p00.x * 0.18, p00.z * 0.18)); st.add_vertex(p00)
+			st.set_uv(Vector2(p10.x * 0.18, p10.z * 0.18)); st.add_vertex(p10)
+			st.set_uv(Vector2(p11.x * 0.18, p11.z * 0.18)); st.add_vertex(p11)
+			st.set_uv(Vector2(p00.x * 0.18, p00.z * 0.18)); st.add_vertex(p00)
+			st.set_uv(Vector2(p11.x * 0.18, p11.z * 0.18)); st.add_vertex(p11)
+			st.set_uv(Vector2(p01.x * 0.18, p01.z * 0.18)); st.add_vertex(p01)
 	st.generate_normals()
 	water_mesh_inst.mesh = st.commit()
 	var wmat := ShaderMaterial.new()
 	wmat.shader = _water_shader
 	wmat.set_shader_parameter("water_normal_tex", _tex_water_n)
 	water_mesh_inst.material_override = wmat
+	water_mesh_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _build_stone_pathway() -> void:
@@ -518,6 +531,8 @@ func _build_stone_pathway() -> void:
 			continue
 		var px := _trail_center_x(pz) + rng.randf_range(-0.3, 0.3)
 		var py := _terrain_height(px, pz) + 0.02
+		if py < WATER_Y + 0.22:
+			continue
 		var slab := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(rng.randf_range(1.4, 2.0), 0.10, rng.randf_range(1.0, 1.35))
@@ -588,7 +603,21 @@ func _populate_overgrowth_props() -> void:
 		var sc := rng.randf_range(1.15, 1.75)
 		_spawn_prop(_scene_cliff, cs, rng.randf_range(0.0, TAU), Vector3.ONE * sc, Vector3(5.0 * sc, 4.0 * sc, 4.0 * sc))
 
-	for snag_pos in [Vector3(-7.4, 0.0, -31.5), Vector3(7.2, 0.0, -38.5), Vector3(-11.5, 0.0, -60.0)]:
+	for cl_spec in [
+		[Vector3(14.8, 0.0, -25.0), -0.45, 1.15],
+		[Vector3(17.2, 0.0, -34.0), -0.85, 1.30],
+		[Vector3(18.5, 0.0, -48.0), -0.55, 1.40],
+		[Vector3(-15.5, 0.0, -28.0), 0.70, 1.20],
+		[Vector3(-17.8, 0.0, -42.0), 0.95, 1.35],
+		[mega_pos + Vector3(-8.5, 0.0, 6.0), 0.40, 1.65],
+		[mega_pos + Vector3(8.5, 0.0, 4.5), -0.35, 1.60],
+	]:
+		var cpos: Vector3 = cl_spec[0]
+		var crot: float = cl_spec[1]
+		var csc: float = cl_spec[2]
+		_spawn_prop(_scene_cliff_ledge, cpos, crot, Vector3.ONE * csc, Vector3(4.2 * csc, 3.6 * csc, 3.4 * csc))
+
+	for snag_pos in [Vector3(-9.2, 0.0, -34.2), Vector3(7.2, 0.0, -38.5), Vector3(-11.5, 0.0, -60.0)]:
 		_spawn_prop(_scene_snag, snag_pos, rng.randf_range(0.0, TAU), Vector3.ONE * rng.randf_range(0.95, 1.25), Vector3(0.5, 4.0, 0.5))
 
 	for log_pos in [Vector3(5.6, 0.0, -24.5), Vector3(-6.2, 0.0, -40.5)]:
@@ -603,8 +632,8 @@ func _populate_overgrowth_props() -> void:
 		Vector3(5.4, 0.0, -28.2), Vector3(-6.4, 0.0, -37.0), Vector3(6.8, 0.0, -35.5),
 		Vector3(4.6, 0.0, -45.0), Vector3(-7.2, 0.0, -48.5),
 	]:
-		var b_scene := _scene_boulder_b if rng.randf() < 0.72 else _scene_boulder_a
-		var bs := rng.randf_range(0.75, 1.25)
+		var b_scene := _scene_crag if rng.randf() < 0.72 else _scene_boulder_a
+		var bs := rng.randf_range(0.75, 1.08)
 		_spawn_prop(b_scene, bp, rng.randf_range(0.0, TAU), Vector3.ONE * bs, Vector3(1.8 * bs, 1.1 * bs, 1.6 * bs))
 
 
@@ -614,7 +643,10 @@ func _build_gi_occluders_and_fog_volumes() -> void:
 	int_probe.position = Vector3(-1.0, 1.8, -3.5)
 	int_probe.size = Vector3(14.0, 5.2, 22.0)
 	int_probe.interior = true
-	int_probe.intensity = 0.85
+	int_probe.intensity = 0.75
+	int_probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	int_probe.ambient_color = Color(0.14, 0.19, 0.20)
+	int_probe.ambient_color_energy = 0.72
 	$ContainmentChamber.add_child(int_probe)
 
 	var ext_probe := ReflectionProbe.new()

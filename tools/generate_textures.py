@@ -378,9 +378,16 @@ def gen_signs_and_emissives() -> None:
 
 def gen_decals_water_and_impostor() -> None:
     rng = np.random.default_rng(909)
-    # 1. Layered water normal map (128x128)
-    wh = smooth_tile(128, 128, 910, [(3, 0.4), (7, 0.35), (15, 0.25)])
-    save_normal_from_height(wh, "water_normal.png", strength=1.8)
+    # 1. Smooth periodic multi-wave water normal map (zero high-freq static)
+    yy_w, xx_w = np.mgrid[0:128, 0:128]
+    u = 2.0 * np.pi * xx_w / 128.0
+    v = 2.0 * np.pi * yy_w / 128.0
+    wh = (
+        0.48 * np.sin(2.0 * u + np.cos(v)) * np.cos(2.0 * v + np.sin(u))
+        + 0.32 * np.sin(4.0 * u - 3.0 * v + 0.7)
+        + 0.20 * np.cos(5.0 * u + 4.0 * v + 1.4)
+    ) * 0.5 + 0.5
+    save_normal_from_height(wh, "water_normal.png", strength=0.95)
 
     # 2. Micro detail normal map for terrain/stone (64x64)
     dh = smooth_tile(64, 64, 911, [(6, 0.5), (14, 0.5)])

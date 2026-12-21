@@ -45,6 +45,9 @@ func _run_capture() -> void:
 
 	var world := game.get_node("SubViewport/OvergrowthWorld") as OvergrowthWorld
 	var player := world.player
+	GameState.set_paused(false)
+	if game.pause_menu:
+		game.pause_menu.hide_menu()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 	# 1. Containment Chamber (looking across stasis bay, observation window, terminal, and hatch)
@@ -83,9 +86,9 @@ func _run_capture() -> void:
 	await _save_shot("05_megastructure_distant")
 
 	# 6. Close-up of Ancient Architecture (Monolith & Artifact + Ruined Arch)
-	player.global_position = Vector3(5.2, world._terrain_height(5.2, -37.2) + 0.1, -37.2)
-	player.rotation.y = deg_to_rad(44.0)
-	player.head.rotation.x = deg_to_rad(4.0)
+	player.global_position = Vector3(3.6, world._terrain_height(3.6, -36.5) + 0.1, -36.5)
+	player.rotation.y = deg_to_rad(30.0)
+	player.head.rotation.x = deg_to_rad(5.0)
 	await _save_shot("06_ancient_arch_closeup")
 
 	# 7. Elevated Landscape Viewpoint (from Observation Campsite looking over valley & bunker)
@@ -127,7 +130,42 @@ func _run_capture() -> void:
 		)
 	SettingsManager.apply_preset("Medium")
 
-	# 8. Nighttime Environment (unobstructed view past ruined arch)
+	# 9. Water Shoreline Close-Up (Golden hour reflections, depth gradient, foam)
+	world.atmosphere.apply_preset(AtmosphereController.TimePreset.GOLDEN)
+	player.global_position = Vector3(3.4, world._terrain_height(3.4, -24.4) + 0.15, -24.4)
+	player.rotation.y = deg_to_rad(36.0)
+	player.head.rotation.x = deg_to_rad(-24.0)
+	await _save_shot("09_water_shoreline")
+
+	# 10. Water Bridge Oblique Angle (Side shoreline looking west across bridge)
+	player.global_position = Vector3(6.2, world._terrain_height(6.2, -26.8) + 0.35, -26.8)
+	player.rotation.y = deg_to_rad(78.0)
+	player.head.rotation.x = deg_to_rad(-16.0)
+	await _save_shot("10_water_bridge_angle")
+
+	# 11. Water Moving Camera Temporal Check (pan & stride across bank)
+	for _m in range(14):
+		player.global_position += Vector3(-0.09, 0.0, -0.02)
+		player.global_position.y = world._terrain_height(player.global_position.x, player.global_position.z) + 0.3
+		player.rotation.y += deg_to_rad(2.2)
+		player.head.rotation.x = deg_to_rad(-15.0)
+		await tree.process_frame
+	await _save_shot("11_water_moving_cam")
+
+	# 12. Retro Off Comparison Shot (High preset, retro_enabled=false)
+	SettingsManager.retro_enabled = false
+	SettingsManager.apply_preset("High")
+	player.global_position = Vector3(0.0, 0.05, -14.6)
+	player.rotation.y = deg_to_rad(-4.0)
+	player.head.rotation.x = deg_to_rad(2.0)
+	await _save_shot("12_no_retro_check")
+	SettingsManager.retro_enabled = true
+	SettingsManager.apply_preset("Medium")
+
+	# 8. Nighttime Environment (unobstructed view past ruined arch, pause menu cleared)
+	GameState.set_paused(false)
+	if game.pause_menu:
+		game.pause_menu.hide_menu()
 	world.atmosphere.apply_preset(AtmosphereController.TimePreset.NIGHT)
 	player.global_position = Vector3(3.4, world._terrain_height(3.4, -36.5) + 0.1, -36.5)
 	player.rotation.y = deg_to_rad(14.0)

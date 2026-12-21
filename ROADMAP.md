@@ -20,6 +20,11 @@
   - [x] Triplanar/splat/detail-normal/parallax terrain shader + depth-refractive stream water shader + decals.
   - [x] ACES tone mapping, 4-split CSM, `ReflectionProbe`s, `OccluderInstance3D`, `FogVolume` mist, SSIL & depth-faded VFX.
   - [x] Profiled Medium (`60.0 FPS`, `10.85 ms` GPU) & High (`59.9 FPS`, `13.70 ms` GPU) + visual screenshot iteration.
+- [x] **Rendering Audit, Visual Bug Fixes & Refinement**
+  - [x] Audited rendering pipeline & documented `VB-01`..`VB-08` in [VISUAL_BUG_REGISTER.md](VISUAL_BUG_REGISTER.md).
+  - [x] Fixed P0 water depth/UV/normal/reflection defects (`depth_draw_never`, sinusoidal normals, stream clearance).
+  - [x] Upgraded flanking mountains (domain-warped ridged terraces + `cliff_ledge.glb`), angular trail crags, Halo layering, interior readability, `retro_enabled` / `water_quality` settings, and `F3` `DebugOverlay`.
+  - [x] Verified **20/20 PASS** in `TestRunner.tscn` + before/after/moving-camera screenshots (`60.0 FPS` Medium & High).
 - [ ] **Milestone 2 — The Overgrowth (Open World Slice)**
   - Seeded chunked terrain, foliage MultiMesh, roads/ruins, water, day-night cycle, weather, distant landmarks.
 - [ ] **Milestone 3 — Survival Systems**

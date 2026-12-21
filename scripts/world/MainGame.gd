@@ -5,6 +5,7 @@ extends Control
 @onready var screen_display: TextureRect = $ScreenDisplay
 @onready var hud: HudController = $GameplayHUD
 @onready var pause_menu: PauseMenu = $PauseMenu
+@onready var debug_overlay: DebugOverlay = $DebugOverlay
 @onready var world: OvergrowthWorld = $SubViewport/OvergrowthWorld
 
 
@@ -25,9 +26,38 @@ func _ready() -> void:
 
 	if pause_menu:
 		pause_menu.hide_menu()
+	if debug_overlay:
+		debug_overlay.setup(sub_viewport, screen_display, world)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and debug_overlay:
+		match event.keycode:
+			KEY_F3:
+				debug_overlay.toggle_overlay()
+				get_viewport().set_input_as_handled()
+				return
+			KEY_F4:
+				if debug_overlay.visible:
+					debug_overlay.cycle_draw_mode()
+					get_viewport().set_input_as_handled()
+					return
+			KEY_F6:
+				if debug_overlay.visible:
+					debug_overlay.toggle_bypass_retro()
+					get_viewport().set_input_as_handled()
+					return
+			KEY_F7:
+				if debug_overlay.visible:
+					debug_overlay.toggle_bypass_water()
+					get_viewport().set_input_as_handled()
+					return
+			KEY_F8:
+				if debug_overlay.visible:
+					debug_overlay.toggle_bypass_fog()
+					get_viewport().set_input_as_handled()
+					return
+
 	if event.is_action_pressed("pause"):
 		if hud and hud.is_log_open():
 			hud.close_log()
@@ -66,7 +96,8 @@ func _apply_retro_pipeline() -> void:
 	)
 	var mat := screen_display.material as ShaderMaterial
 	if mat:
+		mat.set_shader_parameter("retro_enabled", SettingsManager.retro_enabled)
 		mat.set_shader_parameter("dither_enabled", SettingsManager.dither_enabled)
 		mat.set_shader_parameter("film_grain_strength", 0.018 if SettingsManager.film_grain_enabled else 0.0)
 		mat.set_shader_parameter("pixel_grid_scale", 1.0)
-	screen_display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if SettingsManager.texture_filter_nearest else CanvasItem.TEXTURE_FILTER_LINEAR
+	screen_display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if (SettingsManager.texture_filter_nearest and SettingsManager.retro_enabled) else CanvasItem.TEXTURE_FILTER_LINEAR

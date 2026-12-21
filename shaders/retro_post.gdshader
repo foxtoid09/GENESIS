@@ -1,5 +1,6 @@
 shader_type canvas_item;
 
+uniform bool retro_enabled = true;
 uniform bool dither_enabled = true;
 uniform float color_levels : hint_range(8.0, 64.0) = 40.0;
 uniform float dither_strength : hint_range(0.0, 1.5) = 0.32;
@@ -29,23 +30,26 @@ float hash12(vec2 p) {
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
 	vec3 col = tex.rgb;
+	if (!retro_enabled) {
+		COLOR = tex;
+	} else {
+		col = clamp((col - 0.5) * 1.06 + 0.5, 0.0, 1.0);
 
-	col = clamp((col - 0.5) * 1.06 + 0.5, 0.0, 1.0);
+		if (dither_enabled) {
+			vec2 dither_pos = floor(FRAGCOORD.xy / max(1.0, pixel_grid_scale));
+			float threshold = bayer4x4(dither_pos) * dither_strength / color_levels;
+			col = floor((col + threshold) * color_levels + 0.5) / color_levels;
+		}
 
-	if (dither_enabled) {
-		vec2 dither_pos = floor(FRAGCOORD.xy / max(1.0, pixel_grid_scale));
-		float threshold = bayer4x4(dither_pos) * dither_strength / color_levels;
-		col = floor((col + threshold) * color_levels + 0.5) / color_levels;
+		if (film_grain_strength > 0.001) {
+			float grain = (hash12(FRAGCOORD.xy + vec2(fract(TIME * 17.0) * 100.0)) - 0.5) * film_grain_strength;
+			col += grain;
+		}
+
+		vec2 centered = UV - vec2(0.5);
+		float vig = 1.0 - dot(centered, centered) * vignette_strength * 2.0;
+		col *= clamp(vig, 0.5, 1.0);
+
+		COLOR = vec4(clamp(col, 0.0, 1.0), tex.a);
 	}
-
-	if (film_grain_strength > 0.001) {
-		float grain = (hash12(FRAGCOORD.xy + vec2(fract(TIME * 17.0) * 100.0)) - 0.5) * film_grain_strength;
-		col += grain;
-	}
-
-	vec2 centered = UV - vec2(0.5);
-	float vig = 1.0 - dot(centered, centered) * vignette_strength * 2.0;
-	col *= clamp(vig, 0.5, 1.0);
-
-	COLOR = vec4(clamp(col, 0.0, 1.0), tex.a);
 }

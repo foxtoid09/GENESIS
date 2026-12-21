@@ -27,6 +27,8 @@ signal closed
 @onready var ssil_check: CheckButton = $Panel/Margin/VBox/Toggles/SsilCheck
 @onready var shadow_check: CheckButton = $Panel/Margin/VBox/Toggles/ShadowCheck
 @onready var fog_check: CheckButton = $Panel/Margin/VBox/Toggles/FogCheck
+@onready var retro_check: CheckButton = $Panel/Margin/VBox/Toggles/RetroCheck
+@onready var water_check: CheckButton = $Panel/Margin/VBox/Toggles/WaterCheck
 @onready var fullscreen_check: CheckButton = $Panel/Margin/VBox/Toggles/FullscreenCheck
 @onready var vsync_check: CheckButton = $Panel/Margin/VBox/Toggles/VsyncCheck
 
@@ -54,6 +56,8 @@ func sync_from_settings() -> void:
 	ssil_check.set_pressed_no_signal(SettingsManager.ssil_enabled)
 	shadow_check.set_pressed_no_signal(SettingsManager.shadow_quality >= 1)
 	fog_check.set_pressed_no_signal(SettingsManager.fog_quality >= 2)
+	retro_check.set_pressed_no_signal(SettingsManager.retro_enabled)
+	water_check.set_pressed_no_signal(SettingsManager.water_quality >= 1)
 	fullscreen_check.set_pressed_no_signal(SettingsManager.fullscreen)
 	vsync_check.set_pressed_no_signal(SettingsManager.vsync_enabled)
 	_refresh_labels()
@@ -166,6 +170,16 @@ func _on_shadow_toggled(pressed: bool) -> void:
 
 func _on_fog_toggled(pressed: bool) -> void:
 	SettingsManager.fog_quality = 2 if pressed else 1
+	SettingsManager.apply_all()
+
+
+func _on_retro_toggled(pressed: bool) -> void:
+	SettingsManager.retro_enabled = pressed
+	SettingsManager.apply_all()
+
+
+func _on_water_toggled(pressed: bool) -> void:
+	SettingsManager.water_quality = 1 if pressed else 0
 	SettingsManager.apply_all()
 
 

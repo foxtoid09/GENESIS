@@ -60,12 +60,14 @@ func populate(
 				continue
 			if Vector2(tx, tz + 42.0).length() < 6.0:
 				continue
-			if absf(tz - float(stream_z_fn.call(tx))) < 3.6 and tz > -35.0:
+			if absf(tz - float(stream_z_fn.call(tx))) < 4.8 and tz > -36.0:
 				continue
 			if Vector2(tx - 9.5, tz + 47.5).length() < 4.5:
 				continue
 
 			var ty: float = float(height_fn.call(tx, tz)) - 0.06
+			if ty < water_y + 0.35:
+				continue
 			var idx := 0
 			if ty < -0.5 and rng.randf() < 0.52:
 				idx = 3 if rng.randf() < 0.55 else 4 # oak / birch
@@ -97,6 +99,8 @@ func populate(
 				var ux: float = tx + rng.randf_range(-2.6, 2.6)
 				var uz: float = tz + rng.randf_range(-2.6, 2.6)
 				var uy: float = float(height_fn.call(ux, uz)) - 0.04
+				if uy < water_y + 0.15:
+					continue
 				var usc := rng.randf_range(0.95, 1.55)
 				var uxf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3.ONE * usc), Vector3(ux, uy, uz))
 				var ucol := Color(rng.randf_range(0.82, 1.06), rng.randf_range(0.85, 1.08), rng.randf_range(0.80, 1.0))

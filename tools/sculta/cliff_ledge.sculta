@@ -1,0 +1,7 @@
+# Stratified Layered Cliff Formation (Sculta-Pipe, Z-up, meters)
+_s1 = box(5.2, 3.4, 2.2) | bevel("top_rim", 0.25) | rot(2, -4, 8) | align_z0(0)
+_s2 = box(4.2, 2.8, 2.0) | bevel("top_rim", 0.22) | rot(-3, 5, -6) | move(-0.5, 0.2, 2.5)
+_s3 = box(3.0, 2.2, 1.8) | bevel("top_rim", 0.18) | rot(4, -6, 12) | move(-1.0, 0.3, 4.1)
+_talus = box(1.8, 1.6, 1.1) | rot(14, 18, 28) | move(2.1, -1.1, 0.45)
+_cut1 = box(2.2, 2.4, 3.0) | rot(18, -14, 22) | move(1.8, 1.2, 3.6)
+cliff = _s1 | add(_s2) | add(_s3) | add(_talus) | cut(_cut1) | mat("CliffSlate", color=(0.24, 0.26, 0.27), roughness=0.92, metallic=0.05) | vcolor(low=(0.14, 0.16, 0.15), high=(0.30, 0.32, 0.33), axis=z, ao=0.35)

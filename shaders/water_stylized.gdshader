@@ -1,59 +1,83 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_disabled, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_never, cull_back, specular_schlick_ggx;
 
 uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
-uniform sampler2D water_normal_tex : hint_normal, filter_linear, repeat_enable;
+uniform sampler2D water_normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 
-uniform vec4 shallow_color : source_color = vec4(0.11, 0.27, 0.25, 0.66);
-uniform vec4 deep_color : source_color = vec4(0.04, 0.12, 0.14, 0.92);
-uniform vec4 foam_color : source_color = vec4(0.76, 0.84, 0.78, 0.85);
-uniform float flow_speed = 0.35;
-uniform float normal_scale = 2.8;
-uniform float refraction_strength = 0.011;
-uniform float depth_fade_dist = 0.90;
+uniform vec4 shallow_color : source_color = vec4(0.08, 0.28, 0.25, 0.34);
+uniform vec4 deep_color : source_color = vec4(0.02, 0.12, 0.16, 0.86);
+uniform vec4 sky_reflect_color : source_color = vec4(0.36, 0.48, 0.50, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.76, 0.84, 0.78, 0.70);
+uniform float flow_speed = 0.28;
+uniform float normal_scale = 0.16;
+uniform float refraction_strength = 0.006;
+uniform float depth_fade_dist = 1.15;
+uniform bool high_quality = true;
+uniform bool debug_disable_effects = false;
+
+varying vec3 v_world_pos;
 
 void vertex() {
-	float t = TIME * flow_speed * 2.5;
-	VERTEX.y += sin(VERTEX.x * 2.0 + t * 1.8) * 0.012 + cos(VERTEX.z * 2.4 - t * 1.4) * 0.010;
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float t = TIME * flow_speed * 2.2;
+	VERTEX.y += sin(v_world_pos.x * 1.4 + t * 1.6) * 0.008 + cos(v_world_pos.z * 1.7 - t * 1.3) * 0.007;
 }
 
 void fragment() {
-	float t = TIME * flow_speed;
-	// Flow-map directional UV advection along stream (+X) + layered counter normal
-	vec2 uv1 = UV * normal_scale + vec2(-t * 0.45, t * 0.12);
-	vec2 uv2 = UV * (normal_scale * 1.75) + vec2(-t * 0.25, -t * 0.16);
-	vec3 n1 = texture(water_normal_tex, uv1).rgb;
-	vec3 n2 = texture(water_normal_tex, uv2).rgb;
-	vec3 blended_n = normalize(mix(n1, n2, 0.5) * 2.0 - 1.0);
+	if (debug_disable_effects) {
+		ALBEDO = deep_color.rgb;
+		ALPHA = 0.75;
+		ROUGHNESS = 0.15;
+		METALLIC = 0.0;
+	} else {
+		float t = TIME * flow_speed;
+		vec2 w_uv = v_world_pos.xz * normal_scale;
+		vec2 uv1 = w_uv + vec2(-t * 0.26, t * 0.08);
+		vec2 uv2 = w_uv * 1.65 + vec2(-t * 0.15, -t * 0.11);
 
-	// Real depth difference via scene depth texture
-	float scene_raw_depth = texture(depth_tex, SCREEN_UV).r;
-	vec4 scene_ndc = vec4(SCREEN_UV * 2.0 - 1.0, scene_raw_depth, 1.0);
-	vec4 scene_view = INV_PROJECTION_MATRIX * scene_ndc;
-	scene_view.xyz /= max(0.0001, scene_view.w);
-	float water_depth = max(0.0, (-scene_view.z) - (-VERTEX.z));
+		vec3 n1 = texture(water_normal_tex, uv1).rgb;
+		vec3 n2 = texture(water_normal_tex, uv2).rgb;
+		vec3 n_tex = normalize(mix(n1, n2, 0.5));
+		vec3 n_tangent = n_tex * 2.0 - 1.0;
 
-	float depth_t = clamp(water_depth / depth_fade_dist, 0.0, 1.0);
-	float edge_fade = smoothstep(0.0, 0.14, water_depth);
+		float water_depth = 0.45;
+		float edge_fade = 1.0;
+		vec3 refracted_bg = vec3(0.08, 0.14, 0.12);
 
-	// Screen-space refraction distorted by surface normal
-	vec2 refr_uv = clamp(SCREEN_UV + blended_n.xy * refraction_strength * edge_fade, vec2(0.002), vec2(0.998));
-	vec3 bg_col = texture(screen_tex, refr_uv).rgb;
+		if (high_quality) {
+			float raw_depth = texture(depth_tex, SCREEN_UV).r;
+			vec4 upos = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, raw_depth, 1.0);
+			if (abs(upos.w) > 0.00001) {
+				vec3 pixel_pos = upos.xyz / upos.w;
+				water_depth = max(0.0, VERTEX.z - pixel_pos.z);
+			}
+			edge_fade = smoothstep(0.0, 0.18, water_depth);
+			vec2 refr_uv = clamp(SCREEN_UV + n_tangent.xy * refraction_strength * edge_fade, vec2(0.002), vec2(0.998));
+			refracted_bg = texture(screen_tex, refr_uv).rgb;
+		}
 
-	float fresnel = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.8);
-	vec3 water_col = mix(shallow_color.rgb, deep_color.rgb, depth_t);
-	vec3 col = mix(bg_col * vec3(0.75, 0.88, 0.84), water_col, clamp(depth_t * 0.78 + fresnel * 0.42, 0.15, 0.94));
+		float depth_t = clamp(water_depth / depth_fade_dist, 0.0, 1.0);
+		float fresnel = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.4);
 
-	// Shoreline animated foam where water meets mud/rock banks
-	float foam_wave = sin(UV.x * 16.0 - t * 6.0) * 0.04;
-	float foam = (1.0 - smoothstep(0.02, 0.22 + foam_wave, water_depth)) * edge_fade;
-	col = mix(col, foam_color.rgb, clamp(foam * 0.75, 0.0, 0.85));
+		vec3 water_tint = mix(shallow_color.rgb, deep_color.rgb, depth_t);
+		vec3 body_col = high_quality
+			? mix(refracted_bg * vec3(0.76, 0.88, 0.84), water_tint, clamp(0.28 + depth_t * 0.62, 0.25, 0.92))
+			: water_tint;
 
-	ALBEDO = col;
-	NORMAL_MAP = mix(n1, n2, 0.5);
-	NORMAL_MAP_DEPTH = 0.65;
-	ALPHA = clamp(edge_fade * mix(shallow_color.a, deep_color.a, depth_t) + foam * 0.4, 0.0, 0.96);
-	ROUGHNESS = 0.10;
-	METALLIC = 0.18;
+		vec3 col = mix(body_col, sky_reflect_color.rgb, clamp(fresnel * 0.38, 0.0, 0.40));
+
+		// Soft shoreline foam band where water meets mud/rock banks
+		float foam_wave = sin(v_world_pos.x * 2.4 - t * 4.5 + cos(v_world_pos.z * 2.0)) * 0.025;
+		float foam = (1.0 - smoothstep(0.01, 0.12 + foam_wave, water_depth)) * edge_fade;
+		col = mix(col, foam_color.rgb, clamp(foam * 0.55, 0.0, 0.62));
+
+		ALBEDO = col;
+		NORMAL_MAP = n_tex;
+		NORMAL_MAP_DEPTH = 0.50;
+		ALPHA = clamp(edge_fade * mix(shallow_color.a, deep_color.a, depth_t) + foam * 0.30, 0.0, 0.94);
+		ROUGHNESS = 0.09;
+		METALLIC = 0.0;
+		SPECULAR = 0.45;
+	}
 }

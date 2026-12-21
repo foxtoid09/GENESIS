@@ -62,12 +62,12 @@ void sky() {
 	col += sun_glow_color * pow(sun_dot, 12.0) * 0.35;
 	col += sun_glow_color * smoothstep(0.997, 0.9992, sun_dot) * 1.4;
 
-	// Night stars
+	// Night stars (crisp pinpoint grid)
 	if (star_intensity > 0.01 && elev > 0.05) {
-		vec2 star_grid = floor(dir.xz / (elev + 0.35) * 180.0);
+		vec2 star_grid = floor(dir.xz / (elev + 0.35) * 320.0);
 		float s = hash21(star_grid);
-		if (s > 0.992) {
-			col += vec3(0.85, 0.92, 1.0) * star_intensity * smoothstep(0.05, 0.3, elev);
+		if (s > 0.994) {
+			col += vec3(0.85, 0.92, 1.0) * star_intensity * smoothstep(0.05, 0.28, elev);
 		}
 	}
 

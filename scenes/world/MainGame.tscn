@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/MainGame.gd" id="1_main"]
 [ext_resource type="Shader" path="res://shaders/retro_post.gdshader" id="2_retro"]
 [ext_resource type="PackedScene" path="res://scenes/world/OvergrowthWorld.tscn" id="3_world"]
 [ext_resource type="PackedScene" path="res://scenes/ui/HudController.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/PauseMenu.tscn" id="5_pause"]
+[ext_resource type="PackedScene" path="res://scenes/ui/DebugOverlay.tscn" id="6_debug"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_post"]
 shader = ExtResource("2_retro")
@@ -50,3 +51,5 @@ expand_mode = 1
 [node name="GameplayHUD" parent="." instance=ExtResource("4_hud")]
 
 [node name="PauseMenu" parent="." instance=ExtResource("5_pause")]
+
+[node name="DebugOverlay" parent="." instance=ExtResource("6_debug")]

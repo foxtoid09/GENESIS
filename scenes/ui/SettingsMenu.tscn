@@ -27,9 +27,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -310.0
-offset_top = -275.0
+offset_top = -295.0
 offset_right = 310.0
-offset_bottom = 275.0
+offset_bottom = 295.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -236,6 +236,16 @@ layout_mode = 2
 button_pressed = true
 text = "Volumetric Fog"
 
+[node name="RetroCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "Retro Post-Process"
+
+[node name="WaterCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+button_pressed = true
+text = "High Water Shader"
+
 [node name="FullscreenCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
 layout_mode = 2
 text = "Fullscreen"
@@ -269,6 +279,8 @@ text = "SAVE & RETURN"
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/SsilCheck" to="." method="_on_ssil_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/ShadowCheck" to="." method="_on_shadow_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/FogCheck" to="." method="_on_fog_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/RetroCheck" to="." method="_on_retro_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/WaterCheck" to="." method="_on_water_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/FullscreenCheck" to="." method="_on_fullscreen_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/VsyncCheck" to="." method="_on_vsync_toggled"]
 [connection signal="pressed" from="Panel/Margin/VBox/BackButton" to="." method="_on_back_pressed"]

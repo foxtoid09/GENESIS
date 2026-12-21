@@ -10,6 +10,7 @@ var _world_env: WorldEnvironment
 var _sun: DirectionalLight3D
 var _sky_mat: ShaderMaterial
 var _god_rays: Node3D = null
+var _water_mesh: MeshInstance3D = null
 
 
 func set_god_rays(node: Node3D) -> void:
@@ -18,9 +19,10 @@ func set_god_rays(node: Node3D) -> void:
 		_god_rays.visible = current_preset != TimePreset.NIGHT
 
 
-func setup(world_env: WorldEnvironment, sun: DirectionalLight3D) -> void:
+func setup(world_env: WorldEnvironment, sun: DirectionalLight3D, water_mesh: MeshInstance3D = null) -> void:
 	_world_env = world_env
 	_sun = sun
+	_water_mesh = water_mesh
 	if _world_env and _world_env.environment and _world_env.environment.sky:
 		_sky_mat = _world_env.environment.sky.sky_material as ShaderMaterial
 	if _world_env and _world_env.environment:
@@ -116,6 +118,28 @@ func apply_preset(preset: TimePreset) -> void:
 			env.volumetric_fog_albedo = Color(0.08, 0.13, 0.18)
 			env.volumetric_fog_density = 0.008
 
+	_sync_water_reflection(preset)
+
+
+func _sync_water_reflection(preset: TimePreset) -> void:
+	if not _water_mesh:
+		return
+	var wmat := _water_mesh.material_override as ShaderMaterial
+	if not wmat:
+		return
+	var reflect := Color(0.46, 0.56, 0.52, 1.0)
+	match preset:
+		TimePreset.GOLDEN:
+			reflect = Color(0.36, 0.48, 0.50, 1.0)
+		TimePreset.DAY:
+			reflect = Color(0.32, 0.50, 0.56, 1.0)
+		TimePreset.MIST:
+			reflect = Color(0.38, 0.46, 0.44, 1.0)
+		TimePreset.NIGHT:
+			reflect = Color(0.06, 0.10, 0.15, 1.0)
+	wmat.set_shader_parameter("sky_reflect_color", reflect)
+	wmat.set_shader_parameter("high_quality", SettingsManager.water_quality >= 1)
+
 
 func _apply_quality_settings() -> void:
 	if not _world_env or not _world_env.environment:
@@ -129,3 +153,4 @@ func _apply_quality_settings() -> void:
 	if _sun:
 		_sun.shadow_enabled = SettingsManager.shadow_quality >= 1
 		_sun.directional_shadow_max_distance = 72.0 if SettingsManager.shadow_quality == 1 else 135.0
+	_sync_water_reflection(current_preset)

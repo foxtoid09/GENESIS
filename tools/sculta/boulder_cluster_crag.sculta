@@ -1,0 +1,5 @@
+# Angular Slate Crag Boulder Cluster (Sculta-Pipe, Z-up, meters)
+_b1 = box(2.2, 1.7, 1.35) | rot(6, -8, 14) | bevel("all", 0.28) | align_z0(0)
+_b2 = box(1.4, 1.3, 0.95) | rot(-10, 12, -22) | move(1.05, -0.45, 0.38) | bevel("all", 0.22)
+_b3 = box(1.2, 1.1, 0.78) | rot(12, 8, 35) | move(-0.95, 0.42, 0.32) | bevel("all", 0.18)
+crag = _b1 | add(_b2) | add(_b3) | mat("SlateCrag", color=(0.26, 0.28, 0.28), roughness=0.92, metallic=0.05) | vcolor(low=(0.15, 0.18, 0.14), high=(0.34, 0.36, 0.35), axis=z, ao=0.35)
