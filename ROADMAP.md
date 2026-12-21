@@ -15,7 +15,11 @@
   - [x] 21 Sculta architectural/sci-fi/megastructure models + 6 organic tree species & flora library.
   - [x] Albedo + normal map PBR retro textures + world-space terrain splat shader + stylized water & sky shaders.
   - [x] Observation alcove + pressurized corridor + bunker overlook + forest stream + collapsed bridge + campsite + megastructure.
-  - [x] Performance profiled (`63.3 FPS`, `15.8 ms` avg frame time) & 8 viewpoints visually inspected.
+- [x] **Advanced Technical Art & Rendering Pass**
+  - [x] `VegetationScatter` MultiMesh instancing, world-space wind fields, per-instance colors, LOD & ridge impostors.
+  - [x] Triplanar/splat/detail-normal/parallax terrain shader + depth-refractive stream water shader + decals.
+  - [x] ACES tone mapping, 4-split CSM, `ReflectionProbe`s, `OccluderInstance3D`, `FogVolume` mist, SSIL & depth-faded VFX.
+  - [x] Profiled Medium (`60.0 FPS`, `10.85 ms` GPU) & High (`59.9 FPS`, `13.70 ms` GPU) + visual screenshot iteration.
 - [ ] **Milestone 2 — The Overgrowth (Open World Slice)**
   - Seeded chunked terrain, foliage MultiMesh, roads/ruins, water, day-night cycle, weather, distant landmarks.
 - [ ] **Milestone 3 — Survival Systems**

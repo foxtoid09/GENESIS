@@ -13,8 +13,6 @@ const WATER_Y := -2.35
 @onready var terrain_col: CollisionShape3D = $OvergrowthExterior/TerrainBody/CollisionShape3D
 @onready var water_mesh_inst: MeshInstance3D = $OvergrowthExterior/WaterMesh
 @onready var props_root: Node3D = $OvergrowthExterior/Props
-@onready var grass_multimesh: MultiMeshInstance3D = $OvergrowthExterior/GrassMultiMesh
-@onready var wildflower_multimesh: MultiMeshInstance3D = $OvergrowthExterior/WildflowerMultiMesh
 @onready var airlock_door: SlidingBlastDoor = $ContainmentChamber/SlidingBlastDoor
 @onready var airlock_switch: Interactable = $ContainmentChamber/AirlockSwitch/Interactable
 @onready var corridor_light: OmniLight3D = $ContainmentChamber/CorridorLight
@@ -24,7 +22,6 @@ const WATER_Y := -2.35
 
 var _psx_shader: Shader = preload("res://shaders/psx_surface.gdshader")
 var _terrain_shader: Shader = preload("res://shaders/terrain_blend.gdshader")
-var _foliage_shader: Shader = preload("res://shaders/foliage_cutout.gdshader")
 var _water_shader: Shader = preload("res://shaders/water_stylized.gdshader")
 
 var _tex_moss: Texture2D = preload("res://assets/textures/moss_ground.png")
@@ -35,6 +32,8 @@ var _tex_gravel: Texture2D = preload("res://assets/textures/gravel_mud.png")
 var _tex_gravel_n: Texture2D = preload("res://assets/textures/gravel_mud_n.png")
 var _tex_rock: Texture2D = preload("res://assets/textures/cliff_rock.png")
 var _tex_rock_n: Texture2D = preload("res://assets/textures/cliff_rock_n.png")
+var _tex_detail_n: Texture2D = preload("res://assets/textures/detail_noise_n.png")
+var _tex_water_n: Texture2D = preload("res://assets/textures/water_normal.png")
 
 var _tex_concrete: Texture2D = preload("res://assets/textures/concrete_wall.png")
 var _tex_concrete_n: Texture2D = preload("res://assets/textures/concrete_wall_n.png")
@@ -50,8 +49,8 @@ var _tex_stone_path: Texture2D = preload("res://assets/textures/stone_path.png")
 var _tex_stone_path_n: Texture2D = preload("res://assets/textures/stone_path_n.png")
 var _tex_hazard: Texture2D = preload("res://assets/textures/hazard_stripe.png")
 var _tex_warning: Texture2D = preload("res://assets/textures/warning_sign.png")
-var _tex_grass: Texture2D = preload("res://assets/textures/grass_tuft.png")
-var _tex_wildflower: Texture2D = preload("res://assets/textures/grass_wildflower.png")
+var _tex_decal_oil: Texture2D = preload("res://assets/textures/decal_oil_scorch.png")
+var _tex_decal_moss: Texture2D = preload("res://assets/textures/decal_moss_patch.png")
 
 var _scene_pod: PackedScene = preload("res://assets/models/stasis_pod.glb")
 var _scene_terminal: PackedScene = preload("res://assets/models/terminal_console.glb")
@@ -74,20 +73,9 @@ var _scene_pylon: PackedScene = preload("res://assets/models/relay_pylon.glb")
 var _scene_mega: PackedScene = preload("res://assets/models/megastructure_spire.glb")
 var _scene_mega_ring: PackedScene = preload("res://assets/models/megastructure_inner_ring.glb")
 
-var _conifer_scenes: Array[PackedScene] = [
-	preload("res://assets/models/tree_spruce_mature.glb"),
-	preload("res://assets/models/tree_pine_leaning.glb"),
-	preload("res://assets/models/tree_pine_young.glb"),
-]
-var _hardwood_scenes: Array[PackedScene] = [
-	preload("res://assets/models/tree_oak_ancient.glb"),
-	preload("res://assets/models/tree_birch_split.glb"),
-]
 var _scene_snag: PackedScene = preload("res://assets/models/tree_dead_snag.glb")
 var _scene_log: PackedScene = preload("res://assets/models/fallen_log.glb")
 var _scene_roots: PackedScene = preload("res://assets/models/exposed_roots.glb")
-var _scene_fern: PackedScene = preload("res://assets/models/fern_clump.glb")
-var _scene_shrub: PackedScene = preload("res://assets/models/shrub_bush.glb")
 var _scene_mush: PackedScene = preload("res://assets/models/mushroom_cluster.glb")
 var _scene_boulder_a: PackedScene = preload("res://assets/models/boulder_moss_a.glb")
 var _scene_boulder_b: PackedScene = preload("res://assets/models/boulder_moss_b.glb")
@@ -95,7 +83,9 @@ var _scene_cliff: PackedScene = preload("res://assets/models/cliff_outcrop.glb")
 
 var _psx_materials: Array[ShaderMaterial] = []
 var _terrain_mat: ShaderMaterial = null
+var _vegetation: VegetationScatter = null
 var _mega_ring_node: Node3D = null
+var _artifact_node: Node3D = null
 var _time_accum: float = 0.0
 
 
@@ -107,8 +97,21 @@ func _ready() -> void:
 	_build_water_stream()
 	_build_stone_pathway()
 	_populate_overgrowth_props()
-	_populate_vegetation_multimesh()
-	_build_ambient_particles()
+
+	_vegetation = VegetationScatter.new()
+	_vegetation.name = "VegetationScatter"
+	$OvergrowthExterior.add_child(_vegetation)
+	_vegetation.populate(
+		Callable(self, "_terrain_height"),
+		Callable(self, "_trail_center_x"),
+		Callable(self, "_stream_center_z"),
+		WATER_Y,
+		props_root
+	)
+
+	_build_gi_occluders_and_fog_volumes()
+	_build_decals()
+	_build_ambient_vfx()
 	_wire_interactions()
 	_setup_audio()
 	SettingsManager.settings_changed.connect(_on_settings_changed)
@@ -119,8 +122,9 @@ func _process(delta: float) -> void:
 	_time_accum += delta
 	if _mega_ring_node:
 		_mega_ring_node.rotate_z(delta * 0.14)
+	if _artifact_node:
+		_artifact_node.position.y = _terrain_height(2.4, -41.5) - 0.04 + sin(_time_accum * 1.4) * 0.04
 	if corridor_light:
-		# Subtle damaged fluorescent flicker
 		var f := sin(_time_accum * 19.0) * sin(_time_accum * 43.0)
 		corridor_light.light_energy = 1.15 if f > 0.72 else 1.9
 
@@ -131,7 +135,8 @@ func _make_psx_mat(
 	normal_tex: Texture2D = null,
 	roughness: float = 0.85,
 	metallic: float = 0.08,
-	tint: Color = Color.WHITE
+	tint: Color = Color.WHITE,
+	moss_top: float = 0.0
 ) -> ShaderMaterial:
 	var mat := ShaderMaterial.new()
 	mat.shader = _psx_shader
@@ -140,6 +145,7 @@ func _make_psx_mat(
 	mat.set_shader_parameter("uv_scale", uv_scale)
 	mat.set_shader_parameter("roughness_val", roughness)
 	mat.set_shader_parameter("metallic_val", metallic)
+	mat.set_shader_parameter("moss_top_strength", moss_top)
 	if normal_tex:
 		mat.set_shader_parameter("normal_tex", normal_tex)
 		mat.set_shader_parameter("use_normal_map", true)
@@ -149,11 +155,14 @@ func _make_psx_mat(
 
 func _on_settings_changed() -> void:
 	var snap_res := 160.0 if SettingsManager.vertex_snap_enabled else 0.0
+	var aff := 0.55 if SettingsManager.affine_enabled else 0.0
 	for mat in _psx_materials:
 		mat.set_shader_parameter("vertex_snap_res", snap_res)
+		mat.set_shader_parameter("affine_strength", aff)
 	if _terrain_mat:
 		_terrain_mat.set_shader_parameter("vertex_snap_res", snap_res)
-	_update_multimesh_density()
+	if _vegetation:
+		_vegetation.apply_density(SettingsManager.vegetation_density)
 
 
 func _add_box_solid(parent: Node3D, pos: Vector3, size: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
@@ -179,7 +188,7 @@ func _build_chamber_and_corridor() -> void:
 	var chamber := $ContainmentChamber
 	var wall_mat := _make_psx_mat(_tex_concrete, Vector2(3.0, 1.5), _tex_concrete_n, 0.9, 0.05)
 	var dmg_mat := _make_psx_mat(_tex_concrete_dmg, Vector2(2.0, 1.5), _tex_concrete_dmg_n, 0.92, 0.08)
-	var floor_mat := _make_psx_mat(_tex_metal, Vector2(4.0, 5.0), _tex_metal_n, 0.50, 0.45)
+	var floor_mat := _make_psx_mat(_tex_metal, Vector2(4.0, 5.0), _tex_metal_n, 0.42, 0.55)
 	var painted_mat := _make_psx_mat(_tex_painted, Vector2(2.0, 1.5), _tex_painted_n, 0.72, 0.35)
 	var hull_mat := _make_psx_mat(_tex_rusted, Vector2(3.0, 1.0), _tex_rusted_n, 0.65, 0.5)
 	var hazard_mat := _make_psx_mat(_tex_hazard, Vector2(3.0, 0.4), null, 0.72, 0.25)
@@ -198,7 +207,6 @@ func _build_chamber_and_corridor() -> void:
 			else:
 				child.material_override = wall_mat
 
-	# Left Wall split around Observation Window (z = -1.4..1.0, y = 1.0..2.5)
 	_add_box_solid(chamber, Vector3(-4.5, 1.9, 3.5), Vector3(0.3, 3.8, 5.0), wall_mat)
 	_add_box_solid(chamber, Vector3(-4.5, 1.9, -3.7), Vector3(0.3, 3.8, 4.6), wall_mat)
 	_add_box_solid(chamber, Vector3(-4.5, 0.5, -0.2), Vector3(0.3, 1.0, 2.4), painted_mat)
@@ -208,10 +216,8 @@ func _build_chamber_and_corridor() -> void:
 	win.position = Vector3(-4.5, 1.0, -0.2)
 	win.rotation_degrees.y = 90.0
 	chamber.add_child(win)
-	# Invisible glass/window collision barrier
 	_add_box_solid(chamber, Vector3(-4.5, 1.75, -0.2), Vector3(0.18, 1.5, 2.4), painted_mat).visible = false
 
-	# Dark Observation Alcove beyond the broken window (x = -7.2..-4.5)
 	_add_box_solid(chamber, Vector3(-5.9, -0.1, -0.2), Vector3(2.8, 0.2, 5.4), floor_mat)
 	_add_box_solid(chamber, Vector3(-5.9, 3.8, -0.2), Vector3(2.8, 0.2, 5.4), hull_mat)
 	_add_box_solid(chamber, Vector3(-7.3, 1.9, -0.2), Vector3(0.3, 3.8, 5.4), dmg_mat)
@@ -231,7 +237,6 @@ func _build_chamber_and_corridor() -> void:
 	alc_chair.rotation_degrees.y = -55.0
 	chamber.add_child(alc_chair)
 
-	# Chamber structural ribs + ceiling beams
 	for z_pos in [-3.6, 0.2, 3.8]:
 		var rib_l := _scene_rib.instantiate()
 		rib_l.position = Vector3(-4.26, 0.0, z_pos)
@@ -251,7 +256,6 @@ func _build_chamber_and_corridor() -> void:
 		beam.material_override = hull_mat
 		chamber.add_child(beam)
 
-	# Pipes, storage shelving, knocked-over chair, crates, floor cables
 	var pipe_nw := _scene_pipe.instantiate()
 	pipe_nw.position = Vector3(-3.95, 0.0, -5.55)
 	chamber.add_child(pipe_nw)
@@ -299,7 +303,6 @@ func _build_chamber_and_corridor() -> void:
 
 	$ContainmentChamber/DataTerminal.add_child(_scene_terminal.instantiate())
 
-	# Hazard threshold & warning plaques at inner hatch (z = -6.0) & outer airlock (z = -14.0)
 	for hz in [-5.7, -13.7]:
 		var sill := MeshInstance3D.new()
 		var sm := BoxMesh.new()
@@ -318,7 +321,6 @@ func _build_chamber_and_corridor() -> void:
 		plaque.material_override = sign_mat
 		chamber.add_child(plaque)
 
-	# Pressurized Industrial Access Corridor (z = -6.0 to -14.0)
 	for cz in [-7.25, -9.75, -12.25]:
 		var mod := _scene_corridor.instantiate()
 		mod.position = Vector3(0.0, 0.0, cz)
@@ -329,7 +331,6 @@ func _build_chamber_and_corridor() -> void:
 	_add_box_solid(chamber, Vector3(-1.55, 1.6, -10.0), Vector3(0.3, 3.2, 8.2), painted_mat)
 	_add_box_solid(chamber, Vector3(1.55, 1.6, -10.0), Vector3(0.3, 3.2, 8.2), painted_mat)
 
-	# Switch boxes
 	var amber_mat := _make_psx_mat(preload("res://assets/textures/emissive_amber.png"), Vector2(1.0, 1.0), null, 0.3, 0.1)
 	amber_mat.set_shader_parameter("emission_color", Color(0.95, 0.52, 0.14))
 	amber_mat.set_shader_parameter("emission_energy", 1.3)
@@ -340,37 +341,30 @@ func _build_chamber_and_corridor() -> void:
 
 
 func _build_bunker_overlook() -> void:
-	# Embedded concrete bunker exterior around z = -14.0.. -19.0 + stairs down to trail
 	var bunker := Node3D.new()
 	bunker.name = "Vault04Facade"
 	$ContainmentChamber.add_child(bunker)
 
-	var concrete_mat := _make_psx_mat(_tex_concrete_dmg, Vector2(2.5, 1.5), _tex_concrete_dmg_n, 0.92, 0.05)
-	var hull_mat := _make_psx_mat(_tex_rusted, Vector2(2.0, 1.0), _tex_rusted_n, 0.7, 0.45)
+	var concrete_mat := _make_psx_mat(_tex_concrete_dmg, Vector2(2.5, 1.5), _tex_concrete_dmg_n, 0.92, 0.05, Color.WHITE, 0.65)
+	var hull_mat := _make_psx_mat(_tex_rusted, Vector2(2.0, 1.0), _tex_rusted_n, 0.7, 0.45, Color.WHITE, 0.35)
 
-	# Bulkhead facade & bunker concrete deck
 	_add_box_solid(bunker, Vector3(-3.3, 1.9, -14.5), Vector3(3.6, 4.2, 1.8), concrete_mat)
 	_add_box_solid(bunker, Vector3(3.3, 1.9, -14.5), Vector3(3.6, 4.2, 1.8), concrete_mat)
 	_add_box_solid(bunker, Vector3(0.0, 3.65, -14.5), Vector3(10.2, 1.0, 2.2), concrete_mat)
-	# Overlook deck slab at y = 0.0 (z = -14.0 to -16.8)
 	_add_box_solid(bunker, Vector3(0.0, -0.8, -15.4), Vector3(7.6, 1.6, 3.0), concrete_mat)
-	# Flanking bunker buttresses
 	_add_box_solid(bunker, Vector3(-2.1, 1.4, -15.4), Vector3(0.55, 2.9, 1.6), hull_mat, Vector3(0, 0, 14))
 	_add_box_solid(bunker, Vector3(2.1, 1.4, -15.4), Vector3(0.55, 2.9, 1.6), hull_mat, Vector3(0, 0, -14))
 
-	# Safety railings along bunker deck edges
 	for rx in [-2.6, 2.6]:
 		var rail := _scene_railing.instantiate()
 		rail.position = Vector3(rx, 0.0, -16.75)
 		bunker.add_child(rail)
 
-	# Metal staircase descending from y = 0.0 (z = -16.8) down to y = -1.65 (z = -19.2)
 	var stairs := _scene_stairs.instantiate()
 	stairs.position = Vector3(0.0, -1.78, -17.95)
 	stairs.rotation_degrees.y = 180.0
 	bunker.add_child(stairs)
 
-	# Smooth ramp collider matching the staircase pitch for effortless walking
 	var ramp_body := StaticBody3D.new()
 	ramp_body.position = Vector3(0.0, -0.92, -17.95)
 	ramp_body.rotation_degrees.x = 34.5
@@ -391,45 +385,35 @@ func _stream_center_z(x: float) -> float:
 
 
 func _terrain_height(x: float, z: float) -> float:
-	# Keep entire Chamber 04 + Alcove + Corridor interior depressed cleanly below y = 0.0
 	if absf(x) < 7.5 and z > -14.2 and z < 6.8:
 		return -0.55
 
 	var trail_x := _trail_center_x(z)
 	var dx_trail := absf(x - trail_x)
 
-	# Smooth mask around bunker deck (z = -14..-18.5, |x| < 4.5)
 	var dx_bunk := maxf(0.0, absf(x) - 4.4)
 	var dz_bunk := maxf(0.0, maxf(z - 6.8, -17.8 - z))
 	var bunker_mask := clampf(Vector2(dx_bunk, dz_bunk).length() / 3.5, 0.0, 1.0)
 
-	# Ridged multi-octave woodland terrain (avoids smooth featureless hills)
 	var n_macro := sin(x * 0.065) * 1.4 + cos(z * 0.058) * 1.5
 	var n_ridge := absf(sin((x * 0.11 + z * 0.07))) * 1.65
 	var n_detail := sin(x * 0.24 - z * 0.19) * 0.35
 
-	# Steep canyon cliffs framing left & right sides
 	var cliff_l := maxf(0.0, (-x - 14.5) * 0.48) + pow(maxf(0.0, (-x - 24.0) * 0.16), 1.65)
 	var cliff_r := maxf(0.0, (x - 16.0) * 0.44) + pow(maxf(0.0, (x - 26.0) * 0.15), 1.65)
 
-	# Carved winding stream channel across z ≈ -27.5
 	var sz := _stream_center_z(x)
 	var dz_stream := absf(z - sz)
 	var stream_carve := -2.35 * exp(-(dz_stream * dz_stream) / 9.5) if (z < -21.0 and z > -35.0) else 0.0
 
-	# Winding trail terrace
 	var trail_flatten := exp(-(dx_trail * dx_trail) / 10.5) if (z < -17.5 and z > -48.0) else 0.0
-
-	# Dramatic mountain horizon beyond z < -66 + rear hill behind bunker
 	var rear_hill := maxf(0.0, (z - 6.8) * 0.55)
 	var ridge_horizon := maxf(0.0, (-z - 64.0) * 0.42) * (0.62 + 0.38 * sin(x * 0.08 + 0.6))
 	var valley_drop := -1.85
 
 	var h := valley_drop + n_macro + n_ridge * (1.0 - trail_flatten * 0.75) + n_detail + cliff_l + cliff_r + stream_carve + rear_hill + ridge_horizon
-	# Keep trail gently sloped near stairs
 	if z > -22.0 and z < -17.5 and absf(x) < 4.5:
 		h = lerpf(-1.68, h, clampf((-18.5 - z) / 3.5, 0.0, 1.0))
-
 	if z > -18.0 and z < 7.5 and absf(x) < 8.5:
 		h = lerpf(-0.65, h, bunker_mask)
 	return h
@@ -482,12 +466,12 @@ func _build_overgrowth_terrain() -> void:
 	_terrain_mat.set_shader_parameter("tex_gravel_n", _tex_gravel_n)
 	_terrain_mat.set_shader_parameter("tex_rock", _tex_rock)
 	_terrain_mat.set_shader_parameter("tex_rock_n", _tex_rock_n)
+	_terrain_mat.set_shader_parameter("tex_detail_n", _tex_detail_n)
 	terrain_mesh_inst.material_override = _terrain_mat
 	terrain_col.shape = mesh.create_trimesh_shape()
 
 
 func _terrain_splat_weights(p: Vector3) -> Color:
-	# R = trail/gravel, G = canopy humus soil, B = wet stream bank mud
 	var trail_dx := absf(p.x - _trail_center_x(p.z))
 	var r_trail := clampf(1.0 - (trail_dx / 3.2), 0.0, 1.0) if (p.z < -17.5 and p.z > -48.0) else 0.0
 	var g_soil := clampf((absf(p.x) - 7.5) / 8.0, 0.0, 0.85)
@@ -499,7 +483,7 @@ func _terrain_splat_weights(p: Vector3) -> Color:
 func _build_water_stream() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs_x := 36
+	var segs_x := 44
 	var half_w := 3.6
 	for ix in range(segs_x):
 		var x0 := -32.0 + (ix / float(segs_x)) * 64.0
@@ -520,16 +504,16 @@ func _build_water_stream() -> void:
 	water_mesh_inst.mesh = st.commit()
 	var wmat := ShaderMaterial.new()
 	wmat.shader = _water_shader
+	wmat.set_shader_parameter("water_normal_tex", _tex_water_n)
 	water_mesh_inst.material_override = wmat
 
 
 func _build_stone_pathway() -> void:
-	var slab_mat := _make_psx_mat(_tex_stone_path, Vector2(1.0, 1.0), _tex_stone_path_n, 0.88, 0.05)
+	var slab_mat := _make_psx_mat(_tex_stone_path, Vector2(1.0, 1.0), _tex_stone_path_n, 0.88, 0.05, Color.WHITE, 0.55)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9002
 	for i in range(15):
 		var pz := -19.2 - i * 1.45
-		# Skip slabs directly over the bridge span
 		if pz < -25.6 and pz > -29.4:
 			continue
 		var px := _trail_center_x(pz) + rng.randf_range(-0.3, 0.3)
@@ -548,11 +532,9 @@ func _populate_overgrowth_props() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 202612
 
-	# 1. Story Landmarks & Environmental Vignettes
 	_spawn_prop(_scene_relay_unit, Vector3(-2.6, 0.0, -21.5), deg_to_rad(24.0), Vector3.ONE, Vector3(0.85, 1.5, 0.85))
 	_spawn_prop(_scene_crate, Vector3(3.0, 0.0, -20.5), deg_to_rad(-28.0), Vector3.ONE, Vector3(1.0, 0.8, 0.8))
 
-	# Collapsed Footbridge crossing the forest stream (at z = -27.5)
 	var bx_bridge := _trail_center_x(-27.5)
 	var bridge_node := Node3D.new()
 	bridge_node.position = Vector3(bx_bridge, WATER_Y + 0.28, -27.5)
@@ -568,19 +550,16 @@ func _populate_overgrowth_props() -> void:
 	bridge_node.add_child(b_body)
 	props_root.add_child(bridge_node)
 
-	# Ruined Arch framing the Monolith beyond the bridge
 	var ax := _trail_center_x(-33.5)
-	_spawn_prop(_scene_arch, Vector3(ax, 0.0, -33.5), deg_to_rad(-8.0), Vector3.ONE, Vector3.ZERO, false)
+	_spawn_prop(_scene_arch, Vector3(ax, 0.0, -33.5), deg_to_rad(-8.0), Vector3.ONE, Vector3(5.6, 4.2, 1.3), false)
 	_spawn_box_collider(Vector3(ax - 2.2, 0.0, -33.5), Vector3(1.1, 4.0, 1.3))
 	_spawn_box_collider(Vector3(ax + 2.2, 0.0, -33.5), Vector3(1.1, 4.0, 1.3))
 
-	# Central Monolith + Ancient Artifact in clearing
 	_spawn_prop(_scene_monolith, Vector3(0.0, 0.0, -42.0), deg_to_rad(14.0), Vector3.ONE * 1.15, Vector3(2.2, 5.8, 2.2))
-	_spawn_prop(_scene_artifact, Vector3(2.4, 0.0, -41.5), deg_to_rad(-25.0), Vector3.ONE, Vector3(0.9, 1.4, 0.9))
+	_artifact_node = _spawn_prop(_scene_artifact, Vector3(2.4, 0.0, -41.5), deg_to_rad(-25.0), Vector3.ONE, Vector3(0.9, 1.4, 0.9))
 
-	# Ruined Observation Campsite overlooking the Megastructure (x = 9.5, z = -47.5)
 	var camp_y := _terrain_height(9.5, -47.5)
-	var concrete_mat := _make_psx_mat(_tex_concrete_dmg, Vector2(1.5, 1.5), _tex_concrete_dmg_n, 0.92, 0.05)
+	var concrete_mat := _make_psx_mat(_tex_concrete_dmg, Vector2(1.5, 1.5), _tex_concrete_dmg_n, 0.92, 0.05, Color.WHITE, 0.65)
 	var pad := _add_box_solid(props_root, Vector3(9.5, camp_y - 0.3, -47.5), Vector3(4.6, 0.9, 4.2), concrete_mat)
 	pad.name = "ObservationPad"
 	_spawn_prop(_scene_generator, Vector3(10.7, 0.0, -46.4), deg_to_rad(-120.0), Vector3.ONE, Vector3(1.8, 1.4, 1.1))
@@ -588,7 +567,6 @@ func _populate_overgrowth_props() -> void:
 	_spawn_prop(_scene_chair, Vector3(8.6, 0.0, -46.8), deg_to_rad(165.0), Vector3.ONE, Vector3(0.6, 0.9, 0.6))
 	_spawn_prop(_scene_railing, Vector3(9.5, 0.0, -49.4), 0.0, Vector3.ONE, Vector3(2.4, 1.0, 0.2))
 
-	# Eastern Ridge Relay Pylon & Colossal Distant Megastructure
 	_spawn_prop(_scene_pylon, Vector3(20.0, 0.0, -64.0), deg_to_rad(-24.0), Vector3.ONE * 1.25, Vector3(2.4, 15.0, 2.4))
 
 	var mega_pos := Vector3(-16.0, _terrain_height(-16.0, -112.0) - 2.0, -112.0)
@@ -602,7 +580,6 @@ func _populate_overgrowth_props() -> void:
 	_mega_ring_node.rotation_degrees.y = 14.0
 	props_root.add_child(_mega_ring_node)
 
-	# 2. Dramatic Cliff Outcrops along flanks & ridges
 	for cs in [
 		Vector3(-18.5, 0.0, -22.0), Vector3(-22.0, 0.0, -36.0), Vector3(-20.0, 0.0, -52.0),
 		Vector3(19.0, 0.0, -24.0), Vector3(23.0, 0.0, -40.0), Vector3(21.0, 0.0, -56.0),
@@ -611,46 +588,6 @@ func _populate_overgrowth_props() -> void:
 		var sc := rng.randf_range(1.15, 1.75)
 		_spawn_prop(_scene_cliff, cs, rng.randf_range(0.0, TAU), Vector3.ONE * sc, Vector3(5.0 * sc, 4.0 * sc, 4.0 * sc))
 
-	# 3. Ecological Forest Groves (hardwoods near stream/meadow, conifers on slopes & ridges)
-	var grove_centers: Array[Vector2] = [
-		Vector2(-10.5, -22.0), Vector2(10.5, -21.0), Vector2(-12.0, -32.0), Vector2(12.5, -33.0),
-		Vector2(-11.0, -44.0), Vector2(13.5, -42.0), Vector2(-15.5, -56.0), Vector2(15.0, -56.0),
-		Vector2(-6.5, -55.0), Vector2(5.5, -54.0), Vector2(0.0, -68.0), Vector2(-18.0, -70.0),
-		Vector2(20.0, -70.0), Vector2(-9.0, -82.0), Vector2(10.0, -84.0), Vector2(24.0, -82.0),
-		Vector2(-24.0, -80.0), Vector2(-4.0, -90.0), Vector2(14.0, -92.0),
-	]
-	for gc: Vector2 in grove_centers:
-		var trees_in_grove := rng.randi_range(3, 5)
-		for _t in range(trees_in_grove):
-			var tx: float = gc.x + rng.randf_range(-5.5, 5.5)
-			var tz: float = gc.y + rng.randf_range(-5.5, 5.5)
-			if absf(tx - _trail_center_x(tz)) < 4.5 and tz > -46.0:
-				continue
-			if Vector2(tx, tz + 42.0).length() < 6.0:
-				continue
-			if absf(tz - _stream_center_z(tx)) < 3.6 and tz > -35.0:
-				continue
-			if Vector2(tx - 9.5, tz + 47.5).length() < 4.5:
-				continue
-
-			var h_here := _terrain_height(tx, tz)
-			var tree_scene: PackedScene
-			if h_here < -0.5 and rng.randf() < 0.55:
-				tree_scene = _hardwood_scenes[rng.randi_range(0, _hardwood_scenes.size() - 1)]
-			else:
-				tree_scene = _conifer_scenes[rng.randi_range(0, _conifer_scenes.size() - 1)]
-
-			var s := rng.randf_range(0.86, 1.32)
-			_spawn_prop(tree_scene, Vector3(tx, 0.0, tz), rng.randf_range(0.0, TAU), Vector3.ONE * s, Vector3(0.55 * s, 5.0 * s, 0.55 * s))
-
-			# Ferns & shrubs beneath tree canopy
-			if rng.randf() < 0.78:
-				var fx: float = tx + rng.randf_range(-2.4, 2.4)
-				var fz: float = tz + rng.randf_range(-2.4, 2.4)
-				var undergrowth := _scene_fern if rng.randf() < 0.6 else _scene_shrub
-				_spawn_prop(undergrowth, Vector3(fx, 0.0, fz), rng.randf_range(0.0, TAU), Vector3.ONE * rng.randf_range(0.95, 1.5), Vector3.ZERO, false)
-
-	# 4. Stream-bank boulders, ferns, snags, fallen logs, roots & mushrooms
 	for snag_pos in [Vector3(-7.4, 0.0, -31.5), Vector3(7.2, 0.0, -38.5), Vector3(-11.5, 0.0, -60.0)]:
 		_spawn_prop(_scene_snag, snag_pos, rng.randf_range(0.0, TAU), Vector3.ONE * rng.randf_range(0.95, 1.25), Vector3(0.5, 4.0, 0.5))
 
@@ -669,118 +606,174 @@ func _populate_overgrowth_props() -> void:
 		var b_scene := _scene_boulder_b if rng.randf() < 0.72 else _scene_boulder_a
 		var bs := rng.randf_range(0.75, 1.25)
 		_spawn_prop(b_scene, bp, rng.randf_range(0.0, TAU), Vector3.ONE * bs, Vector3(1.8 * bs, 1.1 * bs, 1.6 * bs))
-		_spawn_prop(_scene_fern, bp + Vector3(1.1, 0.0, -0.7), rng.randf_range(0.0, TAU), Vector3.ONE * 1.25, Vector3.ZERO, false)
 
 
-func _build_tuft_mesh(tex: Texture2D, tint: Color, h_size: float) -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var w := 0.44
-	for ang in [0.0, deg_to_rad(60.0), deg_to_rad(120.0)]:
-		var dx := cos(ang) * w
-		var dz := sin(ang) * w
-		var p0 := Vector3(-dx, 0.0, -dz)
-		var p1 := Vector3(dx, 0.0, dz)
-		var p2 := Vector3(dx, h_size, dz)
-		var p3 := Vector3(-dx, h_size, -dz)
-		st.set_uv(Vector2(0, 1)); st.add_vertex(p0)
-		st.set_uv(Vector2(1, 1)); st.add_vertex(p1)
-		st.set_uv(Vector2(1, 0)); st.add_vertex(p2)
-		st.set_uv(Vector2(0, 1)); st.add_vertex(p0)
-		st.set_uv(Vector2(1, 0)); st.add_vertex(p2)
-		st.set_uv(Vector2(0, 0)); st.add_vertex(p3)
-	st.generate_normals()
-	var m := st.commit()
-	var mat := ShaderMaterial.new()
-	mat.shader = _foliage_shader
-	mat.set_shader_parameter("albedo_tex", tex)
-	mat.set_shader_parameter("albedo_tint", tint)
-	m.surface_set_material(0, mat)
-	return m
+func _build_gi_occluders_and_fog_volumes() -> void:
+	# 1. Native ReflectionProbes for metallic floors, water, and ancient alloy
+	var int_probe := ReflectionProbe.new()
+	int_probe.position = Vector3(-1.0, 1.8, -3.5)
+	int_probe.size = Vector3(14.0, 5.2, 22.0)
+	int_probe.interior = true
+	int_probe.intensity = 0.85
+	$ContainmentChamber.add_child(int_probe)
+
+	var ext_probe := ReflectionProbe.new()
+	ext_probe.position = Vector3(0.0, 4.0, -34.0)
+	ext_probe.size = Vector3(72.0, 26.0, 72.0)
+	ext_probe.interior = false
+	ext_probe.intensity = 0.75
+	$OvergrowthExterior.add_child(ext_probe)
+
+	# 2. Native OccluderInstance3D around Chamber 04 to cull exterior trees while indoors
+	var occ := OccluderInstance3D.new()
+	var box_occ := BoxOccluder3D.new()
+	box_occ.size = Vector3(10.0, 4.2, 0.8)
+	occ.occluder = box_occ
+	occ.position = Vector3(0.0, 2.0, 6.2)
+	$ContainmentChamber.add_child(occ)
+
+	# 3. Localized FogVolumes (stream ground mist & sunken clearing mist)
+	for fv_spec in [
+		[Vector3(0.0, WATER_Y + 0.55, -27.5), Vector3(28.0, 1.8, 9.0), 0.14],
+		[Vector3(-7.0, -0.8, -40.0), Vector3(14.0, 2.2, 14.0), 0.10],
+	]:
+		var fv := FogVolume.new()
+		fv.position = fv_spec[0]
+		fv.size = fv_spec[1]
+		var fm := FogMaterial.new()
+		fm.density = fv_spec[2]
+		fm.albedo = Color(0.62, 0.70, 0.66)
+		fm.edge_fade = 0.45
+		fv.material = fm
+		$OvergrowthExterior.add_child(fv)
 
 
-func _populate_vegetation_multimesh() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 4404
-
-	var grass_mm := MultiMesh.new()
-	grass_mm.transform_format = MultiMesh.TRANSFORM_3D
-	grass_mm.mesh = _build_tuft_mesh(_tex_grass, Color(0.92, 0.96, 0.85), 0.56)
-
-	var flower_mm := MultiMesh.new()
-	flower_mm.transform_format = MultiMesh.TRANSFORM_3D
-	flower_mm.mesh = _build_tuft_mesh(_tex_wildflower, Color(0.96, 0.98, 0.90), 0.64)
-
-	var g_xforms: Array[Transform3D] = []
-	var f_xforms: Array[Transform3D] = []
-
-	for _i in range(2000):
-		var gx := rng.randf_range(-32.0, 32.0)
-		var gz := rng.randf_range(-74.0, -17.5)
-		if absf(gx - _trail_center_x(gz)) < 1.35 and gz > -44.0 and rng.randf() < 0.8:
-			continue
-		var gy := _terrain_height(gx, gz) - 0.04
-		if gy < WATER_Y + 0.08 or gy > 5.0:
-			continue
-		var sc := rng.randf_range(0.75, 1.45)
-		var xf := Transform3D(Basis(Vector3.UP, rng.randf_range(0.0, TAU)).scaled(Vector3(sc, sc * rng.randf_range(0.85, 1.25), sc)), Vector3(gx, gy, gz))
-		if rng.randf() < 0.22 and absf(gx) < 15.0:
-			f_xforms.append(xf)
-		else:
-			g_xforms.append(xf)
-
-	grass_mm.instance_count = g_xforms.size()
-	for i in range(g_xforms.size()):
-		grass_mm.set_instance_transform(i, g_xforms[i])
-	grass_multimesh.multimesh = grass_mm
-	grass_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	grass_multimesh.visibility_range_end = 78.0
-	grass_multimesh.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-
-	flower_mm.instance_count = f_xforms.size()
-	for i in range(f_xforms.size()):
-		flower_mm.set_instance_transform(i, f_xforms[i])
-	wildflower_multimesh.multimesh = flower_mm
-	wildflower_multimesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	wildflower_multimesh.visibility_range_end = 72.0
-	wildflower_multimesh.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+func _build_decals() -> void:
+	# Native Godot 4 Decals for oil/scorch grime & moss weathering
+	var decal_specs := [
+		[$ContainmentChamber, Vector3(-5.9, 0.15, -1.2), Vector3(2.8, 0.5, 2.4), _tex_decal_oil, 0.78],
+		[$ContainmentChamber, Vector3(3.3, 0.15, 4.1), Vector3(2.2, 0.5, 2.2), _tex_decal_oil, 0.68],
+		[$ContainmentChamber, Vector3(-2.7, 0.15, -3.2), Vector3(1.8, 0.5, 1.8), _tex_decal_oil, 0.55],
+		[$ContainmentChamber, Vector3(0.0, 0.15, -15.4), Vector3(4.2, 0.8, 3.0), _tex_decal_moss, 0.72],
+		[$OvergrowthExterior, Vector3(9.5, _terrain_height(9.5, -47.5) + 0.25, -47.5), Vector3(4.4, 1.2, 4.0), _tex_decal_moss, 0.80],
+	]
+	for ds in decal_specs:
+		var dec := Decal.new()
+		dec.position = ds[1]
+		dec.size = ds[2]
+		dec.texture_albedo = ds[3]
+		dec.albedo_mix = ds[4]
+		dec.modulate = Color(1.0, 1.0, 1.0, 0.85)
+		ds[0].add_child(dec)
 
 
-func _update_multimesh_density() -> void:
-	var d := SettingsManager.vegetation_density
-	if grass_multimesh and grass_multimesh.multimesh:
-		grass_multimesh.multimesh.visible_instance_count = int(grass_multimesh.multimesh.instance_count * d)
-	if wildflower_multimesh and wildflower_multimesh.multimesh:
-		wildflower_multimesh.multimesh.visible_instance_count = int(wildflower_multimesh.multimesh.instance_count * d)
-
-
-func _build_ambient_particles() -> void:
-	# Subtle drifting pollen/dust motes across the Overgrowth clearing
-	var p := GPUParticles3D.new()
-	p.position = Vector3(0.0, 0.5, -34.0)
-	p.amount = 140
-	p.lifetime = 8.0
-	p.visibility_aabb = AABB(Vector3(-25, -4, -25), Vector3(50, 12, 50))
+func _build_ambient_vfx() -> void:
+	# 1. Depth-faded golden pollen & dust motes across the valley
+	var pollen := GPUParticles3D.new()
+	pollen.position = Vector3(0.0, 0.2, -34.0)
+	pollen.amount = 140
+	pollen.lifetime = 8.0
+	pollen.visibility_aabb = AABB(Vector3(-26, -5, -26), Vector3(52, 14, 52))
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(22.0, 4.0, 22.0)
-	pm.direction = Vector3(0.4, 0.15, 0.2)
+	pm.emission_box_extents = Vector3(24.0, 4.2, 24.0)
+	pm.direction = Vector3(0.4, 0.12, 0.2)
 	pm.spread = 35.0
 	pm.initial_velocity_min = 0.25
 	pm.initial_velocity_max = 0.65
 	pm.gravity = Vector3(0.0, -0.02, 0.0)
-	p.process_material = pm
-
+	pollen.process_material = pm
 	var qm := QuadMesh.new()
 	qm.size = Vector2(0.07, 0.07)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color(0.95, 0.92, 0.72, 0.55)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	qm.material = mat
-	p.draw_pass_1 = qm
-	$OvergrowthExterior.add_child(p)
+	var pmat := StandardMaterial3D.new()
+	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	pmat.albedo_color = Color(0.95, 0.90, 0.68, 0.58)
+	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	pmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	pmat.proximity_fade_enabled = true
+	pmat.proximity_fade_distance = 0.6
+	qm.material = pmat
+	pollen.draw_pass_1 = qm
+	$OvergrowthExterior.add_child(pollen)
+
+	# 2. Drifting autumn/forest leaves under canopies
+	var leaves := GPUParticles3D.new()
+	leaves.position = Vector3(0.0, 5.2, -32.0)
+	leaves.amount = 48
+	leaves.lifetime = 7.5
+	leaves.visibility_aabb = AABB(Vector3(-24, -8, -24), Vector3(48, 12, 48))
+	var lm := ParticleProcessMaterial.new()
+	lm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	lm.emission_box_extents = Vector3(20.0, 1.5, 20.0)
+	lm.direction = Vector3(0.5, -0.4, 0.25)
+	lm.spread = 45.0
+	lm.initial_velocity_min = 0.35
+	lm.initial_velocity_max = 0.85
+	lm.gravity = Vector3(0.0, -0.25, 0.0)
+	lm.angular_velocity_min = -45.0
+	lm.angular_velocity_max = 45.0
+	leaves.process_material = lm
+	var lqm := QuadMesh.new()
+	lqm.size = Vector2(0.11, 0.07)
+	var lmat := StandardMaterial3D.new()
+	lmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lmat.albedo_color = Color(0.55, 0.58, 0.28, 0.82)
+	lmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	lmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	lmat.proximity_fade_enabled = true
+	lmat.proximity_fade_distance = 0.4
+	lqm.material = lmat
+	leaves.draw_pass_1 = lqm
+	$OvergrowthExterior.add_child(leaves)
+
+	# 3. Chamber 04 broken pipe steam puff (depth-faded)
+	var steam := GPUParticles3D.new()
+	steam.position = Vector3(-3.95, 1.9, -5.35)
+	steam.amount = 28
+	steam.lifetime = 2.2
+	var sm := ParticleProcessMaterial.new()
+	sm.direction = Vector3(0.7, 0.2, 0.4)
+	sm.spread = 22.0
+	sm.initial_velocity_min = 0.55
+	sm.initial_velocity_max = 1.05
+	sm.gravity = Vector3(0.0, 0.15, 0.0)
+	steam.process_material = sm
+	var sqm := QuadMesh.new()
+	sqm.size = Vector2(0.45, 0.45)
+	var smat := StandardMaterial3D.new()
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.albedo_color = Color(0.74, 0.82, 0.82, 0.16)
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smat.proximity_fade_enabled = true
+	smat.proximity_fade_distance = 0.8
+	sqm.material = smat
+	steam.draw_pass_1 = sqm
+	$ContainmentChamber.add_child(steam)
+
+	# 4. Soft Fresnel-faded canopy god-ray sunbeam shafts in the clearing
+	var ray_root := Node3D.new()
+	ray_root.name = "GodRays"
+	$OvergrowthExterior.add_child(ray_root)
+	var ray_mat := ShaderMaterial.new()
+	ray_mat.shader = preload("res://shaders/godray_soft.gdshader")
+	ray_mat.set_shader_parameter("ray_color", Color(1.0, 0.86, 0.58))
+	ray_mat.set_shader_parameter("ray_intensity", 0.075)
+
+	for ray_pos in [Vector3(-2.5, 4.5, -24.0), Vector3(3.0, 4.8, -36.0), Vector3(-1.5, 5.2, -43.0)]:
+		var cyl := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.6
+		cm.bottom_radius = 3.8
+		cm.height = 16.0
+		cm.radial_segments = 14
+		cyl.mesh = cm
+		cyl.position = ray_pos
+		cyl.rotation_degrees = Vector3(24.0, 0.0, -32.0)
+		cyl.material_override = ray_mat
+		cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ray_root.add_child(cyl)
+	atmosphere.set_god_rays(ray_root)
 
 
 func _spawn_box_collider(pos_xz: Vector3, size_xyz: Vector3) -> void:

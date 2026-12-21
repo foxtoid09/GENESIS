@@ -376,6 +376,55 @@ def gen_signs_and_emissives() -> None:
     save_png(amber, "emissive_amber.png")
 
 
+def gen_decals_water_and_impostor() -> None:
+    rng = np.random.default_rng(909)
+    # 1. Layered water normal map (128x128)
+    wh = smooth_tile(128, 128, 910, [(3, 0.4), (7, 0.35), (15, 0.25)])
+    save_normal_from_height(wh, "water_normal.png", strength=1.8)
+
+    # 2. Micro detail normal map for terrain/stone (64x64)
+    dh = smooth_tile(64, 64, 911, [(6, 0.5), (14, 0.5)])
+    save_normal_from_height(dh, "detail_noise_n.png", strength=1.5)
+
+    # 3. Decals (128x128 RGBA)
+    yy, xx = np.mgrid[0:128, 0:128]
+    rad = np.sqrt(((xx - 64) / 58.0) ** 2 + ((yy - 64) / 58.0) ** 2)
+    n_dec = smooth_tile(128, 128, 912, [(3, 0.5), (8, 0.35), (18, 0.15)])
+
+    # Scorch / oil spill decal
+    oil_alpha = np.clip((1.0 - rad + (n_dec - 0.5) * 0.45) * 2.2, 0.0, 1.0) * 215.0
+    oil = np.zeros((128, 128, 4), dtype=np.float32)
+    oil[..., 0] = 22 + n_dec * 14
+    oil[..., 1] = 18 + n_dec * 12
+    oil[..., 2] = 16 + n_dec * 10
+    oil[..., 3] = oil_alpha
+    save_png(oil, "decal_oil_scorch.png", mode="RGBA")
+
+    # Moss / grime crack decal
+    moss_alpha = np.clip((1.0 - rad * 1.05 + (n_dec - 0.45) * 0.55) * 2.0, 0.0, 1.0) * 220.0
+    mdec = np.zeros((128, 128, 4), dtype=np.float32)
+    mdec[..., 0] = 36 + n_dec * 24
+    mdec[..., 1] = 66 + n_dec * 34
+    mdec[..., 2] = 30 + n_dec * 16
+    mdec[..., 3] = moss_alpha
+    save_png(mdec, "decal_moss_patch.png", mode="RGBA")
+
+    # 4. Distant tree billboard impostor (64x96 RGBA)
+    imp = Image.new("RGBA", (64, 96), (0, 0, 0, 0))
+    idraw = ImageDraw.Draw(imp)
+    idraw.rectangle([29, 64, 34, 95], fill=(42, 32, 24, 255))
+    tiers = [(26, 20, 10), (34, 34, 16), (44, 52, 22), (56, 70, 26)]
+    for cy, bot_y, hw in tiers:
+        idraw.polygon([(32, cy - 16), (32 - hw, bot_y), (32 + hw, bot_y)], fill=(30, 56, 32, 255))
+    for _ in range(180):
+        px = int(rng.integers(8, 56))
+        py = int(rng.integers(10, 72))
+        if imp.getpixel((px, py))[3] > 0:
+            shade = rng.uniform(0.7, 1.25)
+            idraw.point((px, py), fill=(int(34 * shade), int(64 * shade), int(34 * shade), 255))
+    save_png(np.array(imp), "tree_impostor.png", mode="RGBA")
+
+
 if __name__ == "__main__":
     gen_concrete_and_damaged()
     gen_metals()
@@ -383,3 +432,4 @@ if __name__ == "__main__":
     gen_barks_and_tech()
     gen_foliage_cutouts()
     gen_signs_and_emissives()
+    gen_decals_water_and_impostor()

@@ -94,22 +94,38 @@ func _run_capture() -> void:
 	player.head.rotation.x = deg_to_rad(-6.0)
 	await _save_shot("07_elevated_viewpoint")
 
-	# Measure real continuous outdoor performance over 60 uninterrupted frames
+	# Measure real continuous outdoor performance (CPU & GPU ms + DrawCalls) over 60 frames
+	var sub_vp := game.get_node("SubViewport") as SubViewport
+	var vp_rid := sub_vp.get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp_rid, true)
+
 	player.global_position = Vector3(0.0, world._terrain_height(0.0, -22.0) + 0.1, -22.0)
 	player.rotation.y = deg_to_rad(-4.0)
 	player.head.rotation.x = deg_to_rad(2.0)
-	var t_start := Time.get_ticks_usec()
-	for _f in range(60):
-		await tree.process_frame
-	var elapsed_s := maxf(0.001, (Time.get_ticks_usec() - t_start) / 1000000.0)
-	var measured_fps := 60.0 / elapsed_s
-	print(
-		"PERF_OUTDOOR_DEFAULT: MeasuredFPS=", snapped(measured_fps, 0.1),
-		" AvgFrameMs=", snapped((elapsed_s / 60.0) * 1000.0, 0.01),
-		" DrawCalls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
-		" Objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
-		" Primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
-	)
+
+	for preset_label in ["Medium", "High"]:
+		SettingsManager.apply_preset(preset_label)
+		for _warm in range(8):
+			await tree.process_frame
+		var t_start := Time.get_ticks_usec()
+		var cpu_sum := 0.0
+		var gpu_sum := 0.0
+		for _f in range(45):
+			await tree.process_frame
+			cpu_sum += RenderingServer.viewport_get_measured_render_time_cpu(vp_rid)
+			gpu_sum += RenderingServer.viewport_get_measured_render_time_gpu(vp_rid)
+		var elapsed_s := maxf(0.001, (Time.get_ticks_usec() - t_start) / 1000000.0)
+		var measured_fps := 45.0 / elapsed_s
+		print(
+			"PERF_", preset_label.to_upper(), ": MeasuredFPS=", snapped(measured_fps, 0.1),
+			" AvgFrameMs=", snapped((elapsed_s / 45.0) * 1000.0, 0.01),
+			" CPU_ms=", snapped(cpu_sum / 45.0, 0.01),
+			" GPU_ms=", snapped(gpu_sum / 45.0, 0.01),
+			" DrawCalls=", int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
+			" Objects=", int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+			" Primitives=", int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+		)
+	SettingsManager.apply_preset("Medium")
 
 	# 8. Nighttime Environment (unobstructed view past ruined arch)
 	world.atmosphere.apply_preset(AtmosphereController.TimePreset.NIGHT)

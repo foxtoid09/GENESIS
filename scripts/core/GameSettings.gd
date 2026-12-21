@@ -15,9 +15,11 @@ var render_scale: float = 0.70
 var texture_filter_nearest: bool = true
 var dither_enabled: bool = true
 var vertex_snap_enabled: bool = false
+var affine_enabled: bool = false
 var film_grain_enabled: bool = true
 var bloom_enabled: bool = true
 var ssao_enabled: bool = true
+var ssil_enabled: bool = false
 var shadow_quality: int = 1 # 0=Off, 1=Medium, 2=High
 var fog_quality: int = 1    # 0=Off, 1=Distance, 2=Volumetric
 var view_distance: float = 220.0
@@ -37,6 +39,7 @@ func apply_preset(preset_name: String) -> void:
 			render_scale = 0.55
 			bloom_enabled = false
 			ssao_enabled = false
+			ssil_enabled = false
 			shadow_quality = 1
 			fog_quality = 1
 			view_distance = 160.0
@@ -45,14 +48,16 @@ func apply_preset(preset_name: String) -> void:
 			render_scale = 0.70
 			bloom_enabled = true
 			ssao_enabled = true
+			ssil_enabled = false
 			shadow_quality = 1
 			fog_quality = 1
-			view_distance = 210.0
+			view_distance = 220.0
 			vegetation_density = 0.85
 		"High":
 			render_scale = 0.85
 			bloom_enabled = true
 			ssao_enabled = true
+			ssil_enabled = true
 			shadow_quality = 2
 			fog_quality = 2
 			view_distance = 260.0
@@ -84,9 +89,11 @@ func save_settings() -> void:
 	cfg.set_value("graphics", "texture_filter_nearest", texture_filter_nearest)
 	cfg.set_value("graphics", "dither_enabled", dither_enabled)
 	cfg.set_value("graphics", "vertex_snap_enabled", vertex_snap_enabled)
+	cfg.set_value("graphics", "affine_enabled", affine_enabled)
 	cfg.set_value("graphics", "film_grain_enabled", film_grain_enabled)
 	cfg.set_value("graphics", "bloom_enabled", bloom_enabled)
 	cfg.set_value("graphics", "ssao_enabled", ssao_enabled)
+	cfg.set_value("graphics", "ssil_enabled", ssil_enabled)
 	cfg.set_value("graphics", "shadow_quality", shadow_quality)
 	cfg.set_value("graphics", "fog_quality", fog_quality)
 	cfg.set_value("graphics", "view_distance", view_distance)
@@ -107,9 +114,11 @@ func load_settings() -> void:
 	texture_filter_nearest = bool(cfg.get_value("graphics", "texture_filter_nearest", texture_filter_nearest))
 	dither_enabled = bool(cfg.get_value("graphics", "dither_enabled", dither_enabled))
 	vertex_snap_enabled = bool(cfg.get_value("graphics", "vertex_snap_enabled", vertex_snap_enabled))
+	affine_enabled = bool(cfg.get_value("graphics", "affine_enabled", affine_enabled))
 	film_grain_enabled = bool(cfg.get_value("graphics", "film_grain_enabled", film_grain_enabled))
 	bloom_enabled = bool(cfg.get_value("graphics", "bloom_enabled", bloom_enabled))
 	ssao_enabled = bool(cfg.get_value("graphics", "ssao_enabled", ssao_enabled))
+	ssil_enabled = bool(cfg.get_value("graphics", "ssil_enabled", ssil_enabled))
 	shadow_quality = clampi(int(cfg.get_value("graphics", "shadow_quality", shadow_quality)), 0, 2)
 	fog_quality = clampi(int(cfg.get_value("graphics", "fog_quality", fog_quality)), 0, 2)
 	view_distance = clampf(float(cfg.get_value("graphics", "view_distance", view_distance)), 120.0, 320.0)

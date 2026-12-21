@@ -198,6 +198,10 @@ text = "Ordered Dithering"
 layout_mode = 2
 text = "PSX Vertex Snap"
 
+[node name="AffineCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+text = "PS1 Affine Warp"
+
 [node name="GrainCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
 layout_mode = 2
 button_pressed = true
@@ -217,6 +221,10 @@ text = "Bloom"
 layout_mode = 2
 button_pressed = true
 text = "Ambient Occlusion"
+
+[node name="SsilCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
+layout_mode = 2
+text = "Indirect Light (SSIL)"
 
 [node name="ShadowCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
 layout_mode = 2
@@ -253,10 +261,12 @@ text = "SAVE & RETURN"
 [connection signal="value_changed" from="Panel/Margin/VBox/Grid/VegSlider" to="." method="_on_veg_changed"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/DitherCheck" to="." method="_on_dither_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/SnapCheck" to="." method="_on_snap_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/AffineCheck" to="." method="_on_affine_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/GrainCheck" to="." method="_on_grain_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/FilterCheck" to="." method="_on_filter_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/BloomCheck" to="." method="_on_bloom_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/SsaoCheck" to="." method="_on_ssao_toggled"]
+[connection signal="toggled" from="Panel/Margin/VBox/Toggles/SsilCheck" to="." method="_on_ssil_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/ShadowCheck" to="." method="_on_shadow_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/FogCheck" to="." method="_on_fog_toggled"]
 [connection signal="toggled" from="Panel/Margin/VBox/Toggles/FullscreenCheck" to="." method="_on_fullscreen_toggled"]
