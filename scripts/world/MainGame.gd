@@ -117,7 +117,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _apply_retro_pipeline() -> void:
-	var win_size := Vector2(get_viewport().get_visible_rect().size)
+	var win_size := Vector2(DisplayServer.window_get_size()) if DisplayServer.get_name() != "headless" else Vector2(1280.0, 720.0)
 	if win_size.x < 320.0 or win_size.y < 180.0:
 		win_size = Vector2(1280.0, 720.0)
 	var scale := SettingsManager.render_scale
@@ -125,12 +125,18 @@ func _apply_retro_pipeline() -> void:
 		maxi(320, int(round(win_size.x * scale))),
 		maxi(180, int(round(win_size.y * scale)))
 	)
+	var msaa := Viewport.MSAA_DISABLED
+	if SettingsManager.msaa_mode == 1:
+		msaa = Viewport.MSAA_2X
+	elif SettingsManager.msaa_mode == 2:
+		msaa = Viewport.MSAA_4X
+	sub_viewport.msaa_3d = msaa
 	var mat := screen_display.material as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter("retro_enabled", SettingsManager.retro_enabled)
 		mat.set_shader_parameter("dither_enabled", SettingsManager.dither_enabled)
 		mat.set_shader_parameter("film_grain_strength", 0.018 if SettingsManager.film_grain_enabled else 0.0)
-		mat.set_shader_parameter("pixel_grid_scale", 1.0)
+		mat.set_shader_parameter("pixel_grid_scale", SettingsManager.pixel_grid_scale)
 	screen_display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if (SettingsManager.texture_filter_nearest and SettingsManager.retro_enabled) else CanvasItem.TEXTURE_FILTER_LINEAR
 
 

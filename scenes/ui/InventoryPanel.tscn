@@ -3,12 +3,12 @@
 [ext_resource type="Script" path="res://scripts/ui/InventoryPanel.gd" id="1_invpanel"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_inv"]
-bg_color = Color(0.04, 0.06, 0.075, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.22, 0.88, 0.76, 0.85)
+bg_color = Color(0.063, 0.090, 0.075, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23, 0.29, 0.26, 1)
 
 [node name="InventoryPanel" type="PanelContainer"]
 visible = false
@@ -17,10 +17,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -360.0
-offset_top = -230.0
-offset_right = 360.0
-offset_bottom = 230.0
+offset_left = -560.0
+offset_top = -340.0
+offset_right = 560.0
+offset_bottom = 340.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_inv")
@@ -28,14 +28,14 @@ script = ExtResource("1_invpanel")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_bottom = 14
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 24
 
 [node name="VBox" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 16
 
 [node name="Header" type="HBoxContainer" parent="Margin/VBox"]
 layout_mode = 2
@@ -43,14 +43,20 @@ layout_mode = 2
 [node name="Title" type="Label" parent="Margin/VBox/Header"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.24, 0.92, 0.80, 1)
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 1)
+theme_override_font_sizes/font_size = 26
+text = "FIELD EQUIPMENT & SYSTEMS // SUBJECT G-017"
+
+[node name="CreditsLbl" type="Label" parent="Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 1)
 theme_override_font_sizes/font_size = 18
-text = "SUIT INVENTORY & SYSTEMS [TAB]"
+text = "CREDITS: 40 CR"
 
 [node name="CloseBtn" type="Button" parent="Margin/VBox/Header"]
-custom_minimum_size = Vector2(96, 28)
+custom_minimum_size = Vector2(120, 38)
 layout_mode = 2
-text = "CLOSE"
+text = "CLOSE [TAB]"
 
 [node name="Tabs" type="TabContainer" parent="Margin/VBox"]
 layout_mode = 2
@@ -59,74 +65,106 @@ current_tab = 0
 
 [node name="INVENTORY" type="MarginContainer" parent="Margin/VBox/Tabs"]
 layout_mode = 2
-theme_override_constants/margin_top = 10
+theme_override_constants/margin_top = 14
 metadata/_tab_index = 0
 
 [node name="Split" type="HSplitContainer" parent="Margin/VBox/Tabs/INVENTORY"]
 layout_mode = 2
-split_offset = 300
+split_offset = 460
 
 [node name="ItemList" type="ItemList" parent="Margin/VBox/Tabs/INVENTORY/Split"]
-custom_minimum_size = Vector2(280, 0)
+custom_minimum_size = Vector2(420, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 17
+fixed_icon_size = Vector2i(36, 36)
 
 [node name="DetailBox" type="VBoxContainer" parent="Margin/VBox/Tabs/INVENTORY/Split"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 14
 
-[node name="DetailTitle" type="Label" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox"]
+[node name="PreviewRow" type="HBoxContainer" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.24, 0.92, 0.80, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_constants/separation = 18
+
+[node name="PreviewIcon" type="TextureRect" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/PreviewRow"]
+custom_minimum_size = Vector2(128, 128)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MetaCol" type="VBoxContainer" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/PreviewRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="DetailTitle" type="Label" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/PreviewRow/MetaCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 1)
+theme_override_font_sizes/font_size = 22
 text = "SELECT AN ITEM"
+
+[node name="DetailStats" type="Label" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/PreviewRow/MetaCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.545, 0.608, 0.573, 1)
+theme_override_font_sizes/font_size = 15
+text = "CATEGORY // RARITY"
 
 [node name="DetailDesc" type="Label" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 13
-text = "Inspect recovered items."
+theme_override_font_sizes/font_size = 17
+text = "Inspect recovered supplies, consumables, weapons, and Genesis components."
 autowrap_mode = 3
 
 [node name="Actions" type="HBoxContainer" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="UseBtn" type="Button" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/Actions"]
-custom_minimum_size = Vector2(110, 32)
+custom_minimum_size = Vector2(130, 40)
 layout_mode = 2
 text = "USE"
 
+[node name="SplitBtn" type="Button" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/Actions"]
+custom_minimum_size = Vector2(130, 40)
+layout_mode = 2
+text = "SPLIT STACK"
+
 [node name="DropBtn" type="Button" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/Actions"]
-custom_minimum_size = Vector2(110, 32)
+custom_minimum_size = Vector2(130, 40)
 layout_mode = 2
 text = "DROP"
 
 [node name="HotbarLbl" type="Label" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 12
-text = "Assign Selected Item to Quick Slot:"
+theme_override_colors/font_color = Color(0.545, 0.608, 0.573, 1)
+theme_override_font_sizes/font_size = 15
+text = "ASSIGN TO QUICK SLOT:"
 
 [node name="HotbarAssign" type="HBoxContainer" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
 [node name="Slot1" type="Button" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/HotbarAssign"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "[1]"
 
 [node name="Slot2" type="Button" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/HotbarAssign"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "[2]"
 
 [node name="Slot3" type="Button" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/HotbarAssign"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "[3]"
 
 [node name="Slot4" type="Button" parent="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/HotbarAssign"]
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 text = "[4]"
@@ -134,31 +172,33 @@ text = "[4]"
 [node name="CRAFTING" type="VBoxContainer" parent="Margin/VBox/Tabs"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 10
 metadata/_tab_index = 1
 
 [node name="CraftInfo" type="Label" parent="Margin/VBox/Tabs/CRAFTING"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "Field & Workbench Fabrication"
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 1)
+theme_override_font_sizes/font_size = 17
+text = "FIELD & WORKBENCH FABRICATION"
 
 [node name="PROGRESSION" type="VBoxContainer" parent="Margin/VBox/Tabs"]
 visible = false
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 14
 metadata/_tab_index = 2
 
 [node name="XpLabel" type="Label" parent="Margin/VBox/Tabs/PROGRESSION"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.80, 0.36, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.839, 0.639, 0.361, 1)
+theme_override_font_sizes/font_size = 18
 text = "XP: 0 / 100 | SKILL POINTS: 0"
 
 [node name="Branches" type="VBoxContainer" parent="Margin/VBox/Tabs/PROGRESSION"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
 
 [connection signal="pressed" from="Margin/VBox/Header/CloseBtn" to="." method="_on_close_pressed"]
 [connection signal="item_selected" from="Margin/VBox/Tabs/INVENTORY/Split/ItemList" to="." method="_on_item_selected"]
 [connection signal="pressed" from="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/Actions/UseBtn" to="." method="_on_use_pressed"]
+[connection signal="pressed" from="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/Actions/SplitBtn" to="." method="_on_split_pressed"]
 [connection signal="pressed" from="Margin/VBox/Tabs/INVENTORY/Split/DetailBox/Actions/DropBtn" to="." method="_on_drop_pressed"]

@@ -1,9 +1,10 @@
 class_name SaveSystem
 extends RefCounted
-## Versioned, atomic local JSON save/load manager with backup recovery and corruption safety.
+## Versioned, atomic local JSON save/load manager with metadata inspection, multi-slot support, and backup recovery.
 
 const SAVE_DIR := "user://saves/"
 const SAVE_VERSION := 1
+const SLOT_IDS: Array[String] = ["autosave", "slot_0", "slot_1", "slot_2"]
 
 
 static func _slot_path(slot_name: String) -> String:
@@ -14,12 +15,53 @@ static func has_save(slot_name: String = "slot_0") -> bool:
 	return FileAccess.file_exists(_slot_path(slot_name)) or FileAccess.file_exists(_slot_path("autosave"))
 
 
+static func has_exact_save(slot_name: String) -> bool:
+	return FileAccess.file_exists(_slot_path(slot_name))
+
+
 static func get_latest_available_slot() -> String:
-	if FileAccess.file_exists(_slot_path("slot_0")):
-		return "slot_0"
-	if FileAccess.file_exists(_slot_path("autosave")):
-		return "autosave"
-	return ""
+	var best_slot := ""
+	var best_ts := -1.0
+	for s in SLOT_IDS:
+		var meta := get_slot_metadata(s)
+		if not meta.is_empty():
+			var ts := float(meta.get("timestamp", 0.0))
+			if ts > best_ts:
+				best_ts = ts
+				best_slot = s
+	return best_slot
+
+
+static func get_slot_metadata(slot_name: String) -> Dictionary:
+	var d := load_game_data(slot_name)
+	if d.is_empty():
+		return {}
+	var quest_str := "Awakening"
+	var q: Dictionary = d.get("quests", {})
+	var tracked := str(q.get("tracked", ""))
+	if tracked != "":
+		var qd := QuestManager.get_def(tracked)
+		if qd:
+			quest_str = qd.title
+	elif not (q.get("completed", []) as Array).is_empty():
+		quest_str = "Chapter I Complete"
+	return {
+		"slot": slot_name,
+		"timestamp": float(d.get("timestamp", 0.0)),
+		"playtime_sec": float(d.get("playtime_sec", 0.0)),
+		"region": str(d.get("region", "Sector 04 / Overgrowth")),
+		"quest": quest_str,
+	}
+
+
+static func delete_save(slot_name: String) -> bool:
+	var ok := false
+	for p in [_slot_path(slot_name), _slot_path(slot_name) + ".bak"]:
+		var abs_p := ProjectSettings.globalize_path(p)
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(abs_p)
+			ok = true
+	return ok
 
 
 static func save_game(tree: SceneTree, slot_name: String = "slot_0") -> bool:
@@ -35,9 +77,15 @@ static func save_game(tree: SceneTree, slot_name: String = "slot_0") -> bool:
 		if n is NpcController:
 			npc_rels[n.npc_id] = n.relationship
 
+	var region := "Containment Sector 04" if player._is_inside_facility() else (
+		"Haven Settlement" if GameState.discovered_locations.has("loc_haven") and player.global_position.distance_to(Vector3(18.5, 0.0, -51.0)) < 16.0 else "The Overgrowth"
+	)
+
 	var payload := {
 		"version": SAVE_VERSION,
 		"timestamp": Time.get_unix_time_from_system(),
+		"playtime_sec": GameState.session_playtime_sec,
+		"region": region,
 		"player": {
 			"pos": [player.global_position.x, player.global_position.y, player.global_position.z],
 			"yaw": player.rotation.y,
@@ -100,6 +148,7 @@ static func load_game_data(slot_name: String = "slot_0") -> Dictionary:
 static func apply_loaded_state(tree: SceneTree, data: Dictionary) -> bool:
 	if not tree or data.is_empty():
 		return false
+	GameState.session_playtime_sec = float(data.get("playtime_sec", 0.0))
 	var gs: Dictionary = data.get("gamestate", {})
 	GameState.discovered_logs.assign(gs.get("discovered_logs", []))
 	GameState.collected_pickups.assign(gs.get("collected_pickups", []))
@@ -136,7 +185,6 @@ static func apply_loaded_state(tree: SceneTree, data: Dictionary) -> bool:
 	if world and world.airlock_door and bool(data.get("airlock_open", false)):
 		world.airlock_door.set_open(true)
 
-	# Sync collected pickups, containers, and dead enemies cleanly
 	for p in tree.get_nodes_in_group("persistent_world"):
 		if p.has_method("sync_from_gamestate"):
 			p.call("sync_from_gamestate")

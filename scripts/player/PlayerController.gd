@@ -37,6 +37,7 @@ signal respawn_requested
 
 var _pitch: float = 0.0
 var _is_crouching: bool = false
+var _is_sprint_toggled: bool = false
 var _coyote_timer: float = 0.0
 var _step_distance: float = 0.0
 var _bob_phase: float = 0.0
@@ -58,6 +59,9 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	flashlight.visible = false
 	click_player.stream = _click_sfx
+	if AudioServer.get_bus_index("SFX") >= 0:
+		footstep_player.bus = "SFX"
+		click_player.bus = "SFX"
 	SettingsManager.settings_changed.connect(_on_settings_changed)
 	_on_settings_changed()
 	if stats:
@@ -91,8 +95,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens: float = SettingsManager.mouse_sensitivity
 		rotate_y(-event.relative.x * sens)
-		_pitch = clampf(_pitch - event.relative.y * sens, deg_to_rad(-86.0), deg_to_rad(86.0))
+		var y_sign := 1.0 if SettingsManager.invert_y else -1.0
+		_pitch = clampf(_pitch + event.relative.y * sens * y_sign, deg_to_rad(-86.0), deg_to_rad(86.0))
 		head.rotation.x = _pitch
+	elif event.is_action_pressed("crouch") and SettingsManager.crouch_toggle:
+		if _is_crouching:
+			if not ceiling_ray.is_colliding():
+				_is_crouching = false
+		else:
+			_is_crouching = true
+	elif event.is_action_pressed("sprint") and SettingsManager.sprint_toggle:
+		_is_sprint_toggled = not _is_sprint_toggled
 	elif event.is_action_pressed("flashlight"):
 		if not flashlight.visible and stats and stats.suit_energy < 1.0:
 			return
@@ -146,11 +159,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _handle_crouch(delta: float) -> void:
-	var wants_crouch := Input.is_action_pressed("crouch")
-	if wants_crouch:
-		_is_crouching = true
-	elif _is_crouching and not ceiling_ray.is_colliding():
-		_is_crouching = false
+	if not SettingsManager.crouch_toggle:
+		var wants_crouch := Input.is_action_pressed("crouch")
+		if wants_crouch:
+			_is_crouching = true
+		elif _is_crouching and not ceiling_ray.is_colliding():
+			_is_crouching = false
 
 	var cap := collision_shape.shape as CapsuleShape3D
 	if cap:
@@ -195,9 +209,13 @@ func _handle_movement(delta: float) -> void:
 
 	var spd_mult := stats.get_speed_multiplier() if stats else 1.0
 	var target_speed := walk_speed * spd_mult
+	var sprint_active := _is_sprint_toggled if SettingsManager.sprint_toggle else Input.is_action_pressed("sprint")
+	if input_vec.y >= -0.1:
+		_is_sprint_toggled = false
+		sprint_active = false
 	if _is_crouching:
 		target_speed = crouch_speed * spd_mult
-	elif Input.is_action_pressed("sprint") and input_vec.y < -0.1 and (not stats or stats.can_sprint()):
+	elif sprint_active and (not stats or stats.can_sprint()):
 		target_speed = sprint_speed * spd_mult
 
 	var target_vel := move_dir * target_speed
@@ -212,7 +230,8 @@ func _handle_movement(delta: float) -> void:
 	var target_cam_pos := Vector3.ZERO
 	if _damage_shake > 0.0:
 		_damage_shake = maxf(0.0, _damage_shake - delta)
-		target_cam_pos += Vector3(randf_range(-0.04, 0.04), randf_range(-0.03, 0.03), 0.0)
+		var sh_sc := SettingsManager.camera_shake_scale * (0.35 if SettingsManager.reduced_motion else 1.0)
+		target_cam_pos += Vector3(randf_range(-0.04, 0.04) * sh_sc, randf_range(-0.03, 0.03) * sh_sc, 0.0)
 	if is_on_floor() and horiz_speed > 0.4:
 		if SettingsManager.camera_bob_enabled:
 			_bob_phase += delta * horiz_speed * 1.9

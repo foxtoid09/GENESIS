@@ -184,6 +184,37 @@ def gen_gameplay_sfx() -> None:
     save_wav((np.sin(2 * np.pi * 92 * tp2) * np.exp(-tp2 * 14) + lowpass(rng.normal(0, 1, len(tp2)), 650) * np.exp(-tp2 * 18) * 0.6) * 0.7, "player_hurt.wav")
 
 
+def gen_menu_and_ui_audio() -> None:
+    rng = np.random.default_rng(42)
+    # Tactile industrial hover click (very subtle, muted damped relay)
+    th = np.linspace(0, 0.032, int(SR * 0.032), endpoint=False)
+    hover = (bandpass(rng.normal(0, 1, len(th)), 900, 2600) * 0.35 + np.sin(2 * np.pi * 195 * th) * 0.22) * np.exp(-th * 130)
+    save_wav(hover * 0.45, "ui_hover.wav")
+
+    # Tactile industrial select latch
+    ts = np.linspace(0, 0.09, int(SR * 0.09), endpoint=False)
+    latch = bandpass(rng.normal(0, 1, len(ts)), 700, 3200) * np.exp(-ts * 75) * 0.45
+    tone = (np.sin(2 * np.pi * 240 * ts) * 0.30 + np.sin(2 * np.pi * 360 * ts) * 0.14) * np.exp(-ts * 38)
+    save_wav((latch + tone) * 0.55, "ui_select.wav")
+
+    # Muted cancel/back release
+    tb = np.linspace(0, 0.07, int(SR * 0.07), endpoint=False)
+    back = (bandpass(rng.normal(0, 1, len(tb)), 500, 1900) * 0.38 + np.sin(2 * np.pi * 150 * tb) * 0.25) * np.exp(-tb * 58)
+    save_wav(back * 0.48, "ui_back.wav")
+
+    # Menu ambient bed (12s seamless loop: distant forest wind + faint low ancient Halo drone)
+    dur = 12.0
+    t = np.linspace(0, dur, int(SR * dur), endpoint=False)
+    gust = 0.50 + 0.35 * np.sin(2 * np.pi * (1.0 / 12.0) * t) + 0.15 * np.cos(2 * np.pi * (3.0 / 12.0) * t)
+    wind = bandpass(rng.normal(0, 1, len(t)), 140, 720) * gust * 0.38
+    sub_halo = (
+        0.24 * np.sin(2 * np.pi * 44.0 * t)
+        + 0.14 * np.sin(2 * np.pi * 66.0 * t)
+        + 0.06 * np.sin(2 * np.pi * 132.0 * t)
+    ) * (0.65 + 0.35 * np.sin(2 * np.pi * (2.0 / 12.0) * t))
+    save_wav((wind + sub_halo) * 0.34, "menu_ambience.wav", loop_fade=True)
+
+
 if __name__ == "__main__":
     gen_step_metal()
     gen_step_earth()
@@ -194,3 +225,4 @@ if __name__ == "__main__":
     gen_ambience_wind()
     gen_combat_sfx()
     gen_gameplay_sfx()
+    gen_menu_and_ui_audio()

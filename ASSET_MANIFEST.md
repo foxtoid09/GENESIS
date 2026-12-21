@@ -22,5 +22,9 @@ Built via Blender 5.3.0 headless Python:
 - **Emissives:** `emissive_cyan.png`, `emissive_amber.png`.
 
 ## Audio (`tools/generate_audio.py` -> `assets/audio/*.wav`)
-- **Exploration & UI:** `step_metal.wav`, `step_earth.wav`, `door_airlock.wav`, `terminal_beep.wav`, `flashlight_click.wav`, `pickup_item.wav`, `echo_pulse.wav`, `quest_complete.wav`, `ambience_chamber.wav`, `ambience_wind.wav`.
+- **Exploration & UI:** `step_metal.wav`, `step_earth.wav`, `door_airlock.wav`, `terminal_beep.wav`, `flashlight_click.wav`, `pickup_item.wav`, `echo_pulse.wav`, `quest_complete.wav`, `ambience_chamber.wav`, `ambience_wind.wav`, `ui_hover.wav`, `ui_select.wav`, `ui_back.wav`, `menu_ambience.wav`.
 - **Combat & AI:** `pistol_fire.wav`, `scattergun_fire.wav`, `baton_swing.wav`, `baton_hit.wav`, `reload_click.wav`, `empty_click.wav`, `enemy_hit.wav`, `enemy_alert.wav`, `player_hurt.wav`.
+
+## Typography & Fallback Imagery (`assets/fonts/`, `assets/textures/`)
+- **Fonts (SIL Open Font License 1.1):** `Barlow-Bold.ttf`, `Barlow-Medium.ttf`, `BarlowCondensed-Bold.ttf`, `BarlowCondensed-SemiBold.ttf`, `IBMPlexSans.ttf`, `IBMPlexMono-Regular.ttf`.
+- **Menu Fallback:** `menu_fallback.png` (captured Overgrowth & Halo vista for low-end static backdrop toggle).

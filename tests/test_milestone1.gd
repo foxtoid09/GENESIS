@@ -31,7 +31,8 @@ func _run_tests() -> void:
 	if menu_res:
 		var menu := menu_res.instantiate()
 		get_tree().root.add_child(menu)
-		_assert(menu.has_node("CenterPanel"), "MainMenu has CenterPanel")
+		_assert(menu.has_node("Foreground/TitleLogo"), "MainMenu has Foreground/TitleLogo")
+		_assert(menu.has_node("Foreground/NavStack"), "MainMenu has Foreground/NavStack")
 		_assert(menu.has_node("SettingsMenu"), "MainMenu has SettingsMenu")
 		menu.queue_free()
 

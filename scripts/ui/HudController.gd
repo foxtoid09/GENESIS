@@ -1,9 +1,10 @@
 class_name HudController
 extends CanvasLayer
-## Minimal atmospheric HUD with vitals, quick hotbar, weapon readout, contextual hints, inventory & death overlay.
+## Minimal, contextual GENESIS gameplay HUD respecting accessibility, opacity, and design system rules.
 
 signal respawn_clicked
 
+@onready var root_ctrl: Control = $Root
 @onready var crosshair: ColorRect = $Root/Crosshair
 @onready var prompt_label: Label = $Root/PromptPanel/PromptLabel
 @onready var prompt_panel: PanelContainer = $Root/PromptPanel
@@ -14,13 +15,15 @@ signal respawn_clicked
 @onready var log_panel: PanelContainer = $Root/LogPanel
 @onready var log_title_label: Label = $Root/LogPanel/Margin/VBox/LogTitle
 @onready var log_body_label: Label = $Root/LogPanel/Margin/VBox/LogBody
-@onready var hp_bar: ProgressBar = $Root/VitalsPanel/VBox/HpRow/HpBar
-@onready var stm_bar: ProgressBar = $Root/VitalsPanel/VBox/StmRow/StmBar
-@onready var eng_bar: ProgressBar = $Root/VitalsPanel/VBox/EngRow/EngBar
-@onready var survival_label: Label = $Root/VitalsPanel/VBox/SurvivalLabel
+@onready var hp_bar: ProgressBar = $Root/VitalsMinimal/HpRow/HpBar
+@onready var hp_lbl: Label = $Root/VitalsMinimal/HpRow/HpLbl
+@onready var stm_row: HBoxContainer = $Root/VitalsMinimal/StmRow
+@onready var stm_bar: ProgressBar = $Root/VitalsMinimal/StmRow/StmBar
+@onready var eng_row: HBoxContainer = $Root/WeaponMinimal/EngRow
+@onready var eng_bar: ProgressBar = $Root/WeaponMinimal/EngRow/EngBar
+@onready var survival_label: Label = $Root/VitalsMinimal/SurvivalLabel
 @onready var hotbar_panel: HBoxContainer = $Root/HotbarPanel
-@onready var weapon_panel: PanelContainer = $Root/WeaponPanel
-@onready var weapon_label: Label = $Root/WeaponPanel/WeaponLabel
+@onready var weapon_label: Label = $Root/WeaponMinimal/WeaponLabel
 @onready var inventory_panel: InventoryPanel = $Root/InventoryPanel
 @onready var dialogue_ui: DialogueUI = $Root/DialogueUI
 @onready var journal_panel: QuestJournalPanel = $Root/QuestJournalPanel
@@ -33,18 +36,42 @@ var _player_inv: InventoryComponent = null
 
 
 func _ready() -> void:
+	root_ctrl.theme = GenesisTheme.get_theme()
 	prompt_panel.visible = false
 	log_panel.visible = false
 	death_panel.visible = false
+	for modal_node in [log_panel, inventory_panel, dialogue_ui, journal_panel, death_panel]:
+		if modal_node:
+			(modal_node as Control).visibility_changed.connect(_sync_modal_hud_visibility)
+	if not SettingsManager.tutorials_enabled:
+		hint_panel.visible = false
 	set_zone_label(true)
+	SettingsManager.settings_changed.connect(_apply_hud_prefs)
+	_apply_hud_prefs()
+
 	GameState.log_discovered.connect(_on_log_discovered)
 	GameState.toast_posted.connect(func(msg: String) -> void:
-		show_context_hint(msg, 4.0)
+		show_context_hint(msg, 4.2)
 	)
 	QuestManager.quest_updated.connect(func(_qid: String) -> void:
 		set_objective(QuestManager.get_active_objective_text())
 	)
 	set_objective(QuestManager.get_active_objective_text())
+
+
+func _apply_hud_prefs() -> void:
+	var op := clampf(SettingsManager.hud_opacity, 0.35, 1.0)
+	$Root/VitalsMinimal.modulate.a = op
+	$Root/WeaponMinimal.modulate.a = op
+	$Root/HotbarPanel.modulate.a = op
+	var sb := hint_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if sb:
+		var c := sb.duplicate() as StyleBoxFlat
+		c.bg_color.a = clampf(SettingsManager.subtitle_bg_opacity, 0.0, 0.95)
+		hint_panel.add_theme_stylebox_override("panel", c)
+	var sizes := [15, 18, 23]
+	hint_label.add_theme_font_size_override("font_size", sizes[clampi(SettingsManager.subtitle_size, 0, 2)])
+	_refresh_vitals()
 
 
 func bind_player(stats: PlayerStats, inv: InventoryComponent) -> void:
@@ -80,6 +107,8 @@ func _process(delta: float) -> void:
 
 
 func show_context_hint(text: String, duration: float = 5.5) -> void:
+	if not SettingsManager.tutorials_enabled and text.begins_with("Mouse Look"):
+		return
 	hint_label.text = text
 	hint_panel.modulate.a = 1.0
 	hint_panel.visible = true
@@ -89,8 +118,7 @@ func show_context_hint(text: String, duration: float = 5.5) -> void:
 func show_prompt(text: String) -> void:
 	prompt_label.text = text
 	prompt_panel.visible = true
-	crosshair.color = Color(0.24, 0.94, 0.80, 1.0)
-	crosshair.size = Vector2(6.0, 6.0)
+	crosshair.color = GenesisTheme.COL_TEAL
 	crosshair.offset_left = -3.0
 	crosshair.offset_top = -3.0
 	crosshair.offset_right = 3.0
@@ -99,7 +127,7 @@ func show_prompt(text: String) -> void:
 
 func hide_prompt() -> void:
 	prompt_panel.visible = false
-	crosshair.color = Color(0.86, 0.94, 0.91, 0.75)
+	crosshair.color = Color(0.839, 0.871, 0.835, 0.78)
 	crosshair.offset_left = -2.0
 	crosshair.offset_top = -2.0
 	crosshair.offset_right = 2.0
@@ -116,37 +144,47 @@ func set_zone_label(is_interior: bool) -> void:
 	_zone_tween.tween_property(zone_label, "modulate:a", 0.55, 1.4)
 
 
-func set_zone_custom(title: String) -> void:
-	zone_label.text = title
-	zone_label.modulate.a = 1.0
-
-
 func set_objective(text: String) -> void:
 	if objective_label:
-		objective_label.text = ("OBJECTIVE: " + text) if text != "" else ""
+		objective_label.text = ("DIRECTIVE: " + text.to_upper()) if text != "" else ""
 
 
 func set_weapon_status(w_name: String, mag: int, mag_max: int, reserve: int, is_melee: bool) -> void:
 	if w_name == "":
-		weapon_panel.visible = false
+		weapon_label.text = ""
 		return
-	weapon_panel.visible = true
 	if is_melee:
-		weapon_label.text = "%s\nSTAMINA MELEE" % w_name
+		weapon_label.text = "%s  [STAMINA MELEE]" % w_name.to_upper()
 	else:
-		weapon_label.text = "%s\nAMMO: %d / %d  (%d)" % [w_name, mag, mag_max, reserve]
+		weapon_label.text = "%s   %d / %d  |  %d" % [w_name.to_upper(), mag, mag_max, reserve]
 
 
 func _refresh_vitals() -> void:
-	if not _player_stats:
+	if not _player_stats or not hp_bar:
 		return
 	hp_bar.max_value = _player_stats.max_health
 	hp_bar.value = _player_stats.health
+	var fill_col := GenesisTheme.COL_RED if _player_stats.health < 35.0 else GenesisTheme.COL_TEAL
+	hp_bar.add_theme_stylebox_override("fill", GenesisTheme.make_flat_box(fill_col, fill_col, 0, 0, 0))
+	hp_lbl.text = ("HP %d" % int(round(_player_stats.health))) if SettingsManager.color_independent_hud else "VIT"
+
 	stm_bar.max_value = _player_stats.max_stamina
 	stm_bar.value = _player_stats.stamina
+	stm_row.visible = SettingsManager.color_independent_hud or _player_stats.stamina < (_player_stats.max_stamina - 1.5)
+
 	eng_bar.max_value = _player_stats.max_suit_energy
 	eng_bar.value = _player_stats.suit_energy
-	survival_label.text = "RATION %d%%  |  WATER %d%%" % [int(round(_player_stats.hunger)), int(round(_player_stats.hydration))]
+	eng_row.visible = SettingsManager.color_independent_hud or _player_stats.suit_energy < (_player_stats.max_suit_energy - 2.0)
+
+	var h_pct := int(round(_player_stats.hunger))
+	var w_pct := int(round(_player_stats.hydration))
+	var notes: PackedStringArray = []
+	if h_pct < 75 or SettingsManager.color_independent_hud:
+		notes.append("RATION %d%%" % h_pct)
+	if w_pct < 75 or SettingsManager.color_independent_hud:
+		notes.append("WATER %d%%" % w_pct)
+	survival_label.text = "  |  ".join(notes)
+	survival_label.add_theme_color_override("font_color", GenesisTheme.COL_RED if (h_pct < 25 or w_pct < 25) else GenesisTheme.COL_AMBER)
 
 
 func _refresh_hotbar() -> void:
@@ -157,30 +195,57 @@ func _refresh_hotbar() -> void:
 	for i in range(InventoryComponent.HOTBAR_SIZE):
 		var iid := _player_inv.hotbar[i]
 		var box := PanelContainer.new()
-		box.custom_minimum_size = Vector2(118, 32)
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(0.04, 0.06, 0.075, 0.82)
-		st.border_width_left = 1
-		st.border_width_top = 1
-		st.border_width_right = 1
-		st.border_width_bottom = 1
+		box.custom_minimum_size = Vector2(156, 38)
 		var def := ItemDatabase.get_item(iid) if iid != "" else null
 		var is_eq := (def != null and def.weapon_id != "" and def.weapon_id == _player_inv.equipped_weapon_id)
-		st.border_color = Color(0.24, 0.94, 0.80, 0.95) if is_eq else Color(0.55, 0.70, 0.68, 0.35)
-		box.add_theme_stylebox_override("panel", st)
+		var border_col := GenesisTheme.COL_TEAL if is_eq else GenesisTheme.COL_BORDER
+		box.add_theme_stylebox_override("panel", GenesisTheme.make_flat_box(Color(0.063, 0.090, 0.075, 0.84), border_col, 1, 8, 4))
 
 		var lbl := Label.new()
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 11)
+		lbl.add_theme_font_size_override("font_size", 14)
 		if def and _player_inv.has_item(iid, 1):
 			var cnt := _player_inv.get_count(iid)
-			lbl.text = "[%d] %s" % [i + 1, def.display_name.left(13)] + (" x%d" % cnt if cnt > 1 else "")
+			lbl.text = "[%d] %s" % [i + 1, def.display_name.left(15)] + (" x%d" % cnt if cnt > 1 else "")
+			lbl.add_theme_color_override("font_color", GenesisTheme.COL_TEAL if is_eq else GenesisTheme.COL_BONE)
 		else:
-			lbl.text = "[%d] ---" % (i + 1)
-			lbl.modulate.a = 0.45
+			lbl.text = "[%d] —" % (i + 1)
+			lbl.add_theme_color_override("font_color", Color(0.50, 0.58, 0.54, 0.45))
 		box.add_child(lbl)
 		hotbar_panel.add_child(box)
+
+
+func is_log_open() -> bool:
+	return log_panel.visible
+
+
+func close_log() -> void:
+	GenesisTheme.play_ui_sfx(get_tree(), "back")
+	log_panel.visible = false
+	if not GameState.is_paused:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_log_discovered(title: String, body: String) -> void:
+	log_title_label.text = title
+	log_body_label.text = body
+	log_panel.visible = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _on_close_log_pressed() -> void:
+	close_log()
+
+
+func _sync_modal_hud_visibility() -> void:
+	var modal := is_any_modal_open()
+	$Root/VitalsMinimal.visible = not modal
+	$Root/HotbarPanel.visible = not modal
+	$Root/WeaponMinimal.visible = not modal
+	$Root/Crosshair.visible = not modal
+	if modal:
+		prompt_panel.visible = false
 
 
 func is_any_modal_open() -> bool:
@@ -253,25 +318,5 @@ func _on_player_died() -> void:
 
 
 func _on_respawn_pressed() -> void:
+	GenesisTheme.play_ui_sfx(get_tree(), "select")
 	respawn_clicked.emit()
-
-
-func is_log_open() -> bool:
-	return log_panel.visible
-
-
-func close_log() -> void:
-	log_panel.visible = false
-	if not GameState.is_paused:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-
-
-func _on_log_discovered(title: String, body: String) -> void:
-	log_title_label.text = title
-	log_body_label.text = body
-	log_panel.visible = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-
-
-func _on_close_log_pressed() -> void:
-	close_log()

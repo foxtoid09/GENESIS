@@ -1,6 +1,6 @@
 class_name DialogueUI
 extends PanelContainer
-## Branching NPC dialogue & integrated merchant trading panel.
+## Restrained cinematic NPC dialogue & merchant trade strip leaving the world & NPC visible.
 
 signal closed
 
@@ -21,9 +21,23 @@ var _stats: PlayerStats = null
 
 func _ready() -> void:
 	visible = false
+	theme = GenesisTheme.get_theme()
+	SettingsManager.settings_changed.connect(_apply_subtitle_prefs)
+
+
+func _apply_subtitle_prefs() -> void:
+	var sizes := [16, 20, 25]
+	if body_label:
+		body_label.add_theme_font_size_override("font_size", sizes[clampi(SettingsManager.subtitle_size, 0, 2)])
+	var sb := get_theme_stylebox("panel") as StyleBoxFlat
+	if sb:
+		var c := sb.duplicate() as StyleBoxFlat
+		c.bg_color.a = clampf(maxf(0.45, SettingsManager.subtitle_bg_opacity), 0.45, 0.96)
+		add_theme_stylebox_override("panel", c)
 
 
 func open_dialogue(npc: NpcController, inv: InventoryComponent, stats: PlayerStats) -> void:
+	GenesisTheme.play_ui_sfx(get_tree(), "select")
 	_npc = npc
 	_inv = inv
 	_stats = stats
@@ -31,8 +45,10 @@ func open_dialogue(npc: NpcController, inv: InventoryComponent, stats: PlayerSta
 	visible = true
 	trade_box.visible = false
 	choices_box.visible = true
+	offset_top = -370.0
+	_apply_subtitle_prefs()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	speaker_label.text = "%s — %s" % [npc.display_name.to_upper(), npc.role_title]
+	speaker_label.text = "%s  //  %s" % [npc.display_name.to_upper(), npc.role_title]
 	faction_label.text = "%s (Rep: %+d)" % [npc.faction_name, npc.relationship]
 	QuestManager.report_event("talk", npc.npc_id, 1)
 	_show_node(str(_tree.get("root", "start")))
@@ -57,14 +73,17 @@ func _show_node(node_id: String) -> void:
 			elif not _inv or not _inv.has_item(req_item, 1):
 				continue
 
-		var btn := Button.new()
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.text = "> " + str(ch.get("label", "..."))
+		var item := NavMenuItem.new()
+		item.text = str(ch.get("label", "..."))
+		item.highlight_width = 1100.0
+		item.custom_minimum_size = Vector2(1100.0, 42.0)
+		item.font_size = 17
+		item.text_inset_x = 20.0
 		var choice := ch
-		btn.pressed.connect(func() -> void:
+		item.pressed.connect(func() -> void:
 			_on_choice_pressed(choice)
 		)
-		choices_box.add_child(btn)
+		choices_box.add_child(item)
 
 
 func _on_choice_pressed(choice: Dictionary) -> void:
@@ -94,7 +113,8 @@ func _on_choice_pressed(choice: Dictionary) -> void:
 func _open_trade() -> void:
 	choices_box.visible = false
 	trade_box.visible = true
-	body_label.text = "Select equipment to purchase or salvage to trade for credits."
+	offset_top = -520.0
+	body_label.text = "Trade equipment, medical supplies, and salvage with %s." % (_npc.display_name if _npc else "Merchant")
 	_refresh_trade()
 
 
@@ -115,10 +135,12 @@ func _refresh_trade() -> void:
 			continue
 		var price := maxi(4, def.value) * qty
 		var btn := Button.new()
-		btn.text = "BUY %s x%d (%d CR)" % [def.display_name, qty, price]
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.text = "BUY %s x%d  —  %d CR" % [def.display_name, qty, price] + ("  [INSUFFICIENT CREDITS]" if _inv.credits < price else "")
 		btn.disabled = _inv.credits < price
 		btn.pressed.connect(func() -> void:
 			if _inv.credits >= price and _inv.add_item(iid, qty) < qty:
+				GenesisTheme.play_ui_sfx(get_tree(), "select")
 				_inv.credits -= price
 				_refresh_trade()
 		)
@@ -133,9 +155,11 @@ func _refresh_trade() -> void:
 			continue
 		var sell_val := maxi(2, int(round(def.value * 0.6)))
 		var btn := Button.new()
-		btn.text = "SELL %s (+%d CR)" % [def.display_name, sell_val]
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.text = "SELL %s  (+%d CR)" % [def.display_name, sell_val]
 		btn.pressed.connect(func() -> void:
 			if _inv.remove_item(iid, 1):
+				GenesisTheme.play_ui_sfx(get_tree(), "select")
 				_inv.credits += sell_val
 				_refresh_trade()
 		)
@@ -143,12 +167,15 @@ func _refresh_trade() -> void:
 
 
 func _on_trade_back_pressed() -> void:
+	GenesisTheme.play_ui_sfx(get_tree(), "back")
 	trade_box.visible = false
 	choices_box.visible = true
+	offset_top = -370.0
 	_show_node("start")
 
 
 func close_dialogue() -> void:
+	GenesisTheme.play_ui_sfx(get_tree(), "back")
 	visible = false
 	if not GameState.is_paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

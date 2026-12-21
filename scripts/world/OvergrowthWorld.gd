@@ -941,6 +941,9 @@ func _wire_interactions() -> void:
 func _setup_audio() -> void:
 	chamber_ambience.stream = preload("res://assets/audio/ambience_chamber.wav")
 	wind_ambience.stream = preload("res://assets/audio/ambience_wind.wav")
+	if AudioServer.get_bus_index("Ambient") >= 0:
+		chamber_ambience.bus = "Ambient"
+		wind_ambience.bus = "Ambient"
 	chamber_ambience.volume_db = -6.0
 	wind_ambience.volume_db = -32.0
 	chamber_ambience.finished.connect(chamber_ambience.play)

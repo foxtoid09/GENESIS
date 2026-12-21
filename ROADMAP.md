@@ -32,6 +32,11 @@
   - [x] Haven Settlement (`Elias`, `Lyra`, `Silas`, `Nara`), branching dialogue, trading, `QuestManager` + `[J]` Journal.
   - [x] Signature Echo reconstruction mechanic (`EchoNode` + `echo_ghost.gdshader`) + Complete Chapter 1 Sequences A–F + atomic `SaveSystem`.
   - [x] Verified **40/40 PASS** in `TestRunner.tscn` + `00..16` screenshots (`61.5 FPS` Medium / `60.7 FPS` High).
+- [x] **Professional UI/UX Overhaul & Reference-Accurate Main Menu**
+  - [x] Industrial Obsidian/Charcoal/Bone/Teal design system (`GenesisTheme.gd`), `NavMenuItem.gd`, sharp 0px styling, SIL OFL Barlow / IBM Plex Sans / IBM Plex Mono fonts, and native `1920×1080` `canvas_items`/`expand` UI scaling.
+  - [x] Reference-accurate Main Menu (`G E N E S I S`, smooth horizontal vignette shader, dedicated `MainMenuBackdrop` 3D Overgrowth + Halo vista, `menu_ambience.wav` + tactile UI SFX, static low-end fallback).
+  - [x] Complete 7-category `SettingsMenu` (with Apply/Revert/Reset/10s display rollback + 6 AudioBuses), `SaveLoadPanel` (`autosave` + `slot_0..2`), `PauseMenu`, `ConfirmDialog`, minimal contextual `HudController`, 3D Sculta `ItemIconGenerator` + stack-splitting `InventoryPanel`, lower-third `DialogueUI`, `QuestJournalPanel`, and `IBMPlexMono` Terminal Reader.
+  - [x] Verified **44/44 PASS** in `TestRunner.tscn` + multi-res `720p/1080p/1440p` & full-screen UI QA captures (`UiQaRunner.tscn`).
 - [ ] **Milestone 6 — Full Vertical Slice (~500×500m Overgrowth Expansion & Underground Facility)**
 - [ ] **Milestone 7 — Expansion**
 - [ ] **Milestone 8 — Release Preparation**

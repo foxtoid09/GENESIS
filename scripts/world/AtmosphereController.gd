@@ -145,7 +145,9 @@ func _apply_quality_settings() -> void:
 	if not _world_env or not _world_env.environment:
 		return
 	var env := _world_env.environment
-	env.glow_enabled = SettingsManager.bloom_enabled
+	env.glow_enabled = SettingsManager.bloom_enabled and (not SettingsManager.reduced_flashing)
+	env.adjustment_enabled = true
+	env.adjustment_brightness = SettingsManager.brightness
 	env.ssao_enabled = SettingsManager.ssao_enabled
 	env.ssil_enabled = SettingsManager.ssil_enabled
 	env.volumetric_fog_enabled = SettingsManager.fog_quality >= 2

@@ -60,6 +60,8 @@ func _ready() -> void:
 	add_child(_muzzle_light)
 
 	_sfx_player = AudioStreamPlayer.new()
+	if AudioServer.get_bus_index("SFX") >= 0:
+		_sfx_player.bus = "SFX"
 	add_child(_sfx_player)
 	visible = false
 

@@ -19,7 +19,7 @@
   - `DataTerminal.gd`: Displays discoverable lore fragments via the HUD inspection modal/toast.
   - `RetroWorldEnvironment.gd`: Syncs SubViewport internal resolution and retro shader parameters with `SettingsManager`.
 - `scripts/ui/`:
-  - `MainMenu.gd`, `SettingsMenu.gd`, `PauseMenu.gd`, `HudController.gd`.
+  - Shared industrial theme & widgets (`GenesisTheme.gd`, `NavMenuItem.gd`, `ConfirmDialog.gd`, `ItemIconGenerator.gd`), cinematic menu (`MainMenu.gd`, `MainMenuBackdrop.gd`), multi-slot save/load (`SaveLoadPanel.gd`), 7-category settings (`SettingsMenu.gd`), pause (`PauseMenu.gd`), and gameplay HUD/modals (`HudController.gd`, `InventoryPanel.gd`, `DialogueUI.gd`, `QuestJournalPanel.gd`, `DebugOverlay.gd`). See [UI_DESIGN.md](UI_DESIGN.md).
 - `shaders/`:
   - `retro_post.gdshader`: 4x4 Bayer ordered dithering + configurable color bit-depth quantization + subtle vignette/chromatic edge.
   - `psx_lit.gdshader`: Crisp pixelated nearest-neighbor surface shader with optional PS1-style vertex grid snapping and emissive channel.

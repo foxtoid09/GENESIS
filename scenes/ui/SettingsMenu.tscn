@@ -1,311 +1,143 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=4 format=3]
 
-[ext_resource type="Script" path="res://scripts/ui/SettingsMenu.gd" id="1_settings"]
+[ext_resource type="Script" path="res://scripts/ui/SettingsMenu.gd" id="1_set"]
+[ext_resource type="PackedScene" path="res://scenes/ui/ConfirmDialog.tscn" id="2_conf"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.05, 0.075, 0.09, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.22, 0.85, 0.74, 0.75)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_set_shell"]
+bg_color = Color(0.063, 0.090, 0.075, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.23, 0.29, 0.26, 1)
 
 [node name="SettingsMenu" type="Control"]
+visible = false
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_settings")
+script = ExtResource("1_set")
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.06, 0.05, 0.78)
+
+[node name="Shell" type="PanelContainer" parent="."]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -310.0
-offset_top = -312.0
-offset_right = 310.0
-offset_bottom = 312.0
+offset_left = -640.0
+offset_top = -380.0
+offset_right = 640.0
+offset_bottom = 380.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+theme_override_styles/panel = SubResource("StyleBoxFlat_set_shell")
 
-[node name="Margin" type="MarginContainer" parent="Panel"]
+[node name="Margin" type="MarginContainer" parent="Shell"]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 28
 
-[node name="VBox" type="VBoxContainer" parent="Panel/Margin"]
+[node name="VBox" type="VBoxContainer" parent="Shell/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 11
+theme_override_constants/separation = 18
 
-[node name="Title" type="Label" parent="Panel/Margin/VBox"]
+[node name="Header" type="HBoxContainer" parent="Shell/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.22, 0.9, 0.78, 1)
+
+[node name="Title" type="Label" parent="Shell/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 1)
+theme_override_font_sizes/font_size = 30
+text = "SYSTEM CONFIGURATION"
+
+[node name="CatTitle" type="Label" parent="Shell/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 1)
 theme_override_font_sizes/font_size = 20
-text = "SYSTEM & GRAPHICS CONFIGURATION"
-horizontal_alignment = 1
+text = "DISPLAY"
 
-[node name="Presets" type="HBoxContainer" parent="Panel/Margin/VBox"]
+[node name="DivTop" type="ColorRect" parent="Shell/Margin/VBox"]
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
+color = Color(0.23, 0.29, 0.26, 1)
 
-[node name="PresetLabel" type="Label" parent="Panel/Margin/VBox/Presets"]
+[node name="Body" type="HBoxContainer" parent="Shell/Margin/VBox"]
 layout_mode = 2
-text = "Quality Preset:"
+size_flags_vertical = 3
+theme_override_constants/separation = 32
 
-[node name="LowBtn" type="Button" parent="Panel/Margin/VBox/Presets"]
+[node name="CatList" type="VBoxContainer" parent="Shell/Margin/VBox/Body"]
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
-text = "LOW"
+theme_override_constants/separation = 6
 
-[node name="MedBtn" type="Button" parent="Panel/Margin/VBox/Presets"]
+[node name="DivVert" type="ColorRect" parent="Shell/Margin/VBox/Body"]
+custom_minimum_size = Vector2(1, 0)
 layout_mode = 2
-text = "MEDIUM"
+color = Color(0.23, 0.29, 0.26, 1)
 
-[node name="HighBtn" type="Button" parent="Panel/Margin/VBox/Presets"]
-layout_mode = 2
-text = "HIGH"
-
-[node name="Grid" type="GridContainer" parent="Panel/Margin/VBox"]
-layout_mode = 2
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 7
-columns = 3
-
-[node name="SensLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "Mouse Sensitivity"
-
-[node name="SensSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
-custom_minimum_size = Vector2(210, 0)
+[node name="Scroll" type="ScrollContainer" parent="Shell/Margin/VBox/Body"]
 layout_mode = 2
 size_flags_horizontal = 3
-min_value = 0.6
-max_value = 6.0
-step = 0.2
-value = 2.2
+size_flags_vertical = 3
 
-[node name="SensVal" type="Label" parent="Panel/Margin/VBox/Grid"]
-custom_minimum_size = Vector2(72, 0)
-layout_mode = 2
-text = "2.2"
-horizontal_alignment = 2
-
-[node name="FovLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "Field of View"
-
-[node name="FovSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
+[node name="RowsBox" type="VBoxContainer" parent="Shell/Margin/VBox/Body/Scroll"]
 layout_mode = 2
 size_flags_horizontal = 3
-min_value = 60.0
-max_value = 105.0
-step = 1.0
-value = 78.0
+theme_override_constants/separation = 12
 
-[node name="FovVal" type="Label" parent="Panel/Margin/VBox/Grid"]
+[node name="DivBot" type="ColorRect" parent="Shell/Margin/VBox"]
+custom_minimum_size = Vector2(0, 1)
 layout_mode = 2
-text = "78 deg"
-horizontal_alignment = 2
+color = Color(0.23, 0.29, 0.26, 1)
 
-[node name="VolLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
+[node name="Footer" type="HBoxContainer" parent="Shell/Margin/VBox"]
 layout_mode = 2
-text = "Master Audio"
+theme_override_constants/separation = 14
 
-[node name="VolSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
+[node name="ResetBtn" type="Button" parent="Shell/Margin/VBox/Footer"]
+custom_minimum_size = Vector2(170, 44)
 layout_mode = 2
-size_flags_horizontal = 3
-min_value = -36.0
-max_value = 4.0
-step = 1.0
-value = -4.0
+text = "RESET DEFAULTS"
 
-[node name="VolVal" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "-4 dB"
-horizontal_alignment = 2
-
-[node name="ScaleLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "Render Scale"
-
-[node name="ScaleSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 35.0
-max_value = 100.0
-step = 5.0
-value = 75.0
-
-[node name="ScaleVal" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "75%"
-horizontal_alignment = 2
-
-[node name="DistLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "View Distance"
-
-[node name="DistSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 120.0
-max_value = 300.0
-step = 20.0
-value = 240.0
-
-[node name="DistVal" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "240 m"
-horizontal_alignment = 2
-
-[node name="VegLbl" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "Vegetation Density"
-
-[node name="VegSlider" type="HSlider" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 30.0
-max_value = 100.0
-step = 10.0
-value = 100.0
-
-[node name="VegVal" type="Label" parent="Panel/Margin/VBox/Grid"]
-layout_mode = 2
-text = "100%"
-horizontal_alignment = 2
-
-[node name="Toggles" type="GridContainer" parent="Panel/Margin/VBox"]
-layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 2
-columns = 2
-
-[node name="DitherCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Ordered Dithering"
-
-[node name="SnapCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-text = "PSX Vertex Snap"
-
-[node name="AffineCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-text = "PS1 Affine Warp"
-
-[node name="GrainCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Subtle Film Grain"
-
-[node name="FilterCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Nearest Filter"
-
-[node name="BloomCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Bloom"
-
-[node name="SsaoCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Ambient Occlusion"
-
-[node name="SsilCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-text = "Indirect Light (SSIL)"
-
-[node name="ShadowCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Shadows"
-
-[node name="FogCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Volumetric Fog"
-
-[node name="RetroCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Retro Post-Process"
-
-[node name="WaterCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "High Water Shader"
-
-[node name="FullscreenCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-text = "Fullscreen"
-
-[node name="VsyncCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "V-Sync"
-
-[node name="BobCheck" type="CheckButton" parent="Panel/Margin/VBox/Toggles"]
-layout_mode = 2
-button_pressed = true
-text = "Camera Head-Bob"
-
-[node name="RebindRow" type="HBoxContainer" parent="Panel/Margin/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="RebindLabel" type="Label" parent="Panel/Margin/VBox/RebindRow"]
-layout_mode = 2
-text = "Keybind:"
-
-[node name="ActionOption" type="OptionButton" parent="Panel/Margin/VBox/RebindRow"]
+[node name="Spacer" type="Control" parent="Shell/Margin/VBox/Footer"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="RebindBtn" type="Button" parent="Panel/Margin/VBox/RebindRow"]
-custom_minimum_size = Vector2(150, 0)
+[node name="RevertBtn" type="Button" parent="Shell/Margin/VBox/Footer"]
+custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
-text = "KEY: W"
+text = "REVERT"
 
-[node name="BackButton" type="Button" parent="Panel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 36)
+[node name="ApplyBtn" type="Button" parent="Shell/Margin/VBox/Footer"]
+custom_minimum_size = Vector2(140, 44)
 layout_mode = 2
-text = "SAVE & RETURN"
+text = "APPLY"
 
-[connection signal="pressed" from="Panel/Margin/VBox/Presets/LowBtn" to="." method="_on_preset_low"]
-[connection signal="pressed" from="Panel/Margin/VBox/Presets/MedBtn" to="." method="_on_preset_med"]
-[connection signal="pressed" from="Panel/Margin/VBox/Presets/HighBtn" to="." method="_on_preset_high"]
-[connection signal="value_changed" from="Panel/Margin/VBox/Grid/SensSlider" to="." method="_on_sens_changed"]
-[connection signal="value_changed" from="Panel/Margin/VBox/Grid/FovSlider" to="." method="_on_fov_changed"]
-[connection signal="value_changed" from="Panel/Margin/VBox/Grid/VolSlider" to="." method="_on_vol_changed"]
-[connection signal="value_changed" from="Panel/Margin/VBox/Grid/ScaleSlider" to="." method="_on_scale_changed"]
-[connection signal="value_changed" from="Panel/Margin/VBox/Grid/DistSlider" to="." method="_on_dist_changed"]
-[connection signal="value_changed" from="Panel/Margin/VBox/Grid/VegSlider" to="." method="_on_veg_changed"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/DitherCheck" to="." method="_on_dither_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/SnapCheck" to="." method="_on_snap_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/AffineCheck" to="." method="_on_affine_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/GrainCheck" to="." method="_on_grain_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/FilterCheck" to="." method="_on_filter_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/BloomCheck" to="." method="_on_bloom_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/SsaoCheck" to="." method="_on_ssao_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/SsilCheck" to="." method="_on_ssil_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/ShadowCheck" to="." method="_on_shadow_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/FogCheck" to="." method="_on_fog_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/RetroCheck" to="." method="_on_retro_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/WaterCheck" to="." method="_on_water_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/FullscreenCheck" to="." method="_on_fullscreen_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/VsyncCheck" to="." method="_on_vsync_toggled"]
-[connection signal="toggled" from="Panel/Margin/VBox/Toggles/BobCheck" to="." method="_on_bob_toggled"]
-[connection signal="item_selected" from="Panel/Margin/VBox/RebindRow/ActionOption" to="." method="_on_rebind_action_selected"]
-[connection signal="pressed" from="Panel/Margin/VBox/RebindRow/RebindBtn" to="." method="_on_rebind_pressed"]
-[connection signal="pressed" from="Panel/Margin/VBox/BackButton" to="." method="_on_back_pressed"]
+[node name="BackBtn" type="Button" parent="Shell/Margin/VBox/Footer"]
+custom_minimum_size = Vector2(140, 44)
+layout_mode = 2
+text = "BACK"
+
+[node name="ConfirmDialog" parent="." instance=ExtResource("2_conf")]
+
+[connection signal="pressed" from="Shell/Margin/VBox/Footer/ResetBtn" to="." method="_on_reset_pressed"]
+[connection signal="pressed" from="Shell/Margin/VBox/Footer/RevertBtn" to="." method="_on_revert_pressed"]
+[connection signal="pressed" from="Shell/Margin/VBox/Footer/ApplyBtn" to="." method="_on_apply_pressed"]
+[connection signal="pressed" from="Shell/Margin/VBox/Footer/BackBtn" to="." method="_on_back_pressed"]

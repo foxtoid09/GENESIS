@@ -44,8 +44,8 @@ GENESIS/
 ```
 
 ## Status & Playtesting
-- **Current Stage:** First Playable Chapter Complete & Verified (Awakening, Combat, AI, Crafting, Haven, Echoes, The Sleeping Giant, Save/Load)
+- **Current Stage:** First Playable Chapter + Professional UI/UX Overhaul Complete & Verified (`44/44 PASS` in `TestRunner.tscn`; see [UI_DESIGN.md](UI_DESIGN.md))
 - **Engine:** Godot `4.8.stable`
 - **Launch:** `godot --path .` (or open `project.godot` in Godot 4)
-- **Run Automated Tests:** `godot_console --path . res://tests/TestRunner.tscn`
+- **Run Automated Tests:** `godot_console --path . res://tests/TestRunner.tscn` (`godot_console --path . res://tools/UiQaRunner.tscn` for UI QA captures)
 - **License:** MIT (`LICENSE`)

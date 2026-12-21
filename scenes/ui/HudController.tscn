@@ -1,41 +1,37 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HudController.gd" id="1_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/InventoryPanel.tscn" id="2_inv"]
 [ext_resource type="PackedScene" path="res://scenes/ui/DialogueUI.tscn" id="3_dlg"]
 [ext_resource type="PackedScene" path="res://scenes/ui/QuestJournalPanel.tscn" id="4_journal"]
+[ext_resource type="FontFile" path="res://assets/fonts/IBMPlexMono-Regular.ttf" id="5_mono"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
-bg_color = Color(0.04, 0.06, 0.07, 0.86)
+bg_color = Color(0.063, 0.090, 0.075, 0.86)
+border_width_left = 3
+border_width_top = 0
+border_width_right = 0
+border_width_bottom = 0
+border_color = Color(0.474, 0.788, 0.710, 0.95)
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sub"]
+bg_color = Color(0.063, 0.090, 0.075, 0.72)
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_terminal"]
+bg_color = Color(0.055, 0.082, 0.068, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.22, 0.88, 0.76, 0.8)
-content_margin_left = 14.0
-content_margin_top = 6.0
-content_margin_right = 14.0
-content_margin_bottom = 6.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
-bg_color = Color(0.04, 0.06, 0.07, 0.72)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.65, 0.78, 0.75, 0.35)
-content_margin_left = 14.0
-content_margin_top = 5.0
-content_margin_right = 14.0
-content_margin_bottom = 5.0
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_log"]
-bg_color = Color(0.04, 0.06, 0.075, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.22, 0.88, 0.76, 0.85)
+border_color = Color(0.474, 0.788, 0.710, 0.85)
 
 [node name="GameplayHUD" type="CanvasLayer"]
 layer = 5
@@ -64,41 +60,58 @@ offset_bottom = 2.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.86, 0.94, 0.91, 0.75)
+color = Color(0.839, 0.871, 0.835, 0.78)
 
 [node name="ZoneLabel" type="Label" parent="Root"]
 layout_mode = 1
-offset_left = 22.0
-offset_top = 18.0
-offset_right = 440.0
-offset_bottom = 42.0
-theme_override_colors/font_color = Color(0.74, 0.92, 0.87, 0.78)
-theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 0.88)
+offset_left = 48.0
+offset_top = 34.0
+offset_right = 620.0
+offset_bottom = 66.0
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 0.82)
+theme_override_colors/font_shadow_color = Color(0.04, 0.06, 0.05, 0.85)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 13
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 18
 text = "SECTOR 04 // CONTAINMENT CHAMBER"
+
+[node name="ObjectiveLabel" type="Label" parent="Root"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -640.0
+offset_top = 34.0
+offset_right = -48.0
+offset_bottom = 66.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 0.92)
+theme_override_colors/font_shadow_color = Color(0.04, 0.06, 0.05, 0.88)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 17
+text = ""
+horizontal_alignment = 2
 
 [node name="ContextHintPanel" type="PanelContainer" parent="Root"]
 layout_mode = 1
-anchors_preset = 7
+anchors_preset = 5
 anchor_left = 0.5
-anchor_top = 1.0
 anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -210.0
-offset_top = -102.0
-offset_right = 210.0
-offset_bottom = -72.0
+offset_left = -360.0
+offset_top = 86.0
+offset_right = 360.0
+offset_bottom = 128.0
 grow_horizontal = 2
-grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
+theme_override_styles/panel = SubResource("StyleBoxFlat_sub")
 
 [node name="HintLabel" type="Label" parent="Root/ContextHintPanel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.9, 0.88, 0.92)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 0.95)
+theme_override_font_sizes/font_size = 18
 text = "Mouse Look · [WASD] Move · [Shift] Sprint · [F] Suit Lamp"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -106,27 +119,149 @@ vertical_alignment = 1
 [node name="PromptPanel" type="PanelContainer" parent="Root"]
 visible = false
 layout_mode = 1
-anchors_preset = 7
+anchors_preset = 8
 anchor_left = 0.5
-anchor_top = 1.0
+anchor_top = 0.5
 anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -150.0
-offset_top = -146.0
-offset_right = 150.0
-offset_bottom = -112.0
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = 42.0
+offset_right = 220.0
+offset_bottom = 86.0
 grow_horizontal = 2
-grow_vertical = 0
+grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
 
 [node name="PromptLabel" type="Label" parent="Root/PromptPanel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.98, 0.95, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.92, 0.96, 0.93, 1)
+theme_override_font_sizes/font_size = 18
 text = "[E] Interact"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="VitalsMinimal" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_top = -132.0
+offset_right = 340.0
+offset_bottom = -36.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="HpRow" type="HBoxContainer" parent="Root/VitalsMinimal"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="HpLbl" type="Label" parent="Root/VitalsMinimal/HpRow"]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 0.9)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 15
+text = "VIT"
+
+[node name="HpBar" type="ProgressBar" parent="Root/VitalsMinimal/HpRow"]
+custom_minimum_size = Vector2(210, 8)
+layout_mode = 2
+size_flags_vertical = 4
+value = 100.0
+show_percentage = false
+
+[node name="StmRow" type="HBoxContainer" parent="Root/VitalsMinimal"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="StmLbl" type="Label" parent="Root/VitalsMinimal/StmRow"]
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.639, 0.361, 0.9)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 14
+text = "STM"
+
+[node name="StmBar" type="ProgressBar" parent="Root/VitalsMinimal/StmRow"]
+custom_minimum_size = Vector2(180, 5)
+layout_mode = 2
+size_flags_vertical = 4
+value = 100.0
+show_percentage = false
+
+[node name="SurvivalLabel" type="Label" parent="Root/VitalsMinimal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.639, 0.361, 0.95)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 14
+text = ""
+
+[node name="HotbarPanel" type="HBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -336.0
+offset_top = -74.0
+offset_right = 336.0
+offset_bottom = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="WeaponMinimal" type="VBoxContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -124.0
+offset_right = -48.0
+offset_bottom = -36.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 2
+
+[node name="WeaponLabel" type="Label" parent="Root/WeaponMinimal"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 0.95)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 17
+text = ""
+horizontal_alignment = 2
+
+[node name="EngRow" type="HBoxContainer" parent="Root/WeaponMinimal"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="EngLbl" type="Label" parent="Root/WeaponMinimal/EngRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 0.9)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 14
+text = "SUIT ENG"
+
+[node name="EngBar" type="ProgressBar" parent="Root/WeaponMinimal/EngRow"]
+custom_minimum_size = Vector2(160, 6)
+layout_mode = 2
+size_flags_vertical = 4
+value = 100.0
+show_percentage = false
 
 [node name="LogPanel" type="PanelContainer" parent="Root"]
 visible = false
@@ -136,184 +271,58 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -280.0
-offset_top = -150.0
-offset_right = 280.0
-offset_bottom = 150.0
+offset_left = -430.0
+offset_top = -250.0
+offset_right = 430.0
+offset_bottom = 250.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_log")
+theme_override_styles/panel = SubResource("StyleBoxFlat_terminal")
 
 [node name="Margin" type="MarginContainer" parent="Root/LogPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 18
+theme_override_constants/margin_left = 34
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 34
+theme_override_constants/margin_bottom = 26
 
 [node name="VBox" type="VBoxContainer" parent="Root/LogPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 16
+
+[node name="SysTag" type="Label" parent="Root/LogPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.839, 0.639, 0.361, 0.9)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 14
+text = "GENESIS // ARCHIVE & TELEMETRY STREAM"
 
 [node name="LogTitle" type="Label" parent="Root/LogPanel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.24, 0.92, 0.8, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 1)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 24
 text = "RECORD TITLE"
+
+[node name="Div" type="ColorRect" parent="Root/LogPanel/Margin/VBox"]
+custom_minimum_size = Vector2(0, 1)
+layout_mode = 2
+color = Color(0.23, 0.29, 0.26, 1)
 
 [node name="LogBody" type="Label" parent="Root/LogPanel/Margin/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_colors/font_color = Color(0.86, 0.92, 0.9, 1)
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 1)
+theme_override_fonts/font = ExtResource("5_mono")
+theme_override_font_sizes/font_size = 19
 text = "Log contents..."
 autowrap_mode = 3
 
 [node name="CloseBtn" type="Button" parent="Root/LogPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(200, 42)
 layout_mode = 2
+size_flags_horizontal = 8
 text = "DISMISS [ESC]"
-
-[node name="ObjectiveLabel" type="Label" parent="Root"]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -360.0
-offset_top = 18.0
-offset_right = -22.0
-offset_bottom = 44.0
-grow_horizontal = 0
-theme_override_colors/font_color = Color(0.95, 0.84, 0.46, 0.92)
-theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 0.9)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 13
-text = ""
-horizontal_alignment = 2
-
-[node name="VitalsPanel" type="PanelContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 20.0
-offset_top = -112.0
-offset_right = 236.0
-offset_bottom = -18.0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
-
-[node name="VBox" type="VBoxContainer" parent="Root/VitalsPanel"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 3
-
-[node name="HpRow" type="HBoxContainer" parent="Root/VitalsPanel/VBox"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Lbl" type="Label" parent="Root/VitalsPanel/VBox/HpRow"]
-custom_minimum_size = Vector2(36, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.92, 0.42, 0.40, 1)
-theme_override_font_sizes/font_size = 11
-text = "HP"
-
-[node name="HpBar" type="ProgressBar" parent="Root/VitalsPanel/VBox/HpRow"]
-custom_minimum_size = Vector2(0, 12)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-value = 100.0
-show_percentage = false
-
-[node name="StmRow" type="HBoxContainer" parent="Root/VitalsPanel/VBox"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Lbl" type="Label" parent="Root/VitalsPanel/VBox/StmRow"]
-custom_minimum_size = Vector2(36, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.88, 0.78, 0.34, 1)
-theme_override_font_sizes/font_size = 11
-text = "STM"
-
-[node name="StmBar" type="ProgressBar" parent="Root/VitalsPanel/VBox/StmRow"]
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-value = 100.0
-show_percentage = false
-
-[node name="EngRow" type="HBoxContainer" parent="Root/VitalsPanel/VBox"]
-layout_mode = 2
-mouse_filter = 2
-
-[node name="Lbl" type="Label" parent="Root/VitalsPanel/VBox/EngRow"]
-custom_minimum_size = Vector2(36, 0)
-layout_mode = 2
-theme_override_colors/font_color = Color(0.24, 0.90, 0.80, 1)
-theme_override_font_sizes/font_size = 11
-text = "ENG"
-
-[node name="EngBar" type="ProgressBar" parent="Root/VitalsPanel/VBox/EngRow"]
-custom_minimum_size = Vector2(0, 10)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 4
-value = 100.0
-show_percentage = false
-
-[node name="SurvivalLabel" type="Label" parent="Root/VitalsPanel/VBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.86, 0.84, 0.88)
-theme_override_font_sizes/font_size = 11
-text = "RATION 100%  |  WATER 100%"
-
-[node name="HotbarPanel" type="HBoxContainer" parent="Root"]
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -220.0
-offset_top = -54.0
-offset_right = 220.0
-offset_bottom = -18.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="WeaponPanel" type="PanelContainer" parent="Root"]
-visible = false
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -236.0
-offset_top = -72.0
-offset_right = -20.0
-offset_bottom = -18.0
-grow_horizontal = 0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
-
-[node name="WeaponLabel" type="Label" parent="Root/WeaponPanel"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.94, 0.92, 0.95)
-theme_override_font_sizes/font_size = 12
-text = "UNARMED"
-horizontal_alignment = 2
-vertical_alignment = 1
 
 [node name="InventoryPanel" parent="Root" instance=ExtResource("2_inv")]
 
@@ -329,42 +338,42 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -210.0
-offset_top = -110.0
-offset_right = 210.0
-offset_bottom = 110.0
+offset_left = -310.0
+offset_top = -150.0
+offset_right = 310.0
+offset_bottom = 150.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_log")
+theme_override_styles/panel = SubResource("StyleBoxFlat_terminal")
 
 [node name="Margin" type="MarginContainer" parent="Root/DeathPanel"]
 layout_mode = 2
-theme_override_constants/margin_left = 22
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 22
-theme_override_constants/margin_bottom = 20
+theme_override_constants/margin_left = 34
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 34
+theme_override_constants/margin_bottom = 28
 
 [node name="VBox" type="VBoxContainer" parent="Root/DeathPanel/Margin"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 18
 alignment = 1
 
 [node name="Title" type="Label" parent="Root/DeathPanel/Margin/VBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.96, 0.34, 0.30, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.718, 0.306, 0.286, 1)
+theme_override_font_sizes/font_size = 28
 text = "BIOLOGICAL INTEGRITY LOST"
 horizontal_alignment = 1
 
 [node name="Sub" type="Label" parent="Root/DeathPanel/Margin/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
-text = "Emergency Suit Protocol: Re-stabilize Subject G-017 at last containment anchor."
+theme_override_font_sizes/font_size = 18
+text = "Emergency Suit Protocol: Re-stabilize Subject G-017 at the last active containment anchor."
 horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="RespawnBtn" type="Button" parent="Root/DeathPanel/Margin/VBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
 text = "REAWAKEN AT CHECKPOINT"
 

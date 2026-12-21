@@ -17,6 +17,12 @@ var dead_enemies: Array[String] = []
 var world_flags: Dictionary = {}
 var near_workbench: bool = false
 var pending_load_slot: String = ""
+var session_playtime_sec: float = 0.0
+
+
+func _process(delta: float) -> void:
+	if not is_paused and get_tree().current_scene and get_tree().current_scene.name == "MainGame":
+		session_playtime_sec += delta
 
 
 func start_new_game() -> void:
@@ -30,6 +36,7 @@ func start_new_game() -> void:
 	world_flags.clear()
 	near_workbench = false
 	pending_load_slot = ""
+	session_playtime_sec = 0.0
 	get_tree().change_scene_to_file(WORLD_SCENE_PATH)
 
 
