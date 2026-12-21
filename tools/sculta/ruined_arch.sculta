@@ -1,0 +1,10 @@
+# Weathered Ancient Ruined Portal Arch (Sculta-Pipe, Z-up, meters)
+_col_l = box(0.95, 1.15, 3.80) | move(-2.2, 0, 1.90) | bevel("vertical", 0.06)
+_col_r = box(0.95, 1.15, 3.45) | move(2.2, 0, 1.725) | bevel("vertical", 0.06)
+_lintel = box(5.60, 1.25, 0.72) | rot(0, -3.5, 0) | move(-0.15, 0, 3.92) | bevel("all", 0.06)
+_chip = box(1.2, 1.6, 0.85) | rot(15, 22, 8) | move(2.35, 0, 3.75)
+arch = _col_l | add(_col_r) | add(_lintel) | cut(_chip) | mat("ArchStone", color=(0.26, 0.28, 0.26), roughness=0.92, metallic=0.05) | vcolor(low=(0.16, 0.22, 0.15), high=(0.32, 0.34, 0.32), axis=z, ao=0.4)
+
+inlay_l = box(0.10, 1.22, 2.40) | move(-2.2, 0, 1.60) | mat("ArchAlloy", color=(0.16, 0.22, 0.24), roughness=0.55, metallic=0.6)
+inlay_r = box(0.10, 1.22, 2.10) | move(2.2, 0, 1.45) | mat("ArchAlloy", color=(0.16, 0.22, 0.24), roughness=0.55, metallic=0.6)
+ruined_arch = [arch, inlay_l, inlay_r]

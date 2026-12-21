@@ -1,0 +1,11 @@
+# Modular Industrial Pipe & Valve Assembly (Sculta-Pipe, Z-up, meters)
+_path_a = bezier([(0, 0, 0), (0, 0, 2.2), (0, 0.4, 2.9), (0, 1.6, 2.9)], segs=18)
+pipe_main = tube(_path_a, r=0.09) | smooth(40) | mat("PipeRust", color=(0.32, 0.26, 0.22), roughness=0.65, metallic=0.55)
+_path_b = bezier([(0.24, 0, 0), (0.24, 0, 2.05), (0.24, 0.35, 2.65), (0.24, 1.6, 2.65)], segs=18)
+pipe_aux = tube(_path_b, r=0.055) | smooth(40) | mat("PipeDark", color=(0.18, 0.22, 0.24), roughness=0.55, metallic=0.65)
+flange_bot = cyl(0.16, 0.08, segs=10) | move(0, 0, 0.35) | mat("PipeDark", color=(0.18, 0.22, 0.24), roughness=0.5, metallic=0.7)
+flange_mid = cyl(0.16, 0.08, segs=10) | move(0, 0, 1.55) | mat("PipeDark", color=(0.18, 0.22, 0.24), roughness=0.5, metallic=0.7)
+valve = torus(0.14, 0.025, segs=12, rings=8) | rot(0, 90, 0) | move(0.16, 0, 1.25) | mat("ValveRed", color=(0.56, 0.20, 0.14), roughness=0.5, metallic=0.4)
+bracket = box(0.46, 0.14, 0.08) | move(0.12, -0.06, 1.55) | mat("PipeDark", color=(0.18, 0.22, 0.24), roughness=0.5, metallic=0.7)
+
+assembly = [pipe_main, pipe_aux, flange_bot, flange_mid, valve, bracket]

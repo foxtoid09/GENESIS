@@ -74,4 +74,12 @@ func _run_capture() -> void:
 		await tree.process_frame
 	await _save_shot("04_monolith_vista")
 
+	# Shot 5: Looking back at Vault 04 Bunker Facade & Ruined Arch
+	player.global_position = Vector3(-2.6, world._terrain_height(-2.6, -21.5) + 0.1, -21.5)
+	player.rotation.y = deg_to_rad(168.0)
+	player.head.rotation.x = deg_to_rad(3.0)
+	for _i in range(4):
+		await tree.process_frame
+	await _save_shot("05_bunker_exterior")
+
 	tree.quit(0)

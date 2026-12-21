@@ -1,0 +1,18 @@
+# Ancient Genesis Monolith Obelisk (Sculta-Pipe, Z-up, meters)
+_p1 = box(2.10, 2.10, 0.32) | bevel("top_rim", 0.05) | align_z0(0)
+_p2 = box(1.65, 1.65, 0.30) | bevel("top_rim", 0.04) | align_z0(0.32)
+plinth = _p1 | add(_p2) | mat("MonoBasalt", color=(0.16, 0.18, 0.21), roughness=0.88, metallic=0.1) | vcolor(low=(0.10, 0.13, 0.12), high=(0.22, 0.25, 0.28), axis=z, ao=0.35)
+
+_shaft = box(1.22, 1.22, 3.60) | align_z0(0.62) | bevel("vertical", 0.06)
+_slot_ns = box(0.16, 1.32, 3.10) | move(0, 0, 2.45)
+_slot_ew = box(1.32, 0.16, 3.10) | move(0, 0, 2.45)
+shaft = _shaft | cut(_slot_ns) | cut(_slot_ew) | mat("MonoBasalt", color=(0.17, 0.20, 0.23), roughness=0.86, metallic=0.12)
+
+buttress = box(0.28, 0.42, 2.20) | move(0, 0.68, 1.72) | bevel("top_rim", 0.04) | radial(4, axis=z) | mat("MonoTrim", color=(0.22, 0.25, 0.28), roughness=0.75, metallic=0.25)
+crown = box(0.86, 0.86, 1.10) | align_z0(4.22) | bevel("top_rim", 0.06) | mat("MonoBasalt", color=(0.17, 0.20, 0.23), roughness=0.85, metallic=0.12)
+spire = cone(0.38, 0.14, 0.72, segs=4) | rot(0, 0, 45) | align_z0(5.32) | mat("MonoTrim", color=(0.22, 0.25, 0.28), roughness=0.7, metallic=0.3)
+
+# Focused inner energy core (restrained emissive visible inside carved slots)
+core = box(0.20, 0.20, 3.20) | move(0, 0, 2.45) | mat("MonoCore", color=(0.16, 0.78, 0.70), emissive=(0.14, 0.65, 0.58), roughness=0.25)
+
+monolith = [plinth, shaft, buttress, crown, spire, core]

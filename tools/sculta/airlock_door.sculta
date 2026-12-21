@@ -1,0 +1,13 @@
+# Heavy Containment Airlock Bulkhead Door (Sculta-Pipe, Z-up, meters)
+_slab = box(2.40, 0.24, 2.80) | align_z0(0)
+_recess_l = box(0.82, 0.08, 1.80) | move(-0.58, -0.10, 1.38)
+_recess_r = box(0.82, 0.08, 1.80) | move(0.58, -0.10, 1.38)
+slab = _slab | cut(_recess_l) | cut(_recess_r) | mat("DoorHull", color=(0.24, 0.27, 0.30), roughness=0.65, metallic=0.55) | vcolor(low=(0.16, 0.18, 0.20), high=(0.29, 0.33, 0.36), axis=z, ao=0.35)
+
+spine = box(0.28, 0.32, 2.74) | move(0, 0, 1.38) | bevel("vertical", 0.03) | mat("DoorFrame", color=(0.14, 0.16, 0.18), roughness=0.5, metallic=0.7)
+brace_top = box(2.32, 0.30, 0.22) | move(0, 0, 2.46) | mat("DoorFrame", color=(0.14, 0.16, 0.18), roughness=0.5, metallic=0.7)
+brace_bot = box(2.32, 0.30, 0.24) | move(0, 0, 0.22) | mat("DoorFrame", color=(0.14, 0.16, 0.18), roughness=0.5, metallic=0.7)
+lock_wheel = cyl(0.24, 0.10, segs=8, axis=y) | move(0, -0.16, 1.35) | mat("DoorLock", color=(0.36, 0.28, 0.18), roughness=0.5, metallic=0.7)
+hazard_bar = box(1.80, 0.04, 0.10) | move(0, -0.15, 2.46) | mat("DoorHazard", color=(0.82, 0.48, 0.14), emissive=(0.45, 0.24, 0.06), roughness=0.4)
+
+airlock = [slab, spine, brace_top, brace_bot, lock_wheel, hazard_bar]

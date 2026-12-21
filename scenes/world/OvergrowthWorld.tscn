@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=27 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/OvergrowthWorld.gd" id="1_world"]
 [ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
@@ -8,11 +8,11 @@
 [ext_resource type="Script" path="res://scripts/world/DataTerminal.gd" id="6_term"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_world"]
-sky_top_color = Color(0.24, 0.36, 0.38, 1)
-sky_horizon_color = Color(0.56, 0.68, 0.62, 1)
-ground_bottom_color = Color(0.14, 0.18, 0.14, 1)
-ground_horizon_color = Color(0.42, 0.5, 0.45, 1)
-sun_angle_max = 28.0
+sky_top_color = Color(0.16, 0.27, 0.33, 1)
+sky_horizon_color = Color(0.56, 0.62, 0.54, 1)
+ground_bottom_color = Color(0.11, 0.14, 0.12, 1)
+ground_horizon_color = Color(0.38, 0.44, 0.39, 1)
+sun_angle_max = 24.0
 
 [sub_resource type="Sky" id="Sky_world"]
 sky_material = SubResource("ProceduralSkyMaterial_world")
@@ -21,16 +21,19 @@ sky_material = SubResource("ProceduralSkyMaterial_world")
 background_mode = 2
 sky = SubResource("Sky_world")
 ambient_light_source = 3
-ambient_light_energy = 0.45
+ambient_light_energy = 0.38
 tonemap_mode = 2
+ssao_enabled = true
+ssao_radius = 1.1
+ssao_intensity = 1.6
 glow_enabled = true
-glow_intensity = 0.7
-glow_bloom = 0.25
+glow_intensity = 0.45
+glow_bloom = 0.12
 fog_enabled = true
-fog_light_color = Color(0.42, 0.54, 0.50, 1)
-fog_density = 0.0085
-fog_sky_affect = 0.4
-fog_aerial_perspective = 0.35
+fog_light_color = Color(0.45, 0.54, 0.49, 1)
+fog_density = 0.0048
+fog_sky_affect = 0.28
+fog_aerial_perspective = 0.22
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 size = Vector3(9, 0.2, 12)
@@ -62,8 +65,8 @@ size = Vector3(2.4, 1.0, 0.4)
 [sub_resource type="BoxShape3D" id="BoxShape3D_lintel"]
 size = Vector3(2.4, 1.0, 0.4)
 
-[sub_resource type="BoxMesh" id="BoxMesh_strip"]
-size = Vector3(0.12, 0.12, 10.5)
+[sub_resource type="BoxMesh" id="BoxMesh_duct"]
+size = Vector3(0.75, 0.45, 11.4)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_door_col"]
 size = Vector3(2.4, 2.8, 0.28)
@@ -78,7 +81,7 @@ size = Vector3(0.55, 0.65, 0.55)
 size = Vector3(1.1, 1.4, 0.9)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_mono_interact"]
-size = Vector3(2.4, 3.6, 2.4)
+size = Vector3(2.6, 3.6, 2.6)
 
 [node name="OvergrowthWorld" type="Node3D"]
 script = ExtResource("1_world")
@@ -87,10 +90,11 @@ script = ExtResource("1_world")
 environment = SubResource("Environment_world")
 
 [node name="SunLight" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 0, 20, 0)
-light_color = Color(0.96, 0.88, 0.72, 1)
-light_energy = 1.65
+transform = Transform3D(0.766044, -0.541675, 0.346189, 0, 0.5373, 0.843391, -0.642788, -0.645921, 0.411595, 0, 24, 0)
+light_color = Color(1, 0.87, 0.68, 1)
+light_energy = 1.95
 shadow_enabled = true
+shadow_bias = 0.04
 
 [node name="ContainmentChamber" type="Node3D" parent="."]
 
@@ -166,25 +170,27 @@ mesh = SubResource("BoxMesh_lintel")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/FrontLintel/StaticBody3D"]
 shape = SubResource("BoxShape3D_lintel")
 
-[node name="StripCyanL" type="MeshInstance3D" parent="ContainmentChamber"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.55, 0)
-mesh = SubResource("BoxMesh_strip")
-
-[node name="StripAmberR" type="MeshInstance3D" parent="ContainmentChamber"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.3, 3.55, 0)
-mesh = SubResource("BoxMesh_strip")
+[node name="CeilingDuct" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 3.56, 0)
+mesh = SubResource("BoxMesh_duct")
 
 [node name="PodLight" type="OmniLight3D" parent="ContainmentChamber"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 3.0)
-light_color = Color(0.24, 0.92, 0.84, 1)
-light_energy = 2.4
-omni_range = 8.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 2.7)
+light_color = Color(0.28, 0.88, 0.80, 1)
+light_energy = 1.9
+omni_range = 7.5
 
 [node name="EmergencyLight" type="OmniLight3D" parent="ContainmentChamber"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.9, -3.5)
-light_color = Color(1, 0.6, 0.22, 1)
-light_energy = 1.9
-omni_range = 9.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 3.0, -4.4)
+light_color = Color(1, 0.56, 0.20, 1)
+light_energy = 2.1
+omni_range = 8.5
+
+[node name="TerminalLight" type="OmniLight3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.4, 1.7, -2.7)
+light_color = Color(0.26, 0.85, 0.78, 1)
+light_energy = 1.1
+omni_range = 4.5
 
 [node name="SlidingBlastDoor" type="Node3D" parent="ContainmentChamber"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.0)
@@ -206,7 +212,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
 [node name="StatusLight" type="OmniLight3D" parent="ContainmentChamber/SlidingBlastDoor"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0.6)
 light_color = Color(1, 0.56, 0.18, 1)
-light_energy = 1.5
+light_energy = 1.6
 omni_range = 4.5
 
 [node name="AirlockSwitch" type="Node3D" parent="ContainmentChamber"]
@@ -260,14 +266,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
 
 [node name="Props" type="Node3D" parent="OvergrowthExterior"]
 
+[node name="GrassMultiMesh" type="MultiMeshInstance3D" parent="OvergrowthExterior"]
+
 [node name="MonolithLight" type="OmniLight3D" parent="OvergrowthExterior"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, -26.0)
-light_color = Color(0.22, 0.94, 0.82, 1)
-light_energy = 3.5
-omni_range = 14.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, -28.0)
+light_color = Color(0.20, 0.88, 0.78, 1)
+light_energy = 2.4
+omni_range = 12.0
 
 [node name="MonolithInspect" type="Node3D" parent="OvergrowthExterior"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -26.0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -28.0)
 
 [node name="Interactable" type="Area3D" parent="OvergrowthExterior/MonolithInspect"]
 script = ExtResource("5_interact")

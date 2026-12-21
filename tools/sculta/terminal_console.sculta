@@ -1,0 +1,16 @@
+# Research Data Terminal Workstation (Sculta-Pipe, Z-up, meters)
+base = box(0.92, 0.72, 0.10) | bevel("top_rim", 0.02) | align_z0(0) | mat("TermBase", color=(0.13, 0.15, 0.18), roughness=0.6, metallic=0.65)
+pedestal = box(0.68, 0.48, 0.76) | align_z0(0.10) | bevel("vertical", 0.03) | mat("TermBody", color=(0.22, 0.25, 0.28), roughness=0.65, metallic=0.45) | vcolor(low=(0.15, 0.17, 0.20), high=(0.26, 0.30, 0.33), axis=z, ao=0.3)
+desk = box(0.86, 0.62, 0.12) | rot(18, 0, 0) | move(0, -0.06, 0.90) | bevel("all", 0.02) | mat("TermBody", color=(0.22, 0.25, 0.28), roughness=0.6, metallic=0.45)
+kb = box(0.64, 0.24, 0.05) | rot(18, 0, 0) | move(0, -0.18, 0.94) | mat("TermKeys", color=(0.11, 0.13, 0.15), roughness=0.7, metallic=0.3)
+
+# Monitor cowl with recessed CRT display
+_hood_outer = box(0.76, 0.38, 0.44) | rot(-14, 0, 0) | move(0, 0.12, 1.21) | bevel("all", 0.02)
+_hood_cut = box(0.62, 0.14, 0.32) | rot(-14, 0, 0) | move(0, -0.04, 1.18)
+hood = _hood_outer | cut(_hood_cut) | mat("TermHood", color=(0.14, 0.16, 0.19), roughness=0.55, metallic=0.6)
+screen = box(0.58, 0.04, 0.28) | rot(-14, 0, 0) | move(0, -0.01, 1.19) | mat("TermScreen", color=(0.14, 0.68, 0.60), emissive=(0.10, 0.50, 0.44), roughness=0.2)
+
+# Side cable conduit collar
+side_port = cyl(0.06, 0.12, segs=8, axis=x) | move(0.39, 0.06, 0.42) | mat("TermBase", color=(0.13, 0.15, 0.18), roughness=0.5, metallic=0.7)
+
+terminal = [base, pedestal, desk, kb, hood, screen, side_port]

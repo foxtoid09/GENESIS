@@ -1,0 +1,14 @@
+# Tall Atmospheric Relay Pylon Landmark (Sculta-Pipe, Z-up, meters)
+_leg_fl = box(0.24, 0.24, 13.4) | rot(3.8, 3.8, 0) | move(-0.78, -0.78, 6.6)
+_leg_fr = box(0.24, 0.24, 13.4) | rot(3.8, -3.8, 0) | move(0.78, -0.78, 6.6)
+_leg_bl = box(0.24, 0.24, 13.4) | rot(-3.8, 3.8, 0) | move(-0.78, 0.78, 6.6)
+_leg_br = box(0.24, 0.24, 13.4) | rot(-3.8, -3.8, 0) | move(0.78, 0.78, 6.6)
+_ring1 = box(2.2, 2.2, 0.22) | move(0, 0, 3.2) | cut(box(1.75, 1.75, 0.4) | move(0, 0, 3.2))
+_ring2 = box(1.65, 1.65, 0.22) | move(0, 0, 7.2) | cut(box(1.25, 1.25, 0.4) | move(0, 0, 7.2))
+_ring3 = box(1.10, 1.10, 0.22) | move(0, 0, 11.0) | cut(box(0.74, 0.74, 0.4) | move(0, 0, 11.0))
+tower = _leg_fl | add(_leg_fr) | add(_leg_bl) | add(_leg_br) | add(_ring1) | add(_ring2) | add(_ring3) | mat("PylonSteel", color=(0.24, 0.22, 0.21), roughness=0.72, metallic=0.5) | vcolor(low=(0.15, 0.17, 0.16), high=(0.28, 0.26, 0.25), axis=z, ao=0.3)
+
+crown_ring = torus(0.72, 0.08, segs=12, rings=8) | move(0, 0, 13.6) | mat("PylonSteel", color=(0.20, 0.24, 0.26), roughness=0.5, metallic=0.7)
+spire = cyl(0.10, 2.6, segs=8) | align_z0(13.2) | mat("PylonSteel", color=(0.20, 0.24, 0.26), roughness=0.5, metallic=0.7)
+beacon = sphere(0.24, segs=10, rings=6) | move(0, 0, 15.85) | mat("PylonBeacon", color=(0.95, 0.56, 0.14), emissive=(0.92, 0.50, 0.10), roughness=0.2)
+pylon = [tower, crown_ring, spire, beacon]

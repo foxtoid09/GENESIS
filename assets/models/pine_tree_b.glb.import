@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bkwlpayu5vhk"
-path="res://.godot/imported/boulder_cluster.glb-a596cc0292df7469c4dadfecfc9af78b.scn"
+uid="uid://bcg3agu8yijqp"
+path="res://.godot/imported/pine_tree_b.glb-d87fc1f65a716495b519a4349fd053ca.scn"
 
 [deps]
 
-source_file="res://assets/models/boulder_cluster.glb"
-dest_files=["res://.godot/imported/boulder_cluster.glb-a596cc0292df7469c4dadfecfc9af78b.scn"]
+source_file="res://assets/models/pine_tree_b.glb"
+dest_files=["res://.godot/imported/pine_tree_b.glb-d87fc1f65a716495b519a4349fd053ca.scn"]
 
 [params]
 

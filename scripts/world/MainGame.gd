@@ -17,7 +17,11 @@ func _ready() -> void:
 	if player and hud:
 		player.interactable_focused.connect(hud.show_prompt)
 		player.interactable_unfocused.connect(hud.hide_prompt)
-		player.surface_changed.connect(hud.set_zone_label)
+		player.surface_changed.connect(func(is_interior: bool) -> void:
+			hud.set_zone_label(is_interior)
+			if not is_interior:
+				hud.show_context_hint("Explore the Overgrowth · [E] Inspect ancient structures", 4.5)
+		)
 
 	if pause_menu:
 		pause_menu.hide_menu()
@@ -63,4 +67,4 @@ func _apply_retro_pipeline() -> void:
 	var mat := screen_display.material as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter("dither_enabled", SettingsManager.dither_enabled)
-		mat.set_shader_parameter("pixel_grid_scale", 1.0 if scale >= 0.9 else 2.0)
+		mat.set_shader_parameter("pixel_grid_scale", 1.0)

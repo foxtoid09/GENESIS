@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6diwm6bbg48h"
-path="res://.godot/imported/pine_tree_bark_pine.png-868199818e70c07573c9ab1eba3fb91c.ctex"
+uid="uid://de1cpm4a1kacq"
+path="res://.godot/imported/pine_tree_a_bark_pine.png-667a203b5ff2aca87418af292bc5933d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "0c1c0fa8e10b24be8fe7bacf4e6d7d04"
+"md5": "72968fafb02560d62030198f8c0643dd"
 }
 
 [deps]
 
-source_file="res://assets/models/pine_tree_bark_pine.png"
-dest_files=["res://.godot/imported/pine_tree_bark_pine.png-868199818e70c07573c9ab1eba3fb91c.ctex"]
+source_file="res://assets/models/pine_tree_a_bark_pine.png"
+dest_files=["res://.godot/imported/pine_tree_a_bark_pine.png-667a203b5ff2aca87418af292bc5933d.ctex"]
 
 [params]
 

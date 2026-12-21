@@ -1,18 +1,30 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/HudController.gd" id="1_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
-bg_color = Color(0.05, 0.07, 0.08, 0.85)
+bg_color = Color(0.04, 0.06, 0.07, 0.86)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.22, 0.88, 0.76, 0.75)
+border_color = Color(0.22, 0.88, 0.76, 0.8)
 content_margin_left = 14.0
 content_margin_top = 6.0
 content_margin_right = 14.0
 content_margin_bottom = 6.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint"]
+bg_color = Color(0.04, 0.06, 0.07, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.65, 0.78, 0.75, 0.35)
+content_margin_left = 14.0
+content_margin_top = 5.0
+content_margin_right = 14.0
+content_margin_bottom = 5.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_log"]
 bg_color = Color(0.04, 0.06, 0.075, 0.94)
@@ -49,34 +61,44 @@ offset_bottom = 2.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.82, 0.96, 0.92, 0.85)
+color = Color(0.86, 0.94, 0.91, 0.75)
 
-[node name="TopLeft" type="VBoxContainer" parent="Root"]
+[node name="ZoneLabel" type="Label" parent="Root"]
 layout_mode = 1
-offset_left = 20.0
-offset_top = 16.0
-offset_right = 560.0
-offset_bottom = 78.0
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="ZoneLabel" type="Label" parent="Root/TopLeft"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.24, 0.94, 0.8, 0.98)
-theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 0.9)
+offset_left = 22.0
+offset_top = 18.0
+offset_right = 440.0
+offset_bottom = 42.0
+theme_override_colors/font_color = Color(0.74, 0.92, 0.87, 0.78)
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 0.88)
 theme_override_constants/shadow_offset_x = 1
 theme_override_constants/shadow_offset_y = 1
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 13
 text = "SECTOR 04 // CONTAINMENT CHAMBER"
 
-[node name="ControlsHint" type="Label" parent="Root/TopLeft"]
+[node name="ContextHintPanel" type="PanelContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -195.0
+offset_top = -64.0
+offset_right = 195.0
+offset_bottom = -34.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hint")
+
+[node name="HintLabel" type="Label" parent="Root/ContextHintPanel"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.86, 0.92, 0.9, 0.88)
-theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 0.9)
-theme_override_constants/shadow_offset_x = 1
-theme_override_constants/shadow_offset_y = 1
+theme_override_colors/font_color = Color(0.84, 0.9, 0.88, 0.92)
 theme_override_font_sizes/font_size = 12
-text = "WASD Move | Shift Sprint | C Crouch | Space Jump | E Interact | F Suit Lamp | Esc Menu"
+text = "Mouse Look · [WASD] Move · [Shift] Sprint · [F] Suit Lamp"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PromptPanel" type="PanelContainer" parent="Root"]
 visible = false
@@ -86,10 +108,10 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -140.0
-offset_top = -120.0
-offset_right = 140.0
-offset_bottom = -84.0
+offset_left = -150.0
+offset_top = -114.0
+offset_right = 150.0
+offset_bottom = -80.0
 grow_horizontal = 2
 grow_vertical = 0
 mouse_filter = 2
@@ -98,7 +120,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
 [node name="PromptLabel" type="Label" parent="Root/PromptPanel"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.92, 0.98, 0.95, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "[E] Interact"
 horizontal_alignment = 1
 vertical_alignment = 1

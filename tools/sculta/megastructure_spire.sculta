@@ -1,0 +1,9 @@
+# Colossal Distant Genesis Skyline Megastructure (Sculta-Pipe, Z-up, meters)
+_col_l = box(7.0, 7.0, 52.0) | move(-12.0, 0, 26.0)
+_col_r = box(7.0, 7.0, 46.0) | move(12.0, 0, 23.0)
+_bridge = box(30.0, 6.0, 6.5) | move(0, 0, 38.0)
+_crown = cyl(14.0, 5.0, segs=16, axis=y) | move(0, 0, 46.0)
+_crown_hole = cyl(9.5, 8.0, segs=16, axis=y) | move(0, 0, 46.0)
+frame = _col_l | add(_col_r) | add(_bridge) | add(_crown) | cut(_crown_hole) | mat("MegaHull", color=(0.17, 0.21, 0.23), roughness=0.82, metallic=0.35)
+core_node = sphere(2.4, segs=10, rings=6) | move(0, 0, 46.0) | mat("MegaCore", color=(0.18, 0.72, 0.65), emissive=(0.16, 0.60, 0.55), roughness=0.3)
+mega = [frame, core_node]

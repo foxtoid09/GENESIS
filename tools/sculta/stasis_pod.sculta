@@ -1,0 +1,23 @@
+# Damaged Containment Stasis Pod (Sculta-Pipe, Z-up, meters)
+_base_hex = cyl(0.98, 0.16, segs=8) | align_z0(0)
+_base_step = cyl(0.84, 0.12, segs=8) | align_z0(0.16)
+base = _base_hex | add(_base_step) | mat("PodBase", color=(0.14, 0.17, 0.20), roughness=0.7, metallic=0.45) | vcolor(low=(0.08, 0.10, 0.12), high=(0.20, 0.24, 0.27), axis=z, ao=0.35)
+
+# Rear protective shell arc (cut open on -Y front side)
+_shell_outer = cyl(0.76, 1.92, segs=12) | align_z0(0.28)
+_shell_inner = cyl(0.62, 1.96, segs=12) | align_z0(0.26)
+_front_cut = box(1.8, 1.1, 2.2) | move(0, -0.52, 1.25)
+shell = _shell_outer | cut(_shell_inner) | cut(_front_cut) | mat("PodShell", color=(0.22, 0.26, 0.29), roughness=0.62, metallic=0.5) | vcolor(low=(0.14, 0.16, 0.19), high=(0.28, 0.32, 0.35), axis=z, ao=0.3)
+
+# External vertical spine ribs & collar rings
+rib_l = box(0.11, 0.18, 1.92) | move(-0.66, 0.24, 1.24) | bevel("vertical", 0.02) | mat("PodTrim", color=(0.12, 0.14, 0.16), roughness=0.5, metallic=0.7)
+rib_r = rib_l | mirror(x)
+rib_c = box(0.22, 0.18, 1.96) | move(0, 0.72, 1.26) | bevel("vertical", 0.02) | mat("PodTrim", color=(0.12, 0.14, 0.16), roughness=0.5, metallic=0.7)
+
+# Subtle recessed bio-core strip + top canopy & gantry arm
+core = box(0.16, 0.06, 1.48) | move(0, 0.59, 1.22) | mat("PodCore", color=(0.12, 0.65, 0.58), emissive=(0.10, 0.52, 0.46), roughness=0.25)
+cap = cyl(0.88, 0.22, segs=8) | align_z0(2.20) | bevel("top_rim", 0.04) | mat("PodCap", color=(0.20, 0.24, 0.27), roughness=0.6, metallic=0.55)
+gantry = box(0.26, 0.75, 0.14) | move(0, 0.18, 2.46) | bevel("all", 0.02) | mat("PodTrim", color=(0.12, 0.14, 0.16), roughness=0.5, metallic=0.7)
+amber_lamp = box(0.32, 0.08, 0.06) | move(0, -0.22, 2.43) | mat("PodWarn", color=(0.85, 0.45, 0.12), emissive=(0.72, 0.36, 0.08), roughness=0.3)
+
+pod = [base, shell, rib_l, rib_r, rib_c, core, cap, gantry, amber_lamp]

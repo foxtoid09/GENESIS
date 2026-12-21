@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b0ae0poh2ugc1"
-path="res://.godot/imported/pine_tree_foliage_pine.png-5ebdfeeca78570f440fc9cbba2a38593.ctex"
+uid="uid://7amg76t34oan"
+path="res://.godot/imported/pine_tree_b_foliage_pine.png-ee205004b4d40a543de16dd066b4ef59.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b7ddd381b85ee46351680532e8a38bdb"
+"md5": "ba27c627af4b4d77b12eaf152b2f5199"
 }
 
 [deps]
 
-source_file="res://assets/models/pine_tree_foliage_pine.png"
-dest_files=["res://.godot/imported/pine_tree_foliage_pine.png-5ebdfeeca78570f440fc9cbba2a38593.ctex"]
+source_file="res://assets/models/pine_tree_b_foliage_pine.png"
+dest_files=["res://.godot/imported/pine_tree_b_foliage_pine.png-ee205004b4d40a543de16dd066b4ef59.ctex"]
 
 [params]
 

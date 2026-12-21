@@ -9,6 +9,7 @@ uniform float metallic_val : hint_range(0.0, 1.0) = 0.1;
 uniform vec4 emission_color : source_color = vec4(0.0);
 uniform float emission_energy : hint_range(0.0, 8.0) = 0.0;
 uniform float vertex_snap_res : hint_range(0.0, 320.0) = 0.0;
+uniform bool use_vertex_color = false;
 
 void vertex() {
 	vec4 clip = PROJECTION_MATRIX * MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
@@ -26,6 +27,9 @@ void vertex() {
 void fragment() {
 	vec2 uv = UV * uv_scale;
 	vec4 tex = texture(albedo_tex, uv) * albedo_tint;
+	if (use_vertex_color) {
+		tex.rgb *= COLOR.rgb;
+	}
 	ALBEDO = tex.rgb;
 	ROUGHNESS = roughness_val;
 	METALLIC = metallic_val;
