@@ -1,0 +1,26 @@
+# Lyra Hard-Surface Explorer Props (Sculta 0.4.7, Z-up, +Y forward, meters)
+# Positioned around origin cleanly for attaching/skinning inside Blender npc_lyra.glb rig.
+units("m")
+smooth(36)
+
+# 1. Protective Explorer Goggles (twin beveled ocular rims + nose bridge + tinted glass lenses)
+_g_rim_l = (cyl(0.025, 0.024, segs=16) | cut(cyl(0.019, 0.030, segs=16)) | rot(90, 0, 0) | move(-0.031, 0.0, 0.0))
+_g_rim_r = (cyl(0.025, 0.024, segs=16) | cut(cyl(0.019, 0.030, segs=16)) | rot(90, 0, 0) | move( 0.031, 0.0, 0.0))
+_g_bridge = box(0.024, 0.014, 0.012) | bevel("all", 0.002) | move(0.0, 0.003, 0.002)
+goggles_frame = _g_rim_l | add(_g_rim_r) | add(_g_bridge) | mat("GogglesMetal", color=(0.24, 0.25, 0.26), roughness=0.40, metallic=0.72)
+
+_lens_l = cyl(0.0195, 0.006, segs=16) | rot(90, 0, 0) | move(-0.031, 0.004, 0.0)
+_lens_r = cyl(0.0195, 0.006, segs=16) | rot(90, 0, 0) | move( 0.031, 0.004, 0.0)
+goggles_lens = _lens_l | add(_lens_r) | mat("GogglesGlass", color=(0.24, 0.42, 0.40), roughness=0.14, metallic=0.18)
+
+# 2. Compact Genesis Chest Scanner / Beacon (clipped to chest harness)
+_scan_body = box(0.056, 0.026, 0.072) | bevel("all", 0.004)
+_scan_cut = box(0.038, 0.010, 0.038) | move(0.0, 0.011, 0.006)
+_scan_ant = cyl(0.004, 0.034, segs=8) | move(0.018, -0.002, 0.048)
+chest_scanner = _scan_body | cut(_scan_cut) | add(_scan_ant) | mat("ScannerCase", color=(0.14, 0.16, 0.17), roughness=0.45, metallic=0.60)
+scanner_led = box(0.034, 0.006, 0.034) | move(0.0, 0.011, 0.006) | mat("ScannerTeal", color=(0.47, 0.85, 0.76), emissive=(0.47, 0.88, 0.78), roughness=0.2, metallic=0.05)
+
+# 3. Machined Belt & Harness Buckle
+_b_outer = box(0.046, 0.012, 0.038) | bevel("all", 0.002)
+_b_hole = box(0.030, 0.020, 0.022)
+belt_buckle = _b_outer | cut(_b_hole) | mat("BuckleBrass", color=(0.48, 0.40, 0.25), roughness=0.38, metallic=0.78)

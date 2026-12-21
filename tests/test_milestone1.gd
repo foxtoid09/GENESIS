@@ -173,6 +173,26 @@ func _run_tests() -> void:
 			await get_tree().process_frame
 			_assert(player.flashlight.visible != lamp_before, "Flashlight key toggles suit lamp")
 
+			# Benchmark Rig, Skeletal Animation & Weapon Socket Validation
+			var lyra_npc: NpcController = null
+			for n in get_tree().get_nodes_in_group("npcs"):
+				if n is NpcController and n.npc_id == "npc_lyra":
+					lyra_npc = n as NpcController
+					break
+			_assert(lyra_npc != null and lyra_npc.model_path.ends_with("npc_lyra.glb"), "Lyra uses dedicated benchmark npc_lyra.glb")
+			var lyra_skel := lyra_npc.find_child("*Skeleton3D*", true, false) as Skeleton3D if lyra_npc else null
+			_assert(lyra_skel != null and lyra_skel.get_bone_count() >= 18, "Lyra humanoid Skeleton3D imported (>=18 bones)")
+			var lyra_ap := lyra_npc.find_child("*AnimationPlayer*", true, false) as AnimationPlayer if lyra_npc else null
+			_assert(lyra_ap != null and lyra_ap.has_animation("idle_breathing") and lyra_ap.has_animation("walk") and lyra_ap.has_animation("talk_gesture"), "Lyra animations imported (idle_breathing, walk, talk_gesture)")
+
+			var vm := player.weapon_vm
+			_assert(vm != null and vm._arm_skel != null and vm._arm_skel.find_bone("WeaponSocket.R") >= 0, "FP Arms rigged with WeaponSocket.R")
+			_assert(vm._arm_anim != null and vm._arm_anim.has_animation("pistol_idle") and vm._arm_anim.has_animation("pistol_fire") and vm._arm_anim.has_animation("pistol_reload"), "FP Arms pistol animation clips present")
+			player.inventory.equip_weapon("pistol_service")
+			await get_tree().process_frame
+			_assert(vm._weapon_socket != null and vm._weapon_socket.get_child_count() > 0, "Service Pistol mounts inside WeaponSocket.R")
+			_assert(vm._weapon_anim != null and vm._weapon_anim.has_animation("fire") and vm._weapon_anim.has_animation("reload"), "Service Pistol mechanical slide/mag animations active")
+
 		game.queue_free()
 		await get_tree().process_frame
 

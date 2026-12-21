@@ -2,6 +2,13 @@
 
 All assets are original and generated reproducibly from scripts in `tools/`.
 
+## Sculta + Blender Hybrid Character & Weapon Benchmark (Batch A/B)
+All benchmark assets combine pure-Rust **Sculta `0.4.7`** hard-surface CAD (`tools/sculta/*.sculta`) with **Blender `5.3.0`** anatomical modeling, UV atlasing, skeletal skinning, and NLA animation baking (`tools/generate_benchmark_models.py`), paired with **Pillow/NumPy** `1024×1024` PBR texture sets (`tools/generate_benchmark_textures.py` -> `assets/textures/benchmark/`):
+- **Genesis Service Pistol (`weapon_service_pistol.glb`):** `1,310` tris, `5` bones (`pistol_root`, `slide`, `trigger`, `hammer`, `magazine`), `3` animations (`idle`, `fire`, `reload`), `1024×1024` Albedo/Normal/ORM/Emissive maps (`pistol_*.png`).
+- **First-Person Arms (`fp_rig_arms.glb`):** `2,156` tris (with attached pistol), `34` bones (individual 3-joint fingers + `WeaponSocket.R`), `7` animations (`pistol_idle`, `pistol_walk`, `pistol_sprint`, `pistol_fire`, `pistol_reload`, `pistol_equip`, `pistol_inspect`), `1024×1024` Albedo/Normal/ORM/Emissive maps (`fp_arms_*.png`).
+- **Haven NPC — Lyra (`npc_lyra.glb`):** `3,134` tris, `18` bones humanoid rig + Sculta forehead goggles/chest scanner/belt buckle (`lyra_props.sculta`), `4` animations (`idle_breathing`, `idle_look`, `walk`, `talk_gesture`), `1024×1024` Albedo/Normal/ORM/Emissive maps (`lyra_*.png`).
+- **License:** 100% original procedural & authored project assets (MIT/CC0-compatible, offline zero-API).
+
 ## Sculta 3D Models (`tools/sculta/*.sculta` -> `assets/models/*.glb`)
 Built via `tools/build_sculta_assets.py` (Sculta 0.4.7 CLI):
 - **Sci-Fi & Megastructure:** `stasis_pod.glb`, `terminal_console.glb`, `monolith_pillar.glb`, `beacon_relay_unit.glb`, `ancient_artifact.glb`, `relay_pylon.glb`, `megastructure_spire.glb`, `megastructure_inner_ring.glb`.

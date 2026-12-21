@@ -63,7 +63,11 @@ func _build_visual(def: ItemDef) -> void:
 		if sc:
 			var inst := sc.instantiate()
 			inst.scale = Vector3.ONE * 1.35
-			inst.rotation_degrees.x = -90.0
+			if def.weapon_id == "pistol_service":
+				inst.rotation_degrees = Vector3(0.0, 22.0, 90.0)
+				inst.position.y = 0.04
+			else:
+				inst.rotation_degrees.x = -90.0
 			_visual.add_child(inst)
 			return
 

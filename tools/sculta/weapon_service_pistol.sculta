@@ -1,8 +1,74 @@
-# Genesis Service Pistol (Compact Industrial Security Handgun, pointing +Y/-Y aligned in Godot after import)
-_frame = box(0.036, 0.22, 0.042) | bevel("top_rim", 0.006) | move(0.0, 0.02, 0.04)
-_slide = box(0.038, 0.23, 0.036) | bevel("top_rim", 0.008) | move(0.0, 0.025, 0.078)
-_barrel = box(0.020, 0.05, 0.020) | move(0.0, 0.145, 0.076)
-_grip = box(0.032, 0.055, 0.115) | bevel("top_rim", 0.005) | rot(-14, 0, 0) | move(0.0, -0.058, -0.035)
-_guard = box(0.018, 0.06, 0.012) | move(0.0, 0.005, -0.002)
-pistol_body = _frame | add(_slide) | add(_barrel) | add(_grip) | add(_guard) | mat("PistolSteel", color=(0.24, 0.27, 0.30), roughness=0.45, metallic=0.72)
-pistol_sight = box(0.012, 0.016, 0.010) | move(0.0, -0.075, 0.100) | mat("SightCyan", color=(0.25, 0.96, 0.84), roughness=0.2, metallic=0.1)
+# Genesis Service Pistol (G-SEC // 09) — Machined Hard-Surface Chassis (Sculta 0.4.7, Z-up, +Y forward, meters)
+# Built in clean sub-assemblies for Blender UV texturing, bone rigging & slide/trigger/mag animation.
+units("m")
+smooth(38)
+
+# 1. Machined Upper Slide (beveled top crown, tapered muzzle nose, ejection port pocket, 6 angled rear serrations)
+_s_prof = [(-0.0145, -0.016), (0.0145, -0.016), (0.0150, 0.006), (0.0100, 0.016), (-0.0100, 0.016), (-0.0150, 0.006)]
+_s_body = extrude2d(_s_prof, -0.094, 0.118) | rot(-90, 0, 0) | move(0.0, 0.0, 0.072)
+
+# Ejection port cutout on top-right (+X)
+_eject_cut = box(0.018, 0.040, 0.016) | move(0.009, 0.022, 0.084)
+# Muzzle bore + guide rod recess
+_bore_cut = cyl(0.0055, 0.036, segs=14) | rot(90, 0, 0) | move(0.0, 0.110, 0.074)
+# 6 angled rear slide serrations + 3 front slide grip serrations (cut on both +/-X sides)
+_serr_cuts = [box(0.034, 0.0032, 0.020) | rot(14, 0, 0) | move(0.0, -0.076 + i * 0.0072, 0.071) for i in range(6)]
+_fserr_cuts = [box(0.034, 0.0032, 0.017) | rot(14, 0, 0) | move(0.0, 0.072 + i * 0.0072, 0.071) for i in range(3)]
+# Nose chamfer cut under muzzle
+_nose_cut = box(0.036, 0.034, 0.020) | rot(32, 0, 0) | move(0.0, 0.115, 0.052)
+
+# Rear notched sight & front blade sight integrated cleanly onto slide
+_rear_sight = (box(0.022, 0.014, 0.009) | bevel("top_rim", 0.002) | move(0.0, -0.082, 0.090)) | cut(box(0.005, 0.018, 0.009) | move(0.0, -0.082, 0.093))
+_front_sight = box(0.005, 0.013, 0.009) | bevel("top_rim", 0.0015) | move(0.0, 0.105, 0.090)
+
+slide = _s_body | cut(_eject_cut) | cut(_bore_cut) | cut(_serr_cuts) | cut(_fserr_cuts) | cut(_nose_cut) | add(_rear_sight) | add(_front_sight) | mat("PistolSlide", color=(0.17, 0.19, 0.21), roughness=0.38, metallic=0.78)
+
+# 2. Weathered Steel Inner Barrel & Hood (recessed flush with slide nose, exposed smoothly during blowback)
+_barrel_tube = cyl(0.0066, 0.122, segs=14) | rot(90, 0, 0) | move(0.0, 0.056, 0.074)
+_hood = box(0.018, 0.038, 0.017) | bevel("top_rim", 0.002) | move(0.0, 0.022, 0.077)
+_recoil_rod = cyl(0.0040, 0.054, segs=10) | rot(90, 0, 0) | move(0.0, 0.078, 0.059)
+barrel = _barrel_tube | add(_hood) | add(_recoil_rod) | unwrap() | mat("PistolSteel", color=(0.44, 0.47, 0.50), roughness=0.28, metallic=0.88)
+
+# 3. Polymer / Alloy Lower Frame + Picatinny Rail + Trigger Guard + Ergonomic Contoured Grip
+_dust_cover = extrude2d([(-0.0128, -0.016), (0.0128, -0.016), (0.0142, 0.012), (-0.0142, 0.012)], -0.078, 0.104) | rot(-90, 0, 0) | move(0.0, 0.0, 0.044)
+# Picatinny rail notches under dust cover
+_rail_cuts = [box(0.032, 0.005, 0.007) | move(0.0, 0.048 + i * 0.012, 0.034) for i in range(4)]
+_dust_clean = _dust_cover | cut(_rail_cuts)
+
+# Swept beavertail & contoured angled grip
+_grip_core = extrude2d([(-0.0135, -0.023), (0.0135, -0.023), (0.0135, 0.023), (-0.0135, 0.023)], -0.056, 0.056) | bevel("all", 0.003) | rot(-16, 0, 0) | move(0.0, -0.052, -0.008)
+_beavertail = box(0.024, 0.026, 0.012) | bevel("all", 0.003) | move(0.0, -0.080, 0.048)
+
+# Contoured angular trigger guard loop
+_tg_poly = [(0.0, 0.0), (0.048, 0.0), (0.056, -0.016), (0.046, -0.034), (-0.006, -0.034)]
+_tg_inner = [(0.006, -0.006), (0.042, -0.006), (0.047, -0.016), (0.040, -0.027), (0.001, -0.027)]
+_tguard = extrude2d(_tg_poly, -0.0065, 0.0065, holes=[_tg_inner]) | rot(90, 0, 90) | move(0.0, -0.024, 0.034)
+
+# Magwell flare at base of grip
+_magwell = box(0.031, 0.052, 0.010) | bevel("all", 0.002) | rot(-16, 0, 0) | move(0.0, -0.068, -0.062)
+# Slide stop & mag release buttons
+_slide_stop = box(0.032, 0.018, 0.006) | bevel("all", 0.0015) | move(-0.002, -0.026, 0.050)
+_mag_rel = cyl(0.005, 0.031, segs=10) | rot(0, 90, 0) | move(-0.001, -0.036, 0.026)
+
+frame = _dust_clean | add(_grip_core) | add(_beavertail) | add(_tguard) | add(_magwell) | add(_slide_stop) | add(_mag_rel) | unwrap() | mat("PistolFrame", color=(0.13, 0.15, 0.16), roughness=0.58, metallic=0.35)
+
+# 4. Left & Right Textured Brown-Charcoal Grip Panels
+_gp_l = box(0.004, 0.038, 0.088) | bevel("all", 0.0015) | rot(-16, 0, 0) | move(-0.0155, -0.052, -0.008)
+_gp_r = box(0.004, 0.038, 0.088) | bevel("all", 0.0015) | rot(-16, 0, 0) | move( 0.0155, -0.052, -0.008)
+grip_panels = _gp_l | add(_gp_r) | unwrap() | mat("PistolGrip", color=(0.24, 0.19, 0.15), roughness=0.78, metallic=0.10)
+
+# 5. Curved Trigger & Recessed Hammer
+_trig_curve = [(-0.003, 0.0), (0.004, 0.0), (0.001, -0.012), (0.006, -0.022), (0.001, -0.024), (-0.005, -0.012)]
+trigger = extrude2d(_trig_curve, -0.003, 0.003) | rot(90, 0, 90) | move(0.0, -0.001, 0.032) | mat("PistolTrigger", color=(0.35, 0.37, 0.39), roughness=0.35, metallic=0.80)
+hammer = box(0.007, 0.012, 0.014) | bevel("all", 0.002) | rot(-22, 0, 0) | move(0.0, -0.091, 0.058) | unwrap() | mat("PistolTrigger", color=(0.35, 0.37, 0.39), roughness=0.35, metallic=0.80)
+
+# 6. Detachable Box Magazine + Baseplate
+_mag_col = box(0.020, 0.038, 0.096) | rot(-16, 0, 0) | move(0.0, -0.052, -0.014)
+_mag_pad = box(0.028, 0.048, 0.010) | bevel("all", 0.002) | rot(-16, 0, 0) | move(0.0, -0.070, -0.070)
+magazine = _mag_col | add(_mag_pad) | unwrap() | mat("PistolMag", color=(0.20, 0.22, 0.24), roughness=0.45, metallic=0.65)
+
+# 7. Tritium Genesis-Teal Night Sight Dots (attached to slide)
+_dot_r_l = box(0.003, 0.004, 0.003) | move(-0.006, -0.088, 0.091)
+_dot_r_r = box(0.003, 0.004, 0.003) | move( 0.006, -0.088, 0.091)
+_dot_f   = box(0.003, 0.004, 0.003) | move( 0.000,  0.099, 0.091)
+sights_tritium = _dot_r_l | add(_dot_r_r) | add(_dot_f) | mat("SightTritium", color=(0.47, 0.85, 0.76), emissive=(0.45, 0.92, 0.82), roughness=0.2, metallic=0.05)

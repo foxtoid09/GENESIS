@@ -39,6 +39,8 @@ func _apply_subtitle_prefs() -> void:
 func open_dialogue(npc: NpcController, inv: InventoryComponent, stats: PlayerStats) -> void:
 	GenesisTheme.play_ui_sfx(get_tree(), "select")
 	_npc = npc
+	if _npc:
+		_npc.is_talking = true
 	_inv = inv
 	_stats = stats
 	_tree = DialogueData.get_tree_for(npc.npc_id)
@@ -175,6 +177,9 @@ func _on_trade_back_pressed() -> void:
 
 
 func close_dialogue() -> void:
+	if _npc:
+		_npc.is_talking = false
+		_npc = null
 	GenesisTheme.play_ui_sfx(get_tree(), "back")
 	visible = false
 	if not GameState.is_paused:

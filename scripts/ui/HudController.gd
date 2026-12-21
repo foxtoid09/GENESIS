@@ -116,6 +116,8 @@ func show_context_hint(text: String, duration: float = 5.5) -> void:
 
 
 func show_prompt(text: String) -> void:
+	if is_any_modal_open():
+		return
 	prompt_label.text = text
 	prompt_panel.visible = true
 	crosshair.color = GenesisTheme.COL_TEAL

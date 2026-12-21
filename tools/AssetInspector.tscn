@@ -1,0 +1,187 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://tools/AssetInspector.gd" id="1_insp"]
+
+[sub_resource type="Environment" id="Environment_studio"]
+background_mode = 1
+background_color = Color(0.145, 0.165, 0.160, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.56, 0.60, 0.58, 1)
+ambient_light_energy = 0.65
+tonemap_mode = 3
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.19, 0.21, 0.20, 1)
+roughness = 0.85
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_floor"]
+material = SubResource("StandardMaterial3D_floor")
+size = Vector2(8, 8)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ref"]
+albedo_color = Color(0.474, 0.788, 0.710, 1)
+emission_enabled = true
+emission = Color(0.474, 0.788, 0.710, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="BoxMesh" id="BoxMesh_ref"]
+material = SubResource("StandardMaterial3D_ref")
+size = Vector3(0.04, 1.75, 0.04)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.063, 0.090, 0.075, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.24, 0.32, 0.28, 1)
+
+[node name="AssetInspector" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_insp")
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
+handle_input_locally = false
+size = Vector2i(1920, 1080)
+render_target_update_mode = 4
+own_world_3d = true
+
+[node name="StudioRoot" type="Node3D" parent="SubViewportContainer/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="SubViewportContainer/SubViewport/StudioRoot"]
+environment = SubResource("Environment_studio")
+
+[node name="KeyLight" type="DirectionalLight3D" parent="SubViewportContainer/SubViewport/StudioRoot"]
+transform = Transform3D(0.766, -0.353, 0.538, 0, 0.836, 0.549, -0.643, -0.420, 0.640, 2.8, 3.6, 2.8)
+light_color = Color(1.0, 0.98, 0.94, 1)
+light_energy = 1.75
+shadow_enabled = true
+
+[node name="FillLight" type="DirectionalLight3D" parent="SubViewportContainer/SubViewport/StudioRoot"]
+transform = Transform3D(-0.766, 0.258, -0.588, 0, 0.916, 0.402, 0.643, 0.308, -0.702, -3.0, 2.2, 1.5)
+light_color = Color(0.78, 0.88, 0.94, 1)
+light_energy = 0.75
+
+[node name="RimLight" type="DirectionalLight3D" parent="SubViewportContainer/SubViewport/StudioRoot"]
+transform = Transform3D(1, 0, 0, 0, 0.866, -0.5, 0, 0.5, 0.866, 0, 2.8, -3.2)
+light_color = Color(0.70, 0.92, 0.86, 1)
+light_energy = 0.85
+
+[node name="Floor" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/StudioRoot"]
+mesh = SubResource("PlaneMesh_floor")
+
+[node name="ScaleRef" type="Node3D" parent="SubViewportContainer/SubViewport/StudioRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.82, 0, 0)
+
+[node name="Post175cm" type="MeshInstance3D" parent="SubViewportContainer/SubViewport/StudioRoot/ScaleRef"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
+mesh = SubResource("BoxMesh_ref")
+
+[node name="ModelPivot" type="Node3D" parent="SubViewportContainer/SubViewport/StudioRoot"]
+
+[node name="CameraPivot" type="Node3D" parent="SubViewportContainer/SubViewport/StudioRoot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0)
+
+[node name="Camera3D" type="Camera3D" parent="SubViewportContainer/SubViewport/StudioRoot/CameraPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.35)
+fov = 38.0
+
+[node name="HudLayer" type="CanvasLayer" parent="."]
+
+[node name="LeftPanel" type="PanelContainer" parent="HudLayer"]
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 384.0
+offset_bottom = 680.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="Margin" type="MarginContainer" parent="HudLayer/LeftPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="HudLayer/LeftPanel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Header" type="Label" parent="HudLayer/LeftPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.474, 0.788, 0.710, 1)
+theme_override_font_sizes/font_size = 18
+text = "GENESIS // ASSET INSPECTOR"
+
+[node name="ControlsHint" type="Label" parent="HudLayer/LeftPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.71, 0.68, 1)
+theme_override_font_sizes/font_size = 12
+text = "LMB: Orbit | RMB: Pan Y | Wheel: Zoom"
+
+[node name="AssetSelect" type="OptionButton" parent="HudLayer/LeftPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="AnimRow" type="HBoxContainer" parent="HudLayer/LeftPanel/Margin/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="AnimSelect" type="OptionButton" parent="HudLayer/LeftPanel/Margin/VBox/AnimRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="PlayBtn" type="Button" parent="HudLayer/LeftPanel/Margin/VBox/AnimRow"]
+custom_minimum_size = Vector2(72, 0)
+layout_mode = 2
+text = "PAUSE"
+
+[node name="AnimSlider" type="HSlider" parent="HudLayer/LeftPanel/Margin/VBox"]
+layout_mode = 2
+max_value = 1.0
+step = 0.01
+
+[node name="ModeRow" type="GridContainer" parent="HudLayer/LeftPanel/Margin/VBox"]
+layout_mode = 2
+columns = 2
+
+[node name="WireBtn" type="CheckButton" parent="HudLayer/LeftPanel/Margin/VBox/ModeRow"]
+layout_mode = 2
+text = "Wireframe"
+
+[node name="UnlitBtn" type="CheckButton" parent="HudLayer/LeftPanel/Margin/VBox/ModeRow"]
+layout_mode = 2
+text = "Unlit Albedo"
+
+[node name="SpinBtn" type="CheckButton" parent="HudLayer/LeftPanel/Margin/VBox/ModeRow"]
+layout_mode = 2
+text = "Turntable"
+
+[node name="ScaleBtn" type="CheckButton" parent="HudLayer/LeftPanel/Margin/VBox/ModeRow"]
+layout_mode = 2
+button_pressed = true
+text = "1.75m Ref"
+
+[node name="StatsScroll" type="ScrollContainer" parent="HudLayer/LeftPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="StatsLabel" type="Label" parent="HudLayer/LeftPanel/Margin/VBox/StatsScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.839, 0.871, 0.835, 1)
+theme_override_font_sizes/font_size = 13
+text = "Loading..."
+autowrap_mode = 2

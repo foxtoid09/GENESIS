@@ -234,9 +234,10 @@ static func _setup_haven_settlement(world: OvergrowthWorld) -> void:
 		{"item_id": "scrap_metal", "qty": 2},
 	])
 
-	# Four Haven NPCs: Elias, Lyra, Silas, Nara
+	# Four Haven NPCs: Elias, Lyra (Benchmark Animated Rig), Silas, Nara
 	_spawn_npc(haven, "npc_elias", "Elias", "Haven Leader", Color(0.32, 0.38, 0.28), center + Vector3(-2.2, 0.05, 0.5), [Vector3(0, 0, 0), Vector3(1.4, 0, -1.6)], [])
-	_spawn_npc(haven, "npc_lyra", "Lyra", "Archivist Explorer", Color(0.24, 0.44, 0.48), center + Vector3(0.4, 0.05, -4.0), [Vector3(0, 0, 0), Vector3(-1.5, 0, 0.4)], [])
+	var lyra := _spawn_npc(haven, "npc_lyra", "Lyra", "Archivist Explorer", Color(0.24, 0.44, 0.48), center + Vector3(0.4, 0.05, -4.0), [Vector3(0, 0, 0), Vector3(-1.5, 0, 0.4)], [], "res://assets/models/npc_lyra.glb", 0.0)
+	lyra.name = "NpcLyra"
 	_spawn_npc(haven, "npc_silas", "Silas", "Mechanic & Trader", Color(0.48, 0.34, 0.22), center + Vector3(2.2, 0.05, 1.4), [], [
 		{"item_id": "ammo_9mm", "qty": 8},
 		{"item_id": "ammo_shells", "qty": 4},
@@ -374,13 +375,17 @@ static func _spawn_npc(
 	coat_col: Color,
 	pos: Vector3,
 	patrol: Array[Vector3],
-	stock: Array[Dictionary]
+	stock: Array[Dictionary],
+	m_path: String = "res://assets/models/npc_settler.glb",
+	yaw_off_deg: float = 180.0
 ) -> NpcController:
 	var npc := NpcController.new()
 	npc.npc_id = nid
 	npc.display_name = npc_name
 	npc.role_title = role
 	npc.coat_tint = coat_col
+	npc.model_path = m_path
+	npc.model_yaw_offset_deg = yaw_off_deg
 	npc.position = pos
 	npc.patrol_offsets = patrol
 	npc.trade_stock = stock
