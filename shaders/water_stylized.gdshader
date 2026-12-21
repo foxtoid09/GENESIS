@@ -5,14 +5,14 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_linear;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform sampler2D water_normal_tex : hint_normal, filter_linear_mipmap, repeat_enable;
 
-uniform vec4 shallow_color : source_color = vec4(0.08, 0.28, 0.25, 0.34);
-uniform vec4 deep_color : source_color = vec4(0.02, 0.12, 0.16, 0.86);
-uniform vec4 sky_reflect_color : source_color = vec4(0.36, 0.48, 0.50, 1.0);
-uniform vec4 foam_color : source_color = vec4(0.76, 0.84, 0.78, 0.70);
+uniform vec4 shallow_color : source_color = vec4(0.04, 0.19, 0.16, 0.34);
+uniform vec4 deep_color : source_color = vec4(0.015, 0.09, 0.11, 0.88);
+uniform vec4 sky_reflect_color : source_color = vec4(0.28, 0.40, 0.42, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.72, 0.80, 0.75, 0.55);
 uniform float flow_speed = 0.28;
-uniform float normal_scale = 0.16;
+uniform float normal_scale = 0.18;
 uniform float refraction_strength = 0.006;
-uniform float depth_fade_dist = 1.15;
+uniform float depth_fade_dist = 0.95;
 uniform bool high_quality = true;
 uniform bool debug_disable_effects = false;
 
@@ -62,22 +62,22 @@ void fragment() {
 
 		vec3 water_tint = mix(shallow_color.rgb, deep_color.rgb, depth_t);
 		vec3 body_col = high_quality
-			? mix(refracted_bg * vec3(0.76, 0.88, 0.84), water_tint, clamp(0.28 + depth_t * 0.62, 0.25, 0.92))
+			? mix(refracted_bg * vec3(0.66, 0.80, 0.75), water_tint, clamp(0.26 + depth_t * 0.64, 0.24, 0.90))
 			: water_tint;
 
-		vec3 col = mix(body_col, sky_reflect_color.rgb, clamp(fresnel * 0.38, 0.0, 0.40));
+		vec3 col = mix(body_col, sky_reflect_color.rgb, clamp(fresnel * 0.24, 0.0, 0.28));
 
 		// Soft shoreline foam band where water meets mud/rock banks
-		float foam_wave = sin(v_world_pos.x * 2.4 - t * 4.5 + cos(v_world_pos.z * 2.0)) * 0.025;
-		float foam = (1.0 - smoothstep(0.01, 0.12 + foam_wave, water_depth)) * edge_fade;
-		col = mix(col, foam_color.rgb, clamp(foam * 0.55, 0.0, 0.62));
+		float foam_wave = sin(v_world_pos.x * 2.4 - t * 4.5 + cos(v_world_pos.z * 2.0)) * 0.014;
+		float foam = (1.0 - smoothstep(0.004, 0.058 + foam_wave, water_depth)) * edge_fade;
+		col = mix(col, foam_color.rgb, clamp(foam * 0.36, 0.0, 0.42));
 
 		ALBEDO = col;
 		NORMAL_MAP = n_tex;
-		NORMAL_MAP_DEPTH = 0.50;
-		ALPHA = clamp(edge_fade * mix(shallow_color.a, deep_color.a, depth_t) + foam * 0.30, 0.0, 0.94);
-		ROUGHNESS = 0.09;
+		NORMAL_MAP_DEPTH = 0.72;
+		ALPHA = clamp(edge_fade * mix(shallow_color.a, deep_color.a, depth_t) + foam * 0.20, 0.0, 0.92);
+		ROUGHNESS = 0.16;
 		METALLIC = 0.0;
-		SPECULAR = 0.45;
+		SPECULAR = 0.38;
 	}
 }

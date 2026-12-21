@@ -434,7 +434,6 @@ func _terrain_height(x: float, z: float) -> float:
 
 	var sz := _stream_center_z(x)
 	var dz_stream := absf(z - sz)
-	var stream_carve := -2.35 * exp(-(dz_stream * dz_stream) / 9.5) if (z < -21.0 and z > -35.0) else 0.0
 
 	var trail_flatten := exp(-(dx_trail * dx_trail) / 10.5) if (z < -17.5 and z > -48.0) else 0.0
 	var rear_hill := maxf(0.0, (z - 6.8) * 0.55)
@@ -442,7 +441,15 @@ func _terrain_height(x: float, z: float) -> float:
 	var ridge_horizon := ridge_dist * (0.62 + 0.38 * sin(warp_x * 0.08 + 0.6)) + crag * 1.6 * clampf(ridge_dist / 4.0, 0.0, 1.0)
 	var valley_drop := -1.85
 
-	var h := valley_drop + n_macro + n_ridge * (1.0 - trail_flatten * 0.75) + n_detail + cliff_l + cliff_r + stream_carve + rear_hill + ridge_horizon
+	var h := valley_drop + n_macro + n_ridge * (1.0 - trail_flatten * 0.75) + n_detail + cliff_l + cliff_r + rear_hill + ridge_horizon
+
+	# Sculpt a continuous, bank-contained stream channel so water NEVER floats above dipping ground:
+	if dz_stream < 7.6 and absf(x) < 25.0:
+		var x_fade := 1.0 - smoothstep(18.0, 25.0, absf(x))
+		var bank_profile := WATER_Y - 0.92 + 1.50 * smoothstep(0.6, 3.8, dz_stream) # bed -3.27m -> water edge 2.85m -> bank -1.77m
+		var channel_t := (1.0 - smoothstep(3.4, 7.6, dz_stream)) * x_fade
+		var safe_target := maxf(bank_profile, h) if dz_stream > 3.15 else bank_profile
+		h = lerpf(h, safe_target, channel_t)
 	var d_haven := Vector2(x - 18.5, z + 51.0).length()
 	if d_haven < 13.0:
 		var t_haven := 1.0 - smoothstep(7.2, 13.0, d_haven)
@@ -522,12 +529,12 @@ func _terrain_splat_weights(p: Vector3) -> Color:
 func _build_water_stream() -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segs_x := 48
+	var segs_x := 44
 	var segs_z := 8
-	var half_w := 3.8
+	var half_w := 3.10
 	for ix in range(segs_x):
-		var x0 := -32.0 + (ix / float(segs_x)) * 64.0
-		var x1 := -32.0 + ((ix + 1) / float(segs_x)) * 64.0
+		var x0 := -21.0 + (ix / float(segs_x)) * 42.0
+		var x1 := -21.0 + ((ix + 1) / float(segs_x)) * 42.0
 		var zc0 := _stream_center_z(x0)
 		var zc1 := _stream_center_z(x1)
 		for iz in range(segs_z):

@@ -306,9 +306,10 @@ func _spawn_loot_and_xp() -> void:
 	var pickup := ItemPickup.new()
 	pickup.item_id = str(pick.get("item_id", "scrap_metal"))
 	pickup.quantity = int(pick.get("qty", 1))
-	pickup.global_position = global_position + Vector3(0.0, 0.35, 0.0)
+	var drop_pos := global_position + Vector3(0.0, 0.35, 0.0)
 	if get_parent():
 		get_parent().add_child(pickup)
+		pickup.global_position = drop_pos
 
 
 func _pick_new_patrol() -> void:
