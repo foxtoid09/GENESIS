@@ -1,0 +1,63 @@
+extends Node
+## Manages persistent player settings (display, retro pipeline, controls, audio).
+
+signal settings_changed
+
+const SETTINGS_PATH := "user://settings.cfg"
+const SETTINGS_VERSION := 1
+
+var mouse_sensitivity: float = 0.0022
+var fov: float = 78.0
+var master_volume_db: float = -4.0
+var render_scale: float = 0.65
+var dither_enabled: bool = true
+var vertex_snap_enabled: bool = false
+var fullscreen: bool = false
+var vsync_enabled: bool = true
+
+
+func _ready() -> void:
+	load_settings()
+	apply_all()
+
+
+func apply_all() -> void:
+	var bus_idx := AudioServer.get_bus_index("Master")
+	if bus_idx >= 0:
+		AudioServer.set_bus_volume_db(bus_idx, master_volume_db)
+
+	var target_mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != target_mode:
+		DisplayServer.window_set_mode(target_mode)
+
+	var vsync_mode := DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED
+	DisplayServer.window_set_vsync_mode(vsync_mode)
+	settings_changed.emit()
+
+
+func save_settings() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("meta", "version", SETTINGS_VERSION)
+	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
+	cfg.set_value("camera", "fov", fov)
+	cfg.set_value("audio", "master_volume_db", master_volume_db)
+	cfg.set_value("graphics", "render_scale", render_scale)
+	cfg.set_value("graphics", "dither_enabled", dither_enabled)
+	cfg.set_value("graphics", "vertex_snap_enabled", vertex_snap_enabled)
+	cfg.set_value("graphics", "fullscreen", fullscreen)
+	cfg.set_value("graphics", "vsync_enabled", vsync_enabled)
+	cfg.save(SETTINGS_PATH)
+
+
+func load_settings() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return
+	mouse_sensitivity = clampf(float(cfg.get_value("controls", "mouse_sensitivity", mouse_sensitivity)), 0.0005, 0.01)
+	fov = clampf(float(cfg.get_value("camera", "fov", fov)), 60.0, 110.0)
+	master_volume_db = clampf(float(cfg.get_value("audio", "master_volume_db", master_volume_db)), -40.0, 6.0)
+	render_scale = clampf(float(cfg.get_value("graphics", "render_scale", render_scale)), 0.35, 1.0)
+	dither_enabled = bool(cfg.get_value("graphics", "dither_enabled", dither_enabled))
+	vertex_snap_enabled = bool(cfg.get_value("graphics", "vertex_snap_enabled", vertex_snap_enabled))
+	fullscreen = bool(cfg.get_value("graphics", "fullscreen", fullscreen))
+	vsync_enabled = bool(cfg.get_value("graphics", "vsync_enabled", vsync_enabled))

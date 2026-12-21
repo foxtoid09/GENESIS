@@ -1,0 +1,282 @@
+[gd_scene load_steps=26 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/OvergrowthWorld.gd" id="1_world"]
+[ext_resource type="PackedScene" path="res://scenes/player/Player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/world/SlidingBlastDoor.gd" id="3_door"]
+[ext_resource type="PackedScene" path="res://assets/models/airlock_door.glb" id="4_door_glb"]
+[ext_resource type="Script" path="res://scripts/world/Interactable.gd" id="5_interact"]
+[ext_resource type="Script" path="res://scripts/world/DataTerminal.gd" id="6_term"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_world"]
+sky_top_color = Color(0.24, 0.36, 0.38, 1)
+sky_horizon_color = Color(0.56, 0.68, 0.62, 1)
+ground_bottom_color = Color(0.14, 0.18, 0.14, 1)
+ground_horizon_color = Color(0.42, 0.5, 0.45, 1)
+sun_angle_max = 28.0
+
+[sub_resource type="Sky" id="Sky_world"]
+sky_material = SubResource("ProceduralSkyMaterial_world")
+
+[sub_resource type="Environment" id="Environment_world"]
+background_mode = 2
+sky = SubResource("Sky_world")
+ambient_light_source = 3
+ambient_light_energy = 0.45
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.25
+fog_enabled = true
+fog_light_color = Color(0.46, 0.56, 0.53, 1)
+fog_density = 0.015
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(9, 0.2, 12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_floor"]
+size = Vector3(9, 0.2, 12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_back"]
+size = Vector3(9, 3.8, 0.3)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_back"]
+size = Vector3(9, 3.8, 0.3)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_side"]
+size = Vector3(0.3, 3.8, 12)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_side"]
+size = Vector3(0.3, 3.8, 12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_front_side"]
+size = Vector3(3.3, 3.8, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_front_side"]
+size = Vector3(3.3, 3.8, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_lintel"]
+size = Vector3(2.4, 1.0, 0.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lintel"]
+size = Vector3(2.4, 1.0, 0.4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_strip"]
+size = Vector3(0.12, 0.12, 10.5)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_door_col"]
+size = Vector3(2.4, 2.8, 0.28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_switch"]
+size = Vector3(0.28, 0.42, 0.16)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_switch_interact"]
+size = Vector3(0.55, 0.65, 0.55)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_term_interact"]
+size = Vector3(1.1, 1.4, 0.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_mono_interact"]
+size = Vector3(2.4, 3.6, 2.4)
+
+[node name="OvergrowthWorld" type="Node3D"]
+script = ExtResource("1_world")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_world")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 0, 20, 0)
+light_color = Color(0.96, 0.88, 0.72, 1)
+light_energy = 1.65
+shadow_enabled = true
+
+[node name="ContainmentChamber" type="Node3D" parent="."]
+
+[node name="FloorMesh" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+mesh = SubResource("BoxMesh_floor")
+
+[node name="FloorBody" type="StaticBody3D" parent="ContainmentChamber/FloorMesh"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/FloorMesh/FloorBody"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="CeilingMesh" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
+mesh = SubResource("BoxMesh_floor")
+
+[node name="CeilingBody" type="StaticBody3D" parent="ContainmentChamber/CeilingMesh"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/CeilingMesh/CeilingBody"]
+shape = SubResource("BoxShape3D_floor")
+
+[node name="BackWall" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 6.0)
+mesh = SubResource("BoxMesh_wall_back")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ContainmentChamber/BackWall"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/BackWall/StaticBody3D"]
+shape = SubResource("BoxShape3D_wall_back")
+
+[node name="LeftWall" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 1.9, 0)
+mesh = SubResource("BoxMesh_wall_side")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ContainmentChamber/LeftWall"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/LeftWall/StaticBody3D"]
+shape = SubResource("BoxShape3D_wall_side")
+
+[node name="RightWall" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 1.9, 0)
+mesh = SubResource("BoxMesh_wall_side")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ContainmentChamber/RightWall"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/RightWall/StaticBody3D"]
+shape = SubResource("BoxShape3D_wall_side")
+
+[node name="FrontWallL" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.85, 1.9, -6.0)
+mesh = SubResource("BoxMesh_wall_front_side")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ContainmentChamber/FrontWallL"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/FrontWallL/StaticBody3D"]
+shape = SubResource("BoxShape3D_wall_front_side")
+
+[node name="FrontWallR" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.85, 1.9, -6.0)
+mesh = SubResource("BoxMesh_wall_front_side")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ContainmentChamber/FrontWallR"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/FrontWallR/StaticBody3D"]
+shape = SubResource("BoxShape3D_wall_front_side")
+
+[node name="FrontLintel" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, -6.0)
+mesh = SubResource("BoxMesh_lintel")
+
+[node name="StaticBody3D" type="StaticBody3D" parent="ContainmentChamber/FrontLintel"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/FrontLintel/StaticBody3D"]
+shape = SubResource("BoxShape3D_lintel")
+
+[node name="StripCyanL" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.3, 3.55, 0)
+mesh = SubResource("BoxMesh_strip")
+
+[node name="StripAmberR" type="MeshInstance3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.3, 3.55, 0)
+mesh = SubResource("BoxMesh_strip")
+
+[node name="PodLight" type="OmniLight3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.7, 3.0)
+light_color = Color(0.24, 0.92, 0.84, 1)
+light_energy = 2.4
+omni_range = 8.0
+
+[node name="EmergencyLight" type="OmniLight3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.4, 2.9, -3.5)
+light_color = Color(1, 0.6, 0.22, 1)
+light_energy = 1.9
+omni_range = 9.0
+
+[node name="SlidingBlastDoor" type="Node3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.0)
+script = ExtResource("3_door")
+
+[node name="DoorMover" type="Node3D" parent="ContainmentChamber/SlidingBlastDoor"]
+
+[node name="DoorModel" parent="ContainmentChamber/SlidingBlastDoor/DoorMover" instance=ExtResource("4_door_glb")]
+
+[node name="DoorBody" type="StaticBody3D" parent="ContainmentChamber/SlidingBlastDoor/DoorMover"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/SlidingBlastDoor/DoorMover/DoorBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("BoxShape3D_door_col")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="ContainmentChamber/SlidingBlastDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+
+[node name="StatusLight" type="OmniLight3D" parent="ContainmentChamber/SlidingBlastDoor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0.6)
+light_color = Color(1, 0.56, 0.18, 1)
+light_energy = 1.5
+omni_range = 4.5
+
+[node name="AirlockSwitch" type="Node3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.25, -5.72)
+
+[node name="SwitchBox" type="MeshInstance3D" parent="ContainmentChamber/AirlockSwitch"]
+mesh = SubResource("BoxMesh_switch")
+
+[node name="Interactable" type="Area3D" parent="ContainmentChamber/AirlockSwitch"]
+script = ExtResource("5_interact")
+prompt_text = "[E] Open Airlock"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/AirlockSwitch/Interactable"]
+shape = SubResource("BoxShape3D_switch_interact")
+
+[node name="AirlockSwitchExt" type="Node3D" parent="ContainmentChamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.65, 1.25, -6.28)
+
+[node name="SwitchBox" type="MeshInstance3D" parent="ContainmentChamber/AirlockSwitchExt"]
+mesh = SubResource("BoxMesh_switch")
+
+[node name="Interactable" type="Area3D" parent="ContainmentChamber/AirlockSwitchExt"]
+script = ExtResource("5_interact")
+prompt_text = "[E] Open Airlock"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/AirlockSwitchExt/Interactable"]
+shape = SubResource("BoxShape3D_switch_interact")
+
+[node name="DataTerminal" type="Node3D" parent="ContainmentChamber"]
+transform = Transform3D(0.866025, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866025, -2.7, 0, -3.2)
+script = ExtResource("6_term")
+
+[node name="Interactable" type="Area3D" parent="ContainmentChamber/DataTerminal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
+script = ExtResource("5_interact")
+prompt_text = "[E] Access Recovery Log"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ContainmentChamber/DataTerminal/Interactable"]
+shape = SubResource("BoxShape3D_term_interact")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="ContainmentChamber/DataTerminal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+
+[node name="OvergrowthExterior" type="Node3D" parent="."]
+
+[node name="TerrainMesh" type="MeshInstance3D" parent="OvergrowthExterior"]
+
+[node name="TerrainBody" type="StaticBody3D" parent="OvergrowthExterior"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="OvergrowthExterior/TerrainBody"]
+
+[node name="Props" type="Node3D" parent="OvergrowthExterior"]
+
+[node name="MonolithLight" type="OmniLight3D" parent="OvergrowthExterior"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.0, -26.0)
+light_color = Color(0.22, 0.94, 0.82, 1)
+light_energy = 3.5
+omni_range = 14.0
+
+[node name="MonolithInspect" type="Node3D" parent="OvergrowthExterior"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -26.0)
+
+[node name="Interactable" type="Area3D" parent="OvergrowthExterior/MonolithInspect"]
+script = ExtResource("5_interact")
+prompt_text = "[E] Inspect Genesis Conduit"
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="OvergrowthExterior/MonolithInspect/Interactable"]
+shape = SubResource("BoxShape3D_mono_interact")
+
+[node name="Player" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 1.4)
+
+[node name="ChamberAmbience" type="AudioStreamPlayer" parent="."]
+
+[node name="WindAmbience" type="AudioStreamPlayer" parent="."]
