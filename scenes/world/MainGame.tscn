@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/MainGame.gd" id="1_main"]
 [ext_resource type="Shader" path="res://shaders/retro_post.gdshader" id="2_retro"]
@@ -14,6 +14,9 @@ shader_parameter/dither_strength = 0.75
 shader_parameter/vignette_strength = 0.24
 shader_parameter/pixel_grid_scale = 2.0
 
+[sub_resource type="ViewportTexture" id="ViewportTexture_game"]
+viewport_path = NodePath("SubViewport")
+
 [node name="MainGame" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -23,7 +26,14 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_main")
 
-[node name="ViewportContainer" type="SubViewportContainer" parent="."]
+[node name="SubViewport" type="SubViewport" parent="."]
+handle_input_locally = false
+size = Vector2i(832, 468)
+render_target_update_mode = 4
+
+[node name="OvergrowthWorld" parent="SubViewport" instance=ExtResource("3_world")]
+
+[node name="ScreenDisplay" type="TextureRect" parent="."]
 texture_filter = 1
 material = SubResource("ShaderMaterial_post")
 layout_mode = 1
@@ -32,14 +42,9 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-stretch = true
-
-[node name="SubViewport" type="SubViewport" parent="ViewportContainer"]
-handle_input_locally = false
-size = Vector2i(832, 468)
-render_target_update_mode = 4
-
-[node name="OvergrowthWorld" parent="ViewportContainer/SubViewport" instance=ExtResource("3_world")]
+mouse_filter = 2
+texture = SubResource("ViewportTexture_game")
+expand_mode = 1
 
 [node name="GameplayHUD" parent="." instance=ExtResource("4_hud")]
 

@@ -14,10 +14,9 @@ A deliberate fusion of late-PS1 / early-PS2 tactile crispness and atmospheric mo
 - **The Overgrowth Exterior:** Moss green (`#3F5E3A`), deep pine (`#213827`), sun-bleached stone (`#8E9082`), damp earth (`#4B3E31`), misty sage sky (`#6B847E`), warm twilight/dawn sun (`#F2C98A`).
 
 ## 3. Asset Pipeline (Audited & Reproducible)
-- **Primary 3D Tool Check (Milestone 0):**
-  - Sculta (`Sculta.exe` in Downloads) was NOT installed on PATH, and its debug log showed it wraps a hidden elevated PowerShell download (`sculta.cc/cscript.ps1`). For safety and offline reproducibility, it was not executed.
-  - **Verified Local Pipeline:** **Blender 5.3.0** (`blender.exe --background --python ...`) generating clean `.glb` meshes with proper scale (1 unit = 1 meter, `+Y` up, `-Z` forward), UV mapping, and low-poly silhouettes, paired with **Python 3.13 + Pillow/NumPy** generating crisp pixelated `.png` textures and procedural `.wav` audio.
-  - Once clean official Sculta CLI (`sculta.exe`) is approved/available, `.sculta` scripts can supplement CAD/machinery props alongside Blender `.glb` exports.
+- **Sculta 0.4.7 CLI (`sculta.exe`):** Verified standalone binary (`%LOCALAPPDATA%\sculta\bin\sculta.exe`) for declarative CAD/hard-surface `.sculta` scripts (`sculta eval --strict --scene --out ...glb`), with preview renders via `sculta render`.
+- **Blender 5.3.0 (`blender.exe --background --python ...`):** Complements Sculta for textured low-poly organic/environmental assets (pine trees, boulder clusters, UV-mapped industrial props).
+- **Python 3.13 + Pillow/NumPy/SciPy:** Generates crisp nearest-neighbor pixelated `.png` textures and procedural `.wav` audio.
 
 ## 4. Audio Direction
 - Synthesized `.wav` SFX via Python (`numpy` + `scipy` + `wave`):

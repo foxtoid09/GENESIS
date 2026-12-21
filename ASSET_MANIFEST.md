@@ -3,6 +3,9 @@
 All assets are original and generated reproducibly from scripts in `tools/`.
 
 ## 3D Models (`assets/models/*.glb`)
+Generated via `tools/sculta/*.sculta` (Sculta 0.4.7 CLI):
+- `beacon_relay_unit.glb` — Machined dark-alloy field relay unit with beveled basalt plinth and glowing Genesis cyan core.
+
 Generated via `tools/generate_models.py` (Blender 5.3.0 headless):
 - `stasis_pod.glb` — Damaged cylindrical containment pod with open front frame & base plinth.
 - `terminal_console.glb` — Angled industrial research terminal with screen recess.

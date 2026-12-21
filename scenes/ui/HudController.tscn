@@ -62,13 +62,19 @@ theme_override_constants/separation = 4
 
 [node name="ZoneLabel" type="Label" parent="Root/TopLeft"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.24, 0.9, 0.78, 0.95)
+theme_override_colors/font_color = Color(0.24, 0.94, 0.8, 0.98)
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 15
 text = "SECTOR 04 // CONTAINMENT CHAMBER"
 
 [node name="ControlsHint" type="Label" parent="Root/TopLeft"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.75, 0.82, 0.8, 0.72)
+theme_override_colors/font_color = Color(0.86, 0.92, 0.9, 0.88)
+theme_override_colors/font_shadow_color = Color(0.02, 0.04, 0.05, 0.9)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
 theme_override_font_sizes/font_size = 12
 text = "WASD Move | Shift Sprint | C Crouch | Space Jump | E Interact | F Suit Lamp | Esc Menu"
 

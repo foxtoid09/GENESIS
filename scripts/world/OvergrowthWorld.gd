@@ -28,6 +28,7 @@ var _scene_pine: PackedScene = preload("res://assets/models/pine_tree.glb")
 var _scene_boulder: PackedScene = preload("res://assets/models/boulder_cluster.glb")
 var _scene_pylon: PackedScene = preload("res://assets/models/relay_pylon.glb")
 var _scene_crate: PackedScene = preload("res://assets/models/crate_supply.glb")
+var _scene_relay_unit: PackedScene = preload("res://assets/models/beacon_relay_unit.glb")
 
 var _psx_materials: Array[ShaderMaterial] = []
 
@@ -174,8 +175,9 @@ func _populate_overgrowth_props() -> void:
 	var ruined_mono := _spawn_prop(_scene_monolith, Vector3(-16.0, 0.0, -34.0), deg_to_rad(32.0), Vector3.ONE * 0.9, Vector3(1.5, 4.5, 1.5))
 	ruined_mono.rotation.z = deg_to_rad(9.0)
 
-	# Exterior Supply Crates near Vault 04 exit
+	# Exterior Supply Crates & Sculta Relay Unit near Vault 04 exit
 	_spawn_prop(_scene_crate, Vector3(3.4, 0.0, -10.5), deg_to_rad(-25.0), Vector3.ONE, Vector3(1.0, 0.8, 0.8))
+	_spawn_prop(_scene_relay_unit, Vector3(-2.6, 0.0, -11.8), deg_to_rad(15.0), Vector3.ONE, Vector3(0.85, 1.5, 0.85))
 
 	# Pine forest ring framing the clearing
 	for i in range(44):

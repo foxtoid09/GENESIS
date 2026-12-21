@@ -1,17 +1,16 @@
 # ROADMAP.md — GENESIS Development Milestones
 
-- [~] **Milestone 0 — Environment and Planning**
+- [x] **Milestone 0 — Environment and Planning**
   - [x] Inspect hardware, Python, Git, Blender 5.3.0, ffmpeg.
-  - [x] Verify Godot 4 & Sculta status (Identified blockers: Godot 4 binary missing; Sculta CLI not installed & wrapper flagged).
+  - [x] Verify Godot 4.8.stable & Sculta 0.4.7 CLI (`sculta.exe`).
   - [x] Initialize Git repository, directory layout, and core docs.
-  - [ ] Install/verify Godot 4 binary (awaiting director approval).
-- [~] **Milestone 1 — Playable Foundation**
+- [x] **Milestone 1 — Playable Foundation**
   - [x] Typed GDScript FPS controller (walk, sprint, crouch, jump, flashlight, interaction ray).
   - [x] Retro rendering pipeline (SubViewport resolution scaling + Bayer dither shader + PSX surface shader).
   - [x] Main Menu, Pause Menu, Settings Menu (FOV, sensitivity, volume, render scale, dither, vertex snap).
   - [x] Containment Chamber 04 + Airlock Door + Data Terminal + Overgrowth Threshold test world.
-  - [x] Reproducible Blender 5.3.0 `.glb` models, Pillow pixelated textures, and synthesized `.wav` audio.
-  - [ ] Automated headless test run + live launch & screenshot inspection (requires Godot 4 binary).
+  - [x] Reproducible Sculta 0.4.7 & Blender 5.3.0 `.glb` models, Pillow pixelated textures, and synthesized `.wav` audio.
+  - [x] Automated headless test run (`14/14 PASS`) + live Vulkan launch & screenshot inspection.
 - [ ] **Milestone 2 — The Overgrowth (Open World Slice)**
   - Seeded chunked terrain, foliage MultiMesh, roads/ruins, water, day-night cycle, weather, distant landmarks.
 - [ ] **Milestone 3 — Survival Systems**

@@ -41,7 +41,9 @@ GENESIS/
 └── tests/         # Automated scene and unit verification scripts
 ```
 
-## Status & Requirements
-- **Current Stage:** Milestone 0 & Milestone 1 (Playable Foundation — Containment Chamber & Overgrowth Threshold)
-- **Engine:** Godot 4.x (verification pending local Godot 4 binary availability)
+## Status & Playtesting
+- **Current Stage:** Milestone 1 Complete & Verified (Playable Containment Chamber 04 & Overgrowth Threshold)
+- **Engine:** Godot `4.8.stable`
+- **Launch:** `godot --path .` (or open `project.godot` in Godot 4)
+- **Run Automated Tests:** `godot_console --headless --path . res://tests/TestRunner.tscn`
 - **License:** MIT (`LICENSE`)

@@ -27,8 +27,10 @@ glow_enabled = true
 glow_intensity = 0.7
 glow_bloom = 0.25
 fog_enabled = true
-fog_light_color = Color(0.46, 0.56, 0.53, 1)
-fog_density = 0.015
+fog_light_color = Color(0.42, 0.54, 0.50, 1)
+fog_density = 0.0085
+fog_sky_affect = 0.4
+fog_aerial_perspective = 0.35
 
 [sub_resource type="BoxMesh" id="BoxMesh_floor"]
 size = Vector3(9, 0.2, 12)

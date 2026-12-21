@@ -1,11 +1,11 @@
 extends Control
 ## Root gameplay scene hosting the retro SubViewport, post-processing shader, HUD, and Pause menu.
 
-@onready var sub_viewport: SubViewport = $ViewportContainer/SubViewport
-@onready var viewport_container: SubViewportContainer = $ViewportContainer
+@onready var sub_viewport: SubViewport = $SubViewport
+@onready var screen_display: TextureRect = $ScreenDisplay
 @onready var hud: HudController = $GameplayHUD
 @onready var pause_menu: PauseMenu = $PauseMenu
-@onready var world: OvergrowthWorld = $ViewportContainer/SubViewport/OvergrowthWorld
+@onready var world: OvergrowthWorld = $SubViewport/OvergrowthWorld
 
 
 func _ready() -> void:
@@ -47,7 +47,7 @@ func _apply_retro_pipeline() -> void:
 		maxi(320, int(round(win_size.x * scale))),
 		maxi(180, int(round(win_size.y * scale)))
 	)
-	var mat := viewport_container.material as ShaderMaterial
+	var mat := screen_display.material as ShaderMaterial
 	if mat:
 		mat.set_shader_parameter("dither_enabled", SettingsManager.dither_enabled)
 		mat.set_shader_parameter("pixel_grid_scale", 1.0 if scale >= 0.9 else 2.0)

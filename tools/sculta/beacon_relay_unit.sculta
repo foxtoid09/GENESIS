@@ -1,0 +1,11 @@
+# Ancient Genesis Field Relay Unit (Sculta-Pipe, Z-up, meters)
+base = box(0.76, 0.76, 0.16) | bevel("top_rim", 0.03) | align_z0(0) | mat("BasaltBase", color=(0.16, 0.19, 0.22), roughness=0.85, metallic=0.2)
+plinth = box(0.56, 0.56, 0.22) | align_z0(0.16) | bevel("vertical", 0.03) | mat("RustedAlloy", color=(0.24, 0.28, 0.30), roughness=0.65, metallic=0.5)
+_body = box(0.44, 0.44, 0.92) | align_z0(0.38) | bevel("vertical", 0.04)
+_slot_x = box(0.50, 0.14, 0.64) | align_z0(0.52)
+_slot_y = box(0.14, 0.50, 0.64) | align_z0(0.52)
+housing = _body | cut(_slot_x) | cut(_slot_y) | mat("AlloyBody", color=(0.20, 0.24, 0.28), roughness=0.55, metallic=0.6)
+core = cyl(0.14, 0.78, segs=12) | align_z0(0.45) | mat("GenesisCore", color=(0.18, 0.92, 0.80), emissive=(0.18, 0.92, 0.80), roughness=0.2)
+cap = cone(0.30, 0.16, 0.22, segs=8) | align_z0(1.30) | mat("AlloyCap", color=(0.14, 0.17, 0.20), roughness=0.5, metallic=0.7)
+fin = box(0.05, 0.56, 0.18) | align_z0(1.22) | radial(4, axis=z) | mat("AlloyFin", color=(0.24, 0.28, 0.30), roughness=0.6, metallic=0.6)
+relay_unit = [base, plinth, housing, core, cap, fin]

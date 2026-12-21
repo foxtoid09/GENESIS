@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## Automated headless verification suite for Milestone 1.
-## Run: godot --headless --path . --script res://tests/test_milestone1.gd
+## Run: godot_console --headless --path . res://tests/TestRunner.tscn
 
 var _failures: int = 0
 
@@ -13,15 +13,22 @@ func _assert(cond: bool, msg: String) -> void:
 		print("PASS: " + msg)
 
 
-func _initialize() -> void:
+func _ready() -> void:
+	call_deferred("_run_tests")
+
+
+func _run_tests() -> void:
 	print("=== GENESIS Milestone 1 Verification ===")
+
+	_assert(SettingsManager != null, "SettingsManager autoload active")
+	_assert(GameState != null, "GameState autoload active")
 
 	# 1. Verify MainMenu instantiates
 	var menu_res: PackedScene = load("res://scenes/ui/MainMenu.tscn")
 	_assert(menu_res != null, "MainMenu.tscn loads")
 	if menu_res:
 		var menu := menu_res.instantiate()
-		root.add_child(menu)
+		get_tree().root.add_child(menu)
 		_assert(menu.has_node("CenterPanel"), "MainMenu has CenterPanel")
 		_assert(menu.has_node("SettingsMenu"), "MainMenu has SettingsMenu")
 		menu.queue_free()
@@ -31,10 +38,10 @@ func _initialize() -> void:
 	_assert(game_res != null, "MainGame.tscn loads")
 	if game_res:
 		var game := game_res.instantiate()
-		root.add_child(game)
-		await process_frame
+		get_tree().root.add_child(game)
+		await get_tree().process_frame
 
-		var world := game.get_node_or_null("ViewportContainer/SubViewport/OvergrowthWorld")
+		var world := game.get_node_or_null("SubViewport/OvergrowthWorld")
 		_assert(world != null, "OvergrowthWorld present in SubViewport")
 		if world:
 			var player := world.get_node_or_null("Player")
@@ -61,6 +68,7 @@ func _initialize() -> void:
 				_assert(GameState.discovered_logs.has("vault04_boot"), "DataTerminal records recovery log")
 
 		game.queue_free()
+		await get_tree().process_frame
 
 	print("=== Completed with %d failure(s) ===" % _failures)
-	quit(1 if _failures > 0 else 0)
+	get_tree().quit(1 if _failures > 0 else 0)

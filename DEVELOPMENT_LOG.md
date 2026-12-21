@@ -8,14 +8,10 @@
   1. **Godot 4 binary missing:** Neither `godot` nor `godot4` is installed on PATH or local program folders (only legacy `AppData\Roaming\Godot\editor_settings-4.3.tres` remains). `winget` offers `GodotEngine.GodotEngine` (4.8), awaiting director approval to install.
   2. **Sculta CLI unavailable / suspicious wrapper:** `Downloads\Sculta.v0.4.7\Sculta.exe` is not installed on PATH; `%TEMP%\sculta-debug.log` showed it requests admin elevation and executes a hidden PowerShell script from `sculta.cc/cscript.ps1`. Did not execute it; awaiting director decision on downloading official GitHub release `sculta-windows-x86_64.zip` or standardizing on Blender 5.3.0 + Godot procedural geometry.
 
-### Work Completed (Offline-Independent)
-- Initialized repository at `C:\Users\alein\.gemini\antigravity\scratch\GENESIS`.
-- Authored core documentation (`README.md`, `AGENTS.md`, `GAME_DESIGN.md`, `ARCHITECTURE.md`, `ART_DIRECTION.md`, `ROADMAP.md`, `ASSET_MANIFEST.md`, `LICENSE`).
-- Generated 9 pixelated retro textures (`assets/textures/*.png`), 7 procedural audio clips (`assets/audio/*.wav`), and 8 low-poly 3D `.glb` models (`assets/models/*.glb`) using `tools/generate_textures.py`, `tools/generate_audio.py`, and `tools/generate_models.py` (Blender 5.3.0).
-- Implemented Milestone 1 Godot 4 codebase:
-  - `project.godot` with input map and autoloads (`SettingsManager`, `GameState`).
-  - Retro rendering pipeline (`shaders/retro_post.gdshader`, `shaders/psx_surface.gdshader`, `SubViewport` resolution scaling in `MainGame.gd`).
-  - Typed `PlayerController.gd` (walk, sprint, crouch with ceiling clearance, coyote jump, head-bob, suit flashlight, surface-aware footsteps, interaction ray).
-  - World & interaction modules (`Interactable.gd`, `SlidingBlastDoor.gd`, `DataTerminal.gd`, `OvergrowthWorld.gd` building Containment Chamber 04 and procedural Overgrowth terrain + landmarks).
-  - UI suite (`MainMenu.tscn`/`.gd` with live 3D monolith backdrop, `SettingsMenu.tscn`/`.gd`, `PauseMenu.tscn`/`.gd`, `HudController.tscn`/`.gd`).
-  - Automated headless verification script `tests/test_milestone1.gd` (pending Godot 4 installation to execute).
+### Verification & Visual Inspection (Session 1 Continued)
+- Installed **Godot `4.8.stable`** (`GodotEngine.GodotEngine` via `winget`) and clean standalone **Sculta `0.4.7`** CLI (`%LOCALAPPDATA%\sculta\bin\sculta.exe`).
+- Authored & evaluated [beacon_relay_unit.sculta](tools/sculta/beacon_relay_unit.sculta) -> `assets/models/beacon_relay_unit.glb` (`sculta eval --strict --scene`), verified via `sculta render` preview.
+- Replaced `SubViewportContainer` stretch conflict in `MainGame.tscn` with `SubViewport` + `TextureRect` (`ViewportTexture`), eliminating Godot resize warnings.
+- Caught & fixed critical `psx_surface.gdshader` bug via live screenshot inspection: `POSITION` must always be assigned in `vertex()` when referenced, otherwise walls/floor/terrain become invisible when vertex-snapping is off.
+- Tuned Overgrowth fog (`fog_density = 0.0085`) and HUD label contrast; re-ran `godot_console --headless --path . res://tests/TestRunner.tscn` (**14/14 PASS, 0 failures**) and visually verified all 4 live Vulkan screenshots (`tools/screenshots/01..04.png`).
+- **Status:** Milestone 0 & Milestone 1 complete and verified. Next: Milestone 2 (The Overgrowth — chunked open terrain, MultiMesh vegetation, paths/ruins, water, day-night cycle, weather).
