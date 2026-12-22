@@ -1,5 +1,14 @@
 # GENESIS scientific survival roadmap
 
+## Nature pivot — Milestone 2
+
+- [x] Hand off to slow walking with surface-specific steps and no permanent HUD.
+- [x] Gate sprint, jump and the two vital strips by exploration and actual use.
+- [x] Reuse the inventory and interaction ray for four materials and reactive deer.
+- [x] Reveal the first journal entry after inspecting the single stone figure.
+
+Player progress in this slice lasts for the current game session. Playtime depends on exploration. The earlier chapter roadmap remains on hold.
+
 ## Nature pivot — Milestone 1
 
 The current milestone covers only the in-engine Awakening and continuous handoff to free movement. Legacy survival systems remain available for later integration. Earlier roadmap below is on hold.

@@ -11,6 +11,7 @@ var sky_light := DirectionalLight3D.new()
 var env := Environment.new()
 var trees: Array[Node3D] = []
 var vines: Array[Node3D] = []
+var deer_actors: Array[Node3D] = []
 var wings: Array[Node3D] = []
 var wind := ShaderMaterial.new()
 
@@ -356,6 +357,7 @@ func _life() -> void:
 		var z: float = -33-3*sin(x*.145)+10.8
 		var deer: Node3D = preload("res://awakening/Stag.glb").instantiate()
 		add_child(deer)
+		deer_actors.append(deer)
 		deer.position = Vector3(x,ground(x,z)-.035,z)
 		deer.rotation.y = 2.16 if x<0 else -2.22
 		deer.scale = Vector3.ONE*.59

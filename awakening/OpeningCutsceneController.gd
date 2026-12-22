@@ -2,8 +2,9 @@ extends Node3D
 
 const DURATION := 58.0
 const BUS := "AwakeningNature"
-@onready var body: CharacterBody3D = $Body
-@onready var eyes: Camera3D = $Body/Eyes
+const Walker := preload("res://awakening/FirstSteps.gd")
+@onready var body: Walker = $Body
+@onready var eyes: Camera3D = $Body/Head/Camera3D
 @onready var valley: Node3D = $Valley
 var shell := preload("res://awakening/Shell.gd").new()
 var right := preload("res://awakening/Hands.gd").new()
@@ -23,14 +24,6 @@ var captures: Array[float] = [4.,10.,13.,16.4,17.5,17.82,17.95,20.,26.,30.,37.,3
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	body.position.y = valley.ground(0,0)+.04
-	var shape := CapsuleShape3D.new()
-	shape.radius = .31
-	shape.height = 1.82
-	var col := CollisionShape3D.new()
-	col.shape = shape
-	col.position.y = .91
-	body.add_child(col)
-	body.floor_snap_length = .45
 	var stream := TerrainStream.new()
 	stream.player = body
 	stream.terrain = valley.earth
@@ -83,6 +76,7 @@ func _ready() -> void:
 
 
 func replay() -> void:
+	body.suspend()
 	body.position = Vector3(0,valley.ground(0,0)+.035,0)
 	body.rotation = Vector3.ZERO
 	body.velocity = Vector3.ZERO
@@ -140,6 +134,7 @@ func finish() -> void:
 	for i: int in range(3,6):
 		sounds[i].stop()
 	_pose(DURATION)
+	body.begin_walk()
 
 
 func _process(dt: float) -> void:
@@ -189,26 +184,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			replay()
 		elif playing and event.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			finish()
-		elif event.keycode==KEY_ESCAPE:
+		elif event.keycode==KEY_ESCAPE and not body.close_book():
 			GameState.return_to_main_menu()
 	if event is InputEventMouseButton and event.pressed:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	if not playing and event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-		body.rotate_y(-event.relative.x*.002)
-		eyes.rotation.x = clampf(eyes.rotation.x-event.relative.y*.002,-1.5,1.5)
-
-
-func _physics_process(dt: float) -> void:
-	if playing:
-		return
-	var input: Vector2 = Input.get_vector("move_left","move_right","move_forward","move_back")
-	var v: Vector3 = body.basis*Vector3(input.x,0,input.y)*(6.2 if Input.is_action_pressed("sprint") else 3.6)
-	body.velocity.x = v.x
-	body.velocity.z = v.z
-	body.velocity.y -= 14*dt
-	if body.is_on_floor() and Input.is_action_just_pressed("jump"):
-		body.velocity.y = 5.3
-	body.move_and_slide()
-	if body.position.y < -80:
-		body.position = Vector3(0,valley.ground(0,0)+.15,0)
-		body.velocity = Vector3.ZERO

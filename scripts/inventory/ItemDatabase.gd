@@ -30,6 +30,9 @@ static func _ensure_init() -> void:
 			resource.yield_count = spec[5]
 			resource.regeneration = spec[6]
 			resource.collect_tool = "edge" if id == "seed" else ""
+	_reg("dry_stick","Dry Stick","A sun-dried branch.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,1,Color("947a55"))
+	_reg("vine","Vine","A pliable climbing stem.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,1,Color("758252"))
+	_reg("wild_berries","Wild Berries","A handful of ripe fruit.",ItemDef.Category.CONSUMABLE,ItemDef.Rarity.COMMON,16,1,Color("a65350"),true,18.0)
 	_reg("medkit_basic", "Field Medkit", "Compact bio-sealant injector. Restores 45 Health.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.UNCOMMON, 6, 35, Color(0.92, 0.34, 0.32), true, 45.0, 0.0, 0.0, 0.0)
 	_reg("ration_pack", "Emergency Ration", "Vacuum-sealed Vault 04 calorie block. Restores 38 Hunger and 8 Health.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.COMMON, 10, 14, Color(0.86, 0.64, 0.28), true, 8.0, 38.0, 0.0, 0.0)
 	_reg("water_purified", "Purified Water", "Filtered flask. Restores 45 Hydration and 15 Stamina.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.COMMON, 8, 16, Color(0.30, 0.76, 0.96), true, 0.0, 0.0, 45.0, 0.0, 15.0)

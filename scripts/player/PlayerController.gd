@@ -23,18 +23,21 @@ signal respawn_requested
 
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
-@onready var flashlight: SpotLight3D = $Head/Camera3D/Flashlight
+@onready var flashlight: SpotLight3D = get_node_or_null("Head/Camera3D/Flashlight")
 @onready var interaction_ray: RayCast3D = $Head/Camera3D/InteractionRay
 @onready var collision_shape: CollisionShape3D = $CollisionShape3D
-@onready var ceiling_ray: RayCast3D = $CeilingRay
+@onready var ceiling_ray: RayCast3D = get_node_or_null("CeilingRay")
 @onready var stats: PlayerStats = $PlayerStats
 @onready var inventory: InventoryComponent = $Inventory
-@onready var mantle_low_ray: RayCast3D = $MantleLowRay
-@onready var mantle_high_ray: RayCast3D = $MantleHighRay
-@onready var weapon_vm: WeaponViewModel = $Head/Camera3D/WeaponViewModel
+@onready var mantle_low_ray: RayCast3D = get_node_or_null("MantleLowRay")
+@onready var mantle_high_ray: RayCast3D = get_node_or_null("MantleHighRay")
+@onready var weapon_vm: WeaponViewModel = get_node_or_null("Head/Camera3D/WeaponViewModel")
 @onready var footstep_player: AudioStreamPlayer = $FootstepPlayer
-@onready var click_player: AudioStreamPlayer = $ClickPlayer
+@onready var click_player: AudioStreamPlayer = get_node_or_null("ClickPlayer")
 
+var mobility_enabled: bool = true
+var sprinting: bool = false
+var jump_cost: float = 8.0
 var _pitch: float = 0.0
 var _is_crouching: bool = false
 var _is_sprint_toggled: bool = false
@@ -196,10 +199,10 @@ func _handle_movement(delta: float) -> void:
 		velocity.y -= gravity * delta
 		_last_air_vy = minf(_last_air_vy, velocity.y)
 
-	if Input.is_action_just_pressed("jump") and not _is_crouching:
+	if mobility_enabled and Input.is_action_just_pressed("jump") and not _is_crouching:
 		if _try_mantle():
 			return
-		if _coyote_timer > 0.0 and (not stats or stats.consume_stamina(8.0)):
+		if _coyote_timer > 0.0 and (not stats or stats.consume_stamina(jump_cost)):
 			velocity.y = jump_velocity
 			_coyote_timer = 0.0
 
@@ -217,9 +220,11 @@ func _handle_movement(delta: float) -> void:
 	if input_vec.y >= -0.1:
 		_is_sprint_toggled = false
 		sprint_active = false
+	sprinting = false
 	if _is_crouching:
 		target_speed = crouch_speed * spd_mult
-	elif sprint_active and (not stats or stats.can_sprint()):
+	elif mobility_enabled and sprint_active and (not stats or stats.can_sprint()):
+		sprinting = true
 		target_speed = sprint_speed * spd_mult
 
 	var target_vel := move_dir * target_speed

@@ -1,5 +1,11 @@
 # GAME_DESIGN.md — GENESIS
 
+## First Steps & First Discovery
+
+The first playable stretch starts in silence from the interface. Walk downhill and observe. Once the player reaches the sunny slope, sprint and jump become available. Effort, injury, proximity and gathering each reveal only their own feedback. Supplies travel in the existing pack without opening an inventory screen. B eats gathered berries when hurt.
+
+One outstretched figure waits among oak roots along the right river bend. Looking at it and pressing E or clicking starts a quiet six-second observation. The Field Journal opens with J after the thought has faded. Its first entry points back to the cave. There is no revival, crafting, construction or quest tracking in this milestone.
+
 ## Current direction — Awakening
 
 Humans have been petrified. Wildlife and forests have continued without them. New Game opens in a cave overlooking an inhabited river valley. The first minute gives the player sight, movement and the sounds of the valley. Keep technology, quests and UI out of this opening. Earlier chamber and settlement plans below describe the archived chapter.

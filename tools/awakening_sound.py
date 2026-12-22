@@ -41,3 +41,19 @@ for name,count,duration in [('snap',6,.32),('shatter',92,1.85)]:
     save(name,track+noise(track,50,190)*np.exp(-time(duration+1)*4))
 t = time(4.1)
 save('breath',(noise(t,290,1600)+.4*noise(t,140,510))*(np.exp(-((t-1.12)/.57)**2)+.76*np.exp(-((t-2.98)/.69)**2))+.46*noise(t,90,190)*np.exp(-((t-2.76)/.54)**2))
+
+# First Steps. Short impacts share a heel-to-toe envelope.
+t = time(.49)
+strike = np.exp(-t*20)+.42*np.exp(-np.abs(t-.125)*27)
+save("step_stone",strike*(noise(t,140,880)+.45*noise(t,2500,5100))+.5*np.sin(t*760)*np.exp(-28*t))
+save("step_grass",strike*noise(t,72,340)+noise(t,1500,8200)*(.58*np.exp(-abs(t-.12)*13)))
+splash = noise(t,650,6800)*np.exp(-abs(t-.08)*11)
+for delay in rng.uniform(.03,.28,20):
+    x=np.maximum(t-delay,0)
+    splash += .38*np.sin(x*(rng.uniform(2400,9700)+18000*x))*np.exp(-37*x)
+save("step_water",splash+strike*noise(t,86,390))
+t=time(6.5)
+swell = noise(t,94,447)*.093
+for f,amp in [(146.83,.5),(220,.32),(293.66,.26),(349.23,.14),(440,.07)]:
+    swell += amp*np.sin(2*np.pi*f*t+.25*np.sin(2*t))*np.exp(-t*f*.00036)
+save("remembrance",swell*np.sin(t*np.pi/6.5)**1.7)

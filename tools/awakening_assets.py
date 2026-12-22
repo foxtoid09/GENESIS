@@ -44,7 +44,7 @@ pack('Forearm.glb',d,b)
 b=fetch('deer.glb','https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.glb','fabf360b22eaccccd056ee99d698a9562d15aa245821f96e4fbad6db3751604e')
 end=20+struct.unpack('<I',b[12:16])[0]
 d=json.loads(b[20:end])
-d['animations']=[a for a in d['animations'] if a['name'] in ['Eating','Idle','Idle_Headlow']]
+d['animations']=[a for a in d['animations'] if a['name'] in ['Eating','Idle','Idle_Headlow','Walk','Gallop']]
 for m in d['materials']:
     p=m['pbrMetallicRoughness']
     p.update(metallicFactor=0,roughnessFactor=.96)

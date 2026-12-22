@@ -62,3 +62,13 @@ Run tests/TestRunner.tscn, tests/AtlasRunner.tscn and tests/ScienceRunner.tscn s
 OpeningCutsceneController sets body position from two independent eased strides during the shot. Reduced motion keeps the body at the cave entrance. Skip and normal completion both evaluate the same final pose before allowing input. The existing player camera stays active throughout. Wind and birds run on world time so movement continues after control unlocks.
 
 Run the project with -- --opening-qa to exercise menu, reveal, movement, replay, skip and menu return. For a fast pose review, start awakening/Awakening.tscn with -- --opening-qa --sample in an editor build. This jumps between timestamps and does not verify audio or simulation over time. Use a full run to judge debris, spray and ambient motion.
+
+## Milestone 2 runtime
+
+Awakening keeps one CharacterBody3D and Camera3D. FirstSteps extends PlayerController, uses the inherited movement, fall damage, bob, footstep distance and interaction ray, and supplies its own input allowlist. At handoff the camera's rotation and height move into the head pivot without replacing the camera. Only the legacy chapter instantiates the weapon, suit light and mantle sensors.
+
+FirstSteps gates mobility on leaving the mouth and crossing Z −16 or walking for 16 seconds outside the starting area. Walking starts at 1.84 m/s. Later walking and sprint speeds are 3.15 and 6.1 m/s. Jump costs 19 stamina. Draining the last four points locks exertion until 24 points return. Hunger and thirst decay are off for this slice.
+
+DiscoveryTrail creates 20 pickup targets, watches deer and poses one petrified figure. FieldHud owns the transient prompts, strips and journal. The ray includes solid geometry for occlusion. InventoryComponent.exchange publishes a pickup before its target is disabled. Field Journal access is session-local. The old save and quest interfaces remain hidden.
+
+Run tests/FirstStepsRunner.tscn in a windowed debug build in addition to the chapter and opening tests. The fixture uses movement inputs to reach the bank, then moves to known camera positions for ray, fall and statue checks. It briefly sets stamina low to exercise exhaustion. Check for FIRST STEPS PASS and inspect user data captures prefixed steps_.

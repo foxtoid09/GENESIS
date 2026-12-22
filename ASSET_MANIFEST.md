@@ -96,3 +96,9 @@ The trees, ferns, shrubs and ground cover use the project's existing assets. Val
 The current Carapace.glb comes from ten warped Voronoi cells on either side of a single fault. Its physical openings reveal the live valley. The first small slab is Shard05. No emissive backing or yellow outline is used. Forearm.glb now has a second UV set projected from bind-space coordinates to keep the mask stable during finger motion. The original CC0 sources and hashes remain the same.
 
 The generator also requires Pillow for mineral.png. Its red channel holds multiscale noise, green holds distance to cell boundaries and blue holds a second noise field. Crust.gdshader uses the mask plus the rock maps. Falls.gdshader scrolls the independent noise channels. River.gdshader uses water_normal.png and detail_noise_n.png with opaque color and depth buffers. No additional external assets are required.
+
+## First Steps & First Discovery
+
+The trail uses the existing stone scans, branch materials, fern, exposed roots, oak and Nara rig. DiscoveryTrail.gd fixes the stone figure in a raised-arm pose. Petrified.gdshader uses the existing mineral, moss and cliff textures. Quaternius deer retain the source walk and gallop clips through tools/awakening_assets.py. The retreat uses an accelerated walk cycle.
+
+Run tools/awakening_sound.py with NumPy and SciPy to regenerate the three footstep sounds and the quiet wind and string chord in remembrance.wav. The exhaustion breath reuses breath.wav. No external assets or services were added.
