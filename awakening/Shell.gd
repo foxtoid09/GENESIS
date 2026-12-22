@@ -1,67 +1,113 @@
-extends Control
-var t: float
-var cracks: Array[PackedVector2Array] = []
-var fragments: Array[PackedVector2Array] = []
-var rng := RandomNumberGenerator.new()
+extends Node3D
+var chunks: Array[MeshInstance3D] = []
+var rest: Array[Vector3] = []
+var chips: Array[MeshInstance3D] = []
+var light := OmniLight3D.new()
+var sun := StandardMaterial3D.new()
+var basalt := StandardMaterial3D.new()
+var rays := ShaderMaterial.new()
+var blaze := MeshInstance3D.new()
+
+
+static func grit(parent: Node3D,count: int) -> Array[MeshInstance3D]:
+	var pack: Node3D = preload("res://awakening/Schist.glb").instantiate()
+	var source: Mesh = pack.find_children("*","MeshInstance3D",true,false)[0].mesh
+	pack.free()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("b3a48b")
+	mat.albedo_texture = preload("res://awakening/rock_face_diff_1k.jpg")
+	mat.emission_enabled = true
+	mat.emission = Color("897963")
+	mat.roughness = 1
+	var bits: Array[MeshInstance3D] = []
+	for i: int in count:
+		var obj := MeshInstance3D.new()
+		obj.mesh = source if i%4==0 else preload("res://awakening/basalt_chip.tres")
+		obj.material_override = mat
+		obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		obj.scale = Vector3.ONE*(.0075 if i%4==0 else .00088)/obj.mesh.get_aabb().size.length()
+		parent.add_child(obj)
+		bits.append(obj)
+	return bits
 
 
 func _ready() -> void:
-	rng.seed = 341
-	var origin := Vector2(.46,.47)
-	for i: int in 11:
-		var path := PackedVector2Array([origin])
-		var dir := Vector2.RIGHT.rotated(TAU*i/11+rng.randf_range(-.19,.19))
-		for j: int in 34:
-			path.append(path[-1]+dir.rotated(rng.randf_range(-.62,.62))*rng.randf_range(.012,.044))
-		cracks.append(path)
-	for i: int in 32:
-		var path := PackedVector2Array([cracks[i%11][rng.randi_range(2,15)]])
-		var dir := Vector2.RIGHT.rotated(rng.randf_range(0,TAU))
-		for j: int in 9:
-			path.append(path[-1]+dir.rotated(rng.randf_range(-.7,.7))*.016)
-		cracks.append(path)
-	var points := PackedVector2Array([Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN])
-	for i: int in 83:
-		points.append(Vector2(rng.randf(),rng.randf()))
-	var tris: PackedInt32Array = Geometry2D.triangulate_delaunay(points)
-	for i: int in range(0,tris.size(),3):
-		fragments.append(PackedVector2Array([points[tris[i]],points[tris[i+1]],points[tris[i+2]]]))
+	var mask: Node3D = preload("res://awakening/Carapace.glb").instantiate()
+	add_child(mask)
+	basalt.albedo_texture = preload("res://awakening/rock_face_diff_1k.jpg")
+	basalt.normal_enabled = true
+	basalt.normal_texture = preload("res://awakening/rock_face_nor_gl_1k.jpg")
+	basalt.roughness = 1
+	basalt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for obj: MeshInstance3D in mask.find_children("*","MeshInstance3D",true,false):
+		chunks.append(obj)
+		rest.append(obj.position)
+		obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		obj.material_override = basalt
+	var plane := QuadMesh.new()
+	plane.size = Vector2(1.7,.8)
+	blaze.mesh = plane
+	blaze.position.z = -.24
+	blaze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sun.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sun.emission_enabled = true
+	sun.emission = Color("ffebbc")
+	blaze.material_override = sun
+	add_child(blaze)
+	light.position = Vector3(-.033,.052,-.048)
+	light.light_color = Color("ffe1b2")
+	light.omni_range = .22
+	add_child(light)
+	chips = grit(self,144)
+	var field := MeshInstance3D.new()
+	var plane_mesh := QuadMesh.new()
+	plane_mesh.size = Vector2(.44,.24)
+	field.mesh = plane_mesh
+	field.position.z = -.039
+	field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	rays.shader = Shader.new()
+	rays.shader.code = """shader_type spatial;
+	render_mode unshaded, blend_add, depth_draw_never, fog_disabled;
+	uniform sampler2D scene: hint_screen_texture, filter_linear_mipmap;
+	uniform float power;
+	void fragment(){
+		vec2 ray = (vec2(.16,-.46)-SCREEN_UV)*.006;
+		vec3 shafts=vec3(0.);
+		for(int i=1;i<=30;i++){
+			float step_index=float(i);
+			vec2 q=SCREEN_UV+ray*step_index;
+			vec3 lit=textureLod(scene,q,1.+step_index*.062).rgb;
+			shafts+=max(lit-.2,vec3(0.))*(1.-step_index/31.);
+		}
+		ALBEDO=vec3(shafts.r)*vec3(.65,.39,.125)*power;
+		ALPHA=1.;
+	}"""
+	field.material_override = rays
+	add_child(field)
 
 
-func show_time(seconds: float) -> void:
-	t = seconds
-	visible = t<19.2
-	if visible:
-		queue_redraw()
-
-
-func _draw() -> void:
-	if t<17.68:
-		draw_rect(Rect2(Vector2.ZERO,size),Color.BLACK)
-		if t<8:
-			return
-		for i: int in cracks.size():
-			var line := PackedVector2Array()
-			var f: float = smoothstep(8+sqrt(i)*1.28,10.9+sqrt(i)*1.14,t)
-			for j: int in ceili(f*cracks[i].size()):
-				line.append(cracks[i][j]*size)
-			if line.size()>1:
-				var w: float = (.8+smoothstep(10,17.68,t)*4)/(1+sqrt(i)*.54)
-				for scale_factor: float in [11.,4.,1.]:
-					draw_polyline(line,Color(1,.84,.55,.059 if scale_factor>1 else .98),w*scale_factor,true)
-		for i: int in 67:
-			var a: float = t-11.6-fmod(1.38*i,6)
-			if a>0 and a<.7:
-				var p: Vector2 = cracks[i%11][i%16]*size
-				draw_circle(p,2+i%5,Color("fff3cc"))
-				draw_circle(p+Vector2(61*sin(i)*a,1810*a*a),2+i%6,Color("544439"))
-	else:
-		for i: int in fragments.size():
-			var tri: PackedVector2Array = fragments[i]
-			var center: Vector2 = (tri[0]+tri[1]+tri[2])/3
-			var age: float = maxf(0,t-17.68-center.distance_to(Vector2(.46,.47))*.29)
-			var poly := PackedVector2Array()
-			for p: Vector2 in tri:
-				var offset: Vector2 = (p-center).rotated(sin(i)*age*6)
-				poly.append((center+offset+(center-Vector2(.46,.47))*age*2.35+Vector2(0,age*age*2.3))*size)
-			draw_colored_polygon(poly,Color("42372a")*(.09+minf(1,age*6)*(.72+.29*sin(i))))
+func show_time(t: float) -> void:
+	visible = t<19.22
+	if not visible:
+		return
+	var open: float = smoothstep(8,17.85,t)
+	rays.set_shader_parameter("power",.061*open*(1-smoothstep(17.69,17.88,t)))
+	var split: float = smoothstep(17.68,18.04,t)
+	sun.emission_energy_multiplier = 4+open*17
+	sun.albedo_color = Color(1,.56,.19)*smoothstep(8,8.55,t)
+	blaze.visible = t>=8 and t<17.78
+	light.light_energy = (.013+.116*open)*smoothstep(8,11,t)*(1-split)
+	basalt.albedo_color = Color("c4b7a8")*smoothstep(8,14,t)
+	for i: int in chunks.size():
+		var h: float = maxf(0,t-17.67-.011*(i%7))
+		var part: MeshInstance3D = chunks[i]
+		var dir := Vector3(rest[i].x,rest[i].y,0).normalized()
+		var gap: float = .00049*smoothstep(8+i*.47,10+i*.56,t)+open*open*.0057
+		part.position = rest[i]+dir*(gap+.69*h)+Vector3(0,-4.9*h*h,.014*sin(i)*h)
+		part.rotation = Vector3(cos(i)*h*6,sin(i)*h*7,h*(i%5-2))
+	for i: int in chips.size():
+		var age: float = t-(11+fmod(i*1.341,6.75) if i<67 else 17.69+fmod(i*.213,.38))
+		chips[i].visible = age>0 and age<.59
+		if chips[i].visible:
+			chips[i].position = Vector3(.102*sin(i*13.)+.09*age*cos(i),.052*cos(i*3.)-(4.9 if i%4==0 else .94)*age*age,-.081+.023*sin(i*4.))
+			chips[i].rotation = Vector3(i,age*9,i+13*age)

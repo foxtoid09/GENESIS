@@ -17,3 +17,7 @@ Measured over 45 continuous uninterrupted outdoor frames in The Overgrowth (`Ren
   - **`60.0 FPS`** (`16.67 ms` frame time, **`CPU: 2.02 ms`**, **`GPU: 10.06 ms`**, `596` draw calls, `821` objects, `172,811` primitives)
 - **High Preset (85% Scale, 135m CSM Shadows, SSAO + SSIL + Volumetric Fog, 100% Foliage, High Water):**
   - **`60.0 FPS`** (`16.68 ms` frame time, **`CPU: 2.65 ms`**, **`GPU: 9.73 ms`**, `730` draw calls, `1,026` objects, `186,417` primitives)
+
+## Awakening visual pass
+
+Use the opening valley as the current reference for the nature pivot. Keep the cave cool and shadowed, with a warm edge on the stone and soft blue distance haze. Reserve high bloom for the fracture and first exposure to daylight. Keep the water muted, the deer tawny and the foreground vegetation low enough to see the bank from the standing camera. Review the fracture at 13 and 17.5 seconds, both palms around 43 seconds, and the handoff at 58 seconds. Preserve the existing beat times.

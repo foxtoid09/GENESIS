@@ -8,6 +8,7 @@ const BUS := "AwakeningNature"
 var shell := preload("res://awakening/Shell.gd").new()
 var right := preload("res://awakening/Hands.gd").new()
 var left := preload("res://awakening/Hands.gd").new()
+var black := ColorRect.new()
 var low := AudioEffectLowPassFilter.new()
 var title := VBoxContainer.new()
 var elapsed: float = 0
@@ -16,7 +17,7 @@ var playing: bool = true
 var sounds: Array[AudioStreamPlayer] = []
 var cues: Array[float] = [7.64,10.7,13.2,15.85,17.66,43.28]
 var qa: bool = false
-var captures: Array[float] = [4.,13.,17.95,26.,37.,39.98,43.3,44.95,52.,58.4]
+var captures: Array[float] = [4.,10.,13.,17.5,17.95,26.,37.,39.98,43.3,44.95,52.,58.4]
 
 
 func _ready() -> void:
@@ -36,16 +37,20 @@ func _ready() -> void:
 	add_child(stream)
 	var bounce := OmniLight3D.new()
 	bounce.light_color = Color("ffe5bc")
-	bounce.light_energy = .085
+	bounce.light_energy = .68
 	bounce.omni_range = .85
-	bounce.position = Vector3(-.22,.24,-.1)
+	bounce.position = Vector3(-.06,.195,-.13)
+	bounce.name = "Bounce"
 	eyes.add_child(bounce)
 	eyes.add_child(right)
 	eyes.add_child(left)
 	var layer := CanvasLayer.new()
 	add_child(layer)
-	layer.add_child(shell)
-	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	eyes.add_child(shell)
+	layer.add_child(black)
+	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	black.color = Color.BLACK
+	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(title)
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -99,17 +104,19 @@ func _exit_tree() -> void:
 
 func _pose(t: float) -> void:
 	shell.show_time(t)
+	black.color.a = 1-smoothstep(8,8.32,t)
 	low.cutoff_hz = 460+19540*pow(smoothstep(8,19,t),3)
 	var flash: float = 1-smoothstep(18.05,22.6,t)
-	valley.env.tonemap_exposure = 1+flash*6
-	valley.env.glow_intensity = .42+flash*1.6
+	valley.env.tonemap_exposure = 1+flash*6*smoothstep(17.62,17.94,t)
+	valley.env.glow_intensity = .34+flash*1.23
 	var sway: float = smoothstep(19,24,t)*(1-smoothstep(30,34,t))
 	var shake: float = .016*exp(-absf(t-17.84)*5)+.002*smoothstep(8,14,t)*(1-smoothstep(17,18,t))
 	if SettingsManager.reduced_motion:
 		shake = 0
 		sway = 0
-	eyes.rotation = Vector3(-.138+.084*sway*cos(t*.49)-.13*smoothstep(33,37,t)*(1-smoothstep(45,48,t))+shake*sin(t*76),sway*.172*sin(t*.55)+shake*cos(86*t),shake*sin(49*t))
+	eyes.rotation = Vector3(-.128+.074*sway*cos(t*.49)-.13*smoothstep(33,37,t)*(1-smoothstep(45,48,t))+shake*sin(t*76),sway*.172*sin(t*.55)+shake*cos(86*t),shake*sin(49*t))
 	eyes.position.y = 1.65+.03*smoothstep(43,44.5,t)*(1-smoothstep(44.7,47,t))
+	eyes.get_node("Bounce").visible = t>33 and t<48
 	right.pose(t,1)
 	left.pose(t,-1)
 	title.modulate.a = smoothstep(48,50.7,t)*(1-smoothstep(55,57.97,t))
@@ -124,6 +131,8 @@ func finish() -> void:
 
 
 func _process(dt: float) -> void:
+	if OS.has_feature("editor") and "--sample" in OS.get_cmdline_user_args() and not captures.is_empty():
+		dt = captures.front()-world_time
 	world_time += dt
 	valley.animate(world_time)
 	if playing:
@@ -156,6 +165,9 @@ func _process(dt: float) -> void:
 			if body.position.z < -.99 or playing or right.visible:
 				push_error("Replay reset failed")
 			print("AWAKENING PASS")
+			if "--sample" in OS.get_cmdline_user_args():
+				get_tree().quit()
+				return
 			GameState.return_to_main_menu()
 
 

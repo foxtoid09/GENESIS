@@ -95,3 +95,9 @@ The 5 × 5 cell resource footprint covers about 1.10 km². The designed activiti
 Checkpoint codex/before-awakening retains the old entry path. New Game opens a live 58-second first-person scene with layered filtered ambience, cracking stone, cave and river, bare articulated hands, a title and same-camera movement. No survival panels, quests or electronic props in this scene. Existing game systems remain in the project.
 
 Inspected ten release frames and the menu. Lowered the bank to bring the deer into view, adjusted waterfall coverage, added spray and hand lighting and imported the missing menu capture. Exported the Windows x64 embedded-pack release and checked the desktop copy against the build hash. Its menu-to-menu QA run walked 2.34 m after handoff, exercised replay and skip and logged both pass markers. Godot 4.8 windowed legacy tests passed 51/51. Synthetic audio was not auditioned. Wildlife uses looping poses, the shell uses viewport polygons and the opening focuses on exploration only.
+
+## Awakening visual overhaul
+
+Preserved the 58-second beat schedule. Replaced the drawn fracture with a ten-piece GLB, an illuminated backing, screen-space shafts through mesh gaps and deterministic gravity trajectories. Added CC0 finger rigs, deer clips, scanned rocks, ACES, volumetric fog and directional cave lighting. Moved the river from about 22 to 33 m away and the cascade from 38 to 61 m. Adjusted wrist angles, rock UVs, sightlines and water after visual review. Asset provenance is in ASSET_MANIFEST.md.
+
+Godot 4.8 Windows release on the OneDrive desktop matched the build hash. Reviewed twelve 1280 × 720 frames. The release QA run walked 2.34 m, replayed, skipped and returned to the menu. The legacy suite passed 51/51. The previous executable remains at builds/GENESIS-before-overhaul.exe. Close-up shafts approximate scattering, debris does not simulate collisions and the deer use looping feeding and idle clips.

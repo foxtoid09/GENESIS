@@ -1,0 +1,4 @@
+[gd_resource type="SphereMesh" format=3]
+[resource]
+radial_segments = 4
+rings = 1

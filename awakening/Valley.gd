@@ -1,14 +1,14 @@
 extends Node3D
 
 var rng := RandomNumberGenerator.new()
+var cave := StandardMaterial3D.new()
 var rock := StandardMaterial3D.new()
 var moss := StandardMaterial3D.new()
 var earth := StandardMaterial3D.new()
 var water := ShaderMaterial.new()
-var stone_shapes: Array[ArrayMesh] = []
+var stones: Array[Mesh] = []
 var sky_light := DirectionalLight3D.new()
 var env := Environment.new()
-var animals: Array[Node3D] = []
 var wings: Array[Node3D] = []
 var wind := ShaderMaterial.new()
 
@@ -23,19 +23,28 @@ func item(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstan
 
 
 func ground(x: float,z: float) -> float:
-	var bank: float = absf(z+22+3*sin(x*.145))
-	var rise: float = clampf((bank-6.0)/16.0,0,1)
-	var h: float = -1.15+rise*(6.25+sin(x*.24)*sin(z*.27)+.6*cos(x*.31))
+	var bank: float = absf(z+33+3*sin(x*.145))
+	var rise: float = clampf((bank-6.0)/22.0,0,1)
+	var h: float = -1.15+rise*(8.25+sin(x*.24)*sin(z*.27)+.6*cos(x*.31))
+	if z> -30:
+		var slope: float = -1.32+maxf(0,bank-6.7)*.365
+		h = lerpf(h,slope,(1-smoothstep(4,17,absf(x)))*smoothstep(-32,-19,z))
+		h -= 1.12*smoothstep(0,6,-z)*(1-smoothstep(6,20,-z))
 	h += smoothstep(19,66,absf(x))*(14+6*sin(z*.18))
-	h += smoothstep(43,93,-z)*(26+8*sin(x*.22))
+	h += smoothstep(68,115,-z)*(26+8*sin(x*.22))
 	var edge: float = minf(105-absf(x),minf(z+200,10-z))
 	return lerpf(WorldAtlas.sample(Vector2(x,z)),h,smoothstep(0,6,edge))
 
 
 func stone(p: Vector3,s: Vector3,green: bool=false,solid: bool=false) -> void:
-	var obj: MeshInstance3D = item(self,stone_shapes[rng.randi()%6],p,moss if green else rock)
-	obj.scale = s
-	obj.rotation.y = rng.randf_range(-.28,.28)
+	var mesh: Mesh = stones[rng.randi()%stones.size()]
+	var bounds: AABB = mesh.get_aabb()
+	var obj: MeshInstance3D = item(self,mesh,p,null)
+	obj.scale = s*2/bounds.size
+	obj.rotation.y = rng.randf_range(-.42,.42)
+	obj.position -= obj.basis*bounds.get_center()
+	if not green:
+		obj.material_override = cave if p.z > -10 else rock
 	if solid:
 		obj.create_trimesh_collision()
 
@@ -70,33 +79,62 @@ func _ready() -> void:
 	sky.sky_horizon_color = Color("ffefc6")
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("b1cdda")
-	env.ambient_light_energy = .34
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.ambient_light_color = Color("aec1d5")
+	env.ambient_light_energy = .36
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	env.glow_enabled = true
+	env.glow_hdr_threshold = .84
+	env.glow_hdr_scale = 1.45
 	env.fog_enabled = true
-	env.fog_light_color = Color("c4dfde")
-	env.fog_density = .00165
+	env.fog_light_color = Color("bad2df")
+	env.fog_density = .0022
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = .0012
+	env.volumetric_fog_length = 62
+	env.volumetric_fog_albedo = Color("fff1d5")
+	env.volumetric_fog_anisotropy = .64
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
 	env.fog_sky_affect = .22
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.13
-	env.adjustment_saturation = 1.18
+	env.adjustment_saturation = .94
 	env.fog_sun_scatter = .018
-	sky_light.rotation_degrees = Vector3(-52,-114,0)
-	sky_light.light_color = Color("fff0c6")
-	sky_light.light_energy = 1.21
+	sky_light.rotation_degrees = Vector3(-28,-143,0)
+	sky_light.light_color = Color("ffda98")
+	sky_light.light_energy = 3.15
+	sky_light.light_volumetric_fog_energy = .86
 	sky_light.shadow_enabled = true
+	for i: int in 3:
+		var shaft := SpotLight3D.new()
+		add_child(shaft)
+		shaft.position = Vector3(-7+i*1.75,15.4,-9-i*1.74)
+		shaft.look_at(Vector3(1+i*1.45,6,-3-i*1.2))
+		shaft.light_color = Color("ffdf9b")
+		shaft.spot_angle = 2.45+i*.56
+		shaft.spot_range = 26
+		shaft.spot_angle_attenuation = 1.7
+		shaft.light_energy = 3
+		shaft.light_volumetric_fog_energy = 1650
+
 	sky_light.directional_shadow_max_distance = 80
 	add_child(sky_light)
-	rock.albedo_texture = preload("res://assets/textures/cliff_rock.png")
-	rock.albedo_color = Color("87827c")
+	rock.albedo_texture = preload("res://awakening/rock_face_diff_1k.jpg")
+	rock.normal_enabled = true
+	rock.normal_texture = preload("res://awakening/rock_face_nor_gl_1k.jpg")
+	rock.albedo_color = Color("d0c7bb")
 	moss.albedo_texture = preload("res://assets/textures/moss_ground.png")
 	earth.albedo_texture = preload("res://assets/textures/moss_ground.png")
 	for mat: StandardMaterial3D in [rock,moss,earth]:
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
-		mat.uv1_scale = Vector3.ONE*.56
+		mat.uv1_scale = Vector3.ONE*.154
 		mat.roughness = .94
+	var backlight := DirectionalLight3D.new()
+	backlight.rotation_degrees = Vector3(-36,72,0)
+	backlight.light_color = Color("ffdcaa")
+	backlight.light_energy = .23
+	backlight.light_volumetric_fog_energy = 0
+	add_child(backlight)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j: int in 211:
@@ -110,57 +148,55 @@ func _ready() -> void:
 					st.add_index(idx)
 	st.generate_normals()
 	item(self,st.commit(),Vector3.ZERO,earth).create_trimesh_collision()
-	for k: int in 6:
-		var ball := SphereMesh.new()
-		ball.radius = 1
-		ball.height = 2
-		ball.radial_segments = 15
-		ball.rings = 9
-		var arrays: Array = ball.get_mesh_arrays()
-		var pts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-		for i: int in pts.size():
-			var v: Vector3 = pts[i]
-			pts[i] = v.sign()*Vector3(pow(absf(v.x),.72),pow(absf(v.y),.72),pow(absf(v.z),.72))*(1+.10*sin(v.x*7+k)*cos(v.z*6+v.y*7))
-		arrays[Mesh.ARRAY_VERTEX] = pts
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
-		stone_shapes.append(mesh)
+	cave = rock.duplicate()
+	cave.albedo_color = Color("637f8c")
+	cave.uv1_scale = Vector3.ONE*.35
+	earth.albedo_color = Color("c3aa88")
+	var set_node: Node3D = preload("res://awakening/Schist.glb").instantiate()
+	for m: MeshInstance3D in set_node.find_children("*","MeshInstance3D",true,false):
+		stones.append(m.mesh)
+	set_node.free()
 	var base: float = ground(0,0)
 	for side: int in [-1,1]:
 		for j: int in 5:
-			stone(Vector3(side*(6.4+j*.38),base+1,4-j*2),Vector3(4.4,5.6,2.55),false,true)
+			stone(Vector3(side*(5.45+j*.39),base+1,4-j*2),Vector3(4.4,5.6,2.55),false,true)
 		stone(Vector3(side*3.7,base+5.4,-1),Vector3(5.1,2.2,4.1),false,true)
 		for i: int in 22:
-			var p := Vector3(side*rng.randf_range(2.68,4.3),base+rng.randf_range(-.42,.23),rng.randf_range(-5,2))
-			stone(p,Vector3.ONE*rng.randf_range(.34,1.04),true)
-			plant(preload("res://assets/models/fern_clump.glb"),p+Vector3.UP*.38,.8)
+			var p := Vector3(side*rng.randf_range(3.25,5.3),base+rng.randf_range(-.55,-.14),rng.randf_range(-7,-2))
+			stone(p,Vector3.ONE*rng.randf_range(.45,1.17),true)
+			plant(preload("res://assets/models/fern_clump.glb"),p+Vector3.UP*.28,.64)
 	stone(Vector3(0,base+1,5),Vector3(6,5,2),false,true)
 	for j: int in 47:
 		var x: float = j*2.6-60
-		var h: float = 16+4*cos(x*.21)+rng.randf_range(1,6)
-		var p := Vector3(x,h*.5,-48-3*cos(x*.31))
-		stone(p,Vector3(5,h*.58,6),false,true)
-		stone(p+Vector3.UP*h*.56,Vector3(5,1.3,5.7),true)
+		var h: float = 27+6*cos(x*.21)+rng.randf_range(1,6)
+		var p := Vector3(x,h*.5,-75-3*cos(x*.31))
+		stone(p,Vector3(7,h*.66,8),false,true)
+		stone(p+Vector3.UP*h*.56,Vector3(7,2.1,7.7),true)
 	for i: int in 310:
 		var x: float = rng.randf_range(-77,77)
 		var z: float = rng.randf_range(-94,-6)
 		var y: float = ground(x,z)
-		if y<.5 or (absf(x)<10 and z> -57):
+		if y<.5 or (absf(x)<14 and z> -79):
 			continue
-		plant(preload("res://assets/models/tree_spruce_mature.glb") if i%3 else preload("res://assets/models/tree_birch_split.glb"),Vector3(x,y-.35,z),rng.randf_range(.74,1.82))
-	for p: Vector2 in [Vector2(-7,-10),Vector2(10,-14),Vector2(-14,-25),Vector2(16,-31)]:
-		plant(preload("res://assets/models/tree_oak_ancient.glb"),Vector3(p.x,ground(p.x,p.y)-.25,p.y),1.4)
+		plant(preload("res://assets/models/tree_spruce_mature.glb") if i%3 else preload("res://assets/models/tree_birch_split.glb"),Vector3(x,y-.35,z),rng.randf_range(1.02,2.45))
+	for p: Vector2 in [Vector2(-8,-12),Vector2(11,-15),Vector2(-20,-31),Vector2(23,-43),Vector2(-31,-55)]:
+		plant(preload("res://assets/models/tree_oak_ancient.glb"),Vector3(p.x,ground(p.x,p.y)-.25,p.y),3.12)
 	for i: int in 152:
-		var x: float = rng.randf_range(-23,23)
-		var z: float = rng.randf_range(-37,-4)
+		var x: float = rng.randf_range(-29,29)
+		var z: float = rng.randf_range(-64,-7)
 		var y: float = ground(x,z)
-		if y<.1 or absf(x)<1.8:
+		if y<.1 or absf(x)<5.6:
 			continue
 		plant(preload("res://assets/models/shrub_bush.glb") if i%4==0 else preload("res://assets/models/fern_clump.glb"),Vector3(x,y-.08,z),rng.randf_range(.5,1.45))
+	for i: int in 100:
+		var x: float = rng.randf_range(-28,28)
+		var z: float = rng.randf_range(-59,-43)
+		if absf(x-4.5)>4 and ground(x,z)>.2:
+			plant(preload("res://assets/models/shrub_bush.glb"),Vector3(x,ground(x,z)-.08,z),rng.randf_range(.95,2.42))
 	_river()
 	_growth()
 	for j: int in 9:
-		stone(Vector3(j*1.47-2,17.8+sin(j)*.64,-40.6),Vector3(2.1,1.15,2.02),j%2==0)
+		stone(Vector3(j*1.98-3,28.8+sin(j)*.84,-66.6),Vector3(3.4,1.67,2.44),j%2==0)
 	_life()
 
 
@@ -171,47 +207,56 @@ func _river() -> void:
 	uniform sampler2D waves: repeat_enable;
 	void fragment(){
 	vec3 n=texture(waves,UV*22.+vec2(TIME*.045,TIME*.016)).rgb;
-	vec2 p=UV*vec2(140.,380.);
+	vec2 p=UV*vec2(110.,240.);
 	float d=sin(p.y+sin(p.x*.62+TIME)*1.5+TIME*1.65)+sin(p.y*1.24+sin(p.x*1.8-TIME));
-	float streak=smoothstep(1.61,2.,d)*(.16+.13*sin(p.x+TIME));
-	ALBEDO=mix(vec3(.006,.047,.048),vec3(.03,.173,.15),n.r+d*.14)+vec3(streak);
+	d+=.42*sin(5.*p.x+TIME*.4+cos(.4*p.x+p.y*.13));
+	float streak=smoothstep(1.43,2.,d)*(.16+.13*sin(p.x+TIME));
+	EMISSION=vec3(.65,1.,.91)*(.044+streak*.46);
+	ALBEDO=mix(vec3(.006,.03,.038),vec3(.024,.14,.12),n.r+d*.14)+vec3(1.,.81,.52)*streak*.69;
 
-	NORMAL_MAP=n; NORMAL_MAP_DEPTH=.45; ROUGHNESS=.44; SPECULAR=.16;
+	NORMAL_MAP=n; NORMAL_MAP_DEPTH=.45; ROUGHNESS=.4; SPECULAR=.092;
 	}"""
 	water.set_shader_parameter("waves",preload("res://assets/textures/water_normal.png"))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(127,26)
-	item(self,plane,Vector3(0,0,-22),water)
+	item(self,plane,Vector3(0,0,-33),water)
 	var foam := ShaderMaterial.new()
 	foam.shader = Shader.new()
 	foam.shader.code = """shader_type spatial;
 	render_mode cull_disabled;
 	uniform sampler2D waves: repeat_enable;
+	uniform sampler2D strata: repeat_enable;
 	void vertex(){VERTEX.z+=.18*sin(VERTEX.y*2.+TIME*6.);}
 	void fragment(){
-	float f=texture(waves,vec2(UV.x*2.,UV.y*.43-TIME*.54)).r;
-	f+=.19*sin(32.*UV.x+sin(13.*UV.y-TIME*8.))+.14*sin(52.*UV.x+sin(UV.y*21.-TIME*13.));
+	float f=texture(waves,vec2(UV.x*2.,UV.y*.93-TIME*.84)).r;
+	float turbulence=texture(strata,vec2(UV.x*.4,UV.y*.81-TIME*.43)).r;
+	f+=.45*(turbulence-.44)+.17*sin(14.*UV.x+4.*turbulence+sin(9.*UV.y-TIME*5.));
 
-	ALBEDO=mix(vec3(.045,.16,.19),vec3(1.1,1.2,1.2),f*f);
+	ALBEDO=mix(vec3(.084,.18,.19),vec3(.86,.98,.99),f*f);
 	EMISSION=ALBEDO*.12; ALPHA=smoothstep(.03,.52,f)*smoothstep(0.,.085,min(UV.y,1.-UV.y))*smoothstep(0.,.2,min(UV.x,1.-UV.x));
 	}"""
+	foam.set_shader_parameter("strata",preload("res://awakening/rock_face_diff_1k.jpg"))
 	foam.set_shader_parameter("waves",preload("res://assets/textures/water_normal.png"))
 	for i: int in 8:
 		var falls := QuadMesh.new()
-		falls.size = Vector2(rng.randf_range(.7,2.1),19)
+		falls.size = Vector2(rng.randf_range(1.5,3.1),29)
 		falls.subdivide_depth = 25
-		item(self,falls,Vector3(1.5+i*.69,10.5+sin(i)*.25,-38+rng.randf_range(-.45,.45)),foam).rotation.x = -.19
-	for i: int in 16:
-		if i>=9:
-			break
+		item(self,falls,Vector3(1.2+i*.94,16.7+sin(i)*.23,-61+rng.randf_range(-.36,.36)),foam).rotation.x = -.19
+	for i: int in 25:
 		var pool := PlaneMesh.new()
-		pool.size = Vector2(5.1,1.9)
-		var z: float = -36+i*.91
-		item(self,pool,Vector3(4,maxf(.06,ground(4,z)+.23),z),foam).rotation.x = .42
+		pool.size = Vector2(5.6+sin(i*.7),3.4)
+		var z: float = -60+i*.91
+		item(self,pool,Vector3(4.6+sin(i*.4),maxf(.06,ground(4,z)+.23),z),water).rotation.x = .42
 		for side: int in [-1,1]:
-			stone(Vector3(4+side*2.7,ground(4,z),z),Vector3(1.3,.84,1.25),i%3==0)
+			stone(Vector3(4.6+sin(i*.4)+side*(2.8+.45*sin(i)),ground(4,z),z),Vector3(1.3,.84,1.25),i%3==0)
+	for i: int in 18:
+		var riffle := QuadMesh.new()
+		riffle.size = Vector2(2.6+.42*sin(i),5.6)
+		var z: float = -58+i*1.2
+		var x: float = 4.6+sin(i*.51)*1.18
+		item(self,riffle,Vector3(x,maxf(.1,ground(x,z)+.43),z),foam).rotation.x = -1.09
 	var spray := CPUParticles3D.new()
-	spray.position = Vector3(4,4.5,-35)
+	spray.position = Vector3(4,7,-58)
 	spray.amount = 175
 	spray.lifetime = 1.65
 	spray.direction = Vector3.UP
@@ -220,7 +265,7 @@ func _river() -> void:
 	spray.initial_velocity_max = 4.8
 	spray.gravity = Vector3.DOWN*5
 	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	spray.emission_box_extents = Vector3(2.6,.3,.8)
+	spray.emission_box_extents = Vector3(3.7,.3,1.2)
 	var mist := QuadMesh.new()
 	var vapor := StandardMaterial3D.new()
 	vapor.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -234,12 +279,12 @@ func _river() -> void:
 	fade.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0)])
 	vapor.albedo_texture = fade
 	mist.material = vapor
-	mist.size = Vector2.ONE*2.45
+	mist.size = Vector2.ONE*3.94
 	spray.mesh = mist
 	add_child(spray)
 	for i: int in 74:
 		var x: float = rng.randf_range(-26,26)
-		var z: float = -22-3*sin(x*.145)+rng.randf_range(-6,6)
+		var z: float = -33-3*sin(x*.145)+rng.randf_range(-10,10)
 		stone(Vector3(x,ground(x,z),z),Vector3.ONE*rng.randf_range(.31,1.06),i%4==0)
 
 
@@ -249,7 +294,7 @@ func _growth() -> void:
 	render_mode cull_disabled;
 	uniform sampler2D leaf: source_color;
 	void vertex(){VERTEX.x+=.072*(1.-UV.y)*sin(TIME*1.76+MODEL_MATRIX[3].x+MODEL_MATRIX[3].z);}
-	void fragment(){vec4 c=texture(leaf,UV);ALBEDO=c.rgb; ALPHA=c.a; ALPHA_SCISSOR_THRESHOLD=.43; if(!FRONT_FACING){NORMAL=-NORMAL;}}
+	void fragment(){vec4 c=texture(leaf,UV);ALBEDO=c.rgb*vec3(1.26,.89,.78)*(.91+.23*sin(MODEL_MATRIX[3].x*1.3)); ALPHA=c.a; ALPHA_SCISSOR_THRESHOLD=.43; if(!FRONT_FACING){NORMAL=-NORMAL;}}
 	"""
 	wind.set_shader_parameter("leaf",preload("res://assets/textures/grass_tuft.png"))
 	var grass := MultiMesh.new()
@@ -264,10 +309,11 @@ func _growth() -> void:
 		var x: float = rng.randf_range(-19,19)
 		var z: float = rng.randf_range(-36,-2.9)
 		var h: float = ground(x,z)
-		if h<.1 or (absf(x)<(1.5+absf(z)*.14) and z> -17):
+		if h<.1 or (absf(x)<.55 and z> -17):
 			continue
 		for j: int in 2:
-			grass.set_instance_transform(count,Transform3D(Basis(Vector3.UP,j*1.57+x),Vector3(x,h+.23,z)))
+			var growth: float = lerpf(.36,1.0,smoothstep(.4,3.4,absf(x)))*(.83+.19*cos(x*4+z))
+			grass.set_instance_transform(count,Transform3D(Basis(Vector3.UP,j*1.57+x).scaled(Vector3.ONE*growth),Vector3(x,h+.23*growth,z)))
 			count+=1
 	grass.visible_instance_count = count
 	var patch := MultiMeshInstance3D.new()
@@ -279,7 +325,7 @@ func _growth() -> void:
 		var x: float = rng.randf_range(-4,4)
 		var length: float = rng.randf_range(.45,1.24)+absf(x)*.39
 		var z: float = rng.randf_range(-4.6,-2.6)
-		var top: float = ground(0,0)+4.15
+		var top: float = ground(0,0)+4.05
 		var vine := CylinderMesh.new()
 		vine.height = length
 		vine.top_radius = .017
@@ -304,31 +350,19 @@ func form(parent: Node3D,p: Vector3,s: Vector3,c: Color,angle: float=0) -> MeshI
 
 
 func _life() -> void:
-	for x: float in [-2.2,-4.25,5.3]:
-		var z: float = -22-3*sin(x*.145)+10.25
-		var deer := Node3D.new()
+	for x: float in [-5.8,-2.55,7.4]:
+		var z: float = -33-3*sin(x*.145)+10.8
+		var deer: Node3D = preload("res://awakening/Stag.glb").instantiate()
 		add_child(deer)
-		deer.position = Vector3(x,ground(x,z)-.06,z)
-		deer.rotation.y = .6 if x<0 else 2.6
-		var fur := Color("b46a39")
-		deer.scale = Vector3.ONE*1.22
-		form(deer,Vector3(0,.88,0),Vector3(.73,.35,.245),fur)
-		form(deer,Vector3(-.68,1,0),Vector3(.12,.18,.11),Color.BISQUE,.42)
-		for side: int in [-1,1]:
-			for end: int in [-1,1]:
-				var leg: float = end*.46+side*.075
-				form(deer,Vector3(leg,.67,side*.14),Vector3(.13,.36,.102),fur,-end*.16)
-				form(deer,Vector3(leg,.28,side*.14),Vector3(.044,.34,.045),Color("68402a"),end*.08)
-		var neck := Node3D.new()
-		deer.add_child(neck)
-		neck.position = Vector3(.46,.93,0)
-		animals.append(neck)
-		form(neck,Vector3(.3,0,0),Vector3(.47,.15,.15),fur)
-		form(neck,Vector3(.81,-.08,0),Vector3(.245,.136,.124),fur,-.53)
-		form(neck,Vector3(1,-.2,0),Vector3(.063,.06,.075),Color("33261c"))
-		for side: int in [-1,1]:
-			form(neck,Vector3(.71,.084,side*.096),Vector3(.057,.16,.056),fur,.67)
-			form(neck,Vector3(.855,-.035,side*.116),Vector3.ONE*.023,Color.BLACK)
+		deer.position = Vector3(x,ground(x,z)-.035,z)
+		deer.rotation.y = 2.16 if x<0 else -2.22
+		deer.scale = Vector3.ONE*.59
+		var player: AnimationPlayer = deer.find_children("*","AnimationPlayer",true,false)[0]
+		var clip: String = "Eating" if x!=-2.55 else "Idle"
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		player.play(clip)
+		player.seek(absf(x)*.28,true)
+		player.speed_scale = .41+.027*absf(x)
 	for i: int in 28:
 		var root := Node3D.new()
 		add_child(root)
@@ -343,13 +377,11 @@ func _life() -> void:
 
 
 func animate(t: float) -> void:
-	for i: int in animals.size():
-		animals[i].rotation.z = -.88+.075*sin(t*2+i)+1.62*pow(maxf(0,sin(t*.53+i*3)),5)
 	for i: int in wings.size():
 		var node: Node3D = wings[i]
 		if i<9:
 			node.position = Vector3(fposmod((t-24)*4+i*1.9+55,120)-60,14+i%3+sin(i+t*.64),-35-i*1.65)
 		else:
-			node.position = Vector3(5*sin(t*.33+i*4),6.25+.66*sin(t*1.77+i),-5+2*sin(i+t*.71))
+			node.position = Vector3(5*sin(t*.33+i*4),8.75+.66*sin(t*1.77+i),-5+2*sin(i+t*.71))
 		for j: int in 2:
 			node.get_child(j).rotation.z = (1-2*j)*(.22+.78*sin(t*(6 if i<9 else 25)+i))
