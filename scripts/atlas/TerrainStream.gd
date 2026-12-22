@@ -8,7 +8,7 @@ var tiles: Dictionary[Vector2i, Node3D] = {}
 var pending: Dictionary[Vector2i, WorldAtlas] = {}
 var demand: Dictionary[Vector2i, int] = {}
 var focus := Vector2i(999, 999)
-var player: PlayerController
+var player: CharacterBody3D
 var terrain: Material
 var peak_commit_us: int = 0
 const TREE := preload("res://assets/models/tree_spruce_mature.glb")

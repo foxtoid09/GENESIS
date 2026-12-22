@@ -26,8 +26,11 @@ func _ready() -> void:
 	theme = GenesisTheme.get_theme()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-	var has_any_save := SaveSystem.get_latest_available_slot() != ""
-	continue_item.disabled = not has_any_save
+	continue_item.disabled = true
+	continue_item.hide()
+	$Foreground/NavStack/LoadGameItem.hide()
+	$Foreground/FooterRight.hide()
+	$Foreground/FooterLeft.hide()
 
 	settings_menu.visible = false
 	save_load_panel.visible = false
@@ -47,20 +50,31 @@ func _ready() -> void:
 	_setup_audio()
 	_focus_default_item()
 	_play_intro_reveal()
+	if "--opening-qa" in OS.get_cmdline_user_args():
+		await get_tree().create_timer(1.6).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("user://opening_menu.png")
+		if get_tree().has_meta("opening_started"):
+			print("MENU RETURN PASS")
+			get_tree().quit()
+		else:
+			get_tree().set_meta("opening_started",true)
+			new_game_item.pressed.emit()
 
 
 func _sync_backdrop_mode() -> void:
-	var use_static := SettingsManager.menu_static_bg and FileAccess.file_exists("res://assets/textures/menu_fallback.png")
-	bg_container.visible = not use_static
-	static_fallback.visible = use_static
-	if use_static:
-		static_fallback.texture = load("res://assets/textures/menu_fallback.png") as Texture2D
+	bg_container.hide()
+	bg_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	static_fallback.show()
+	static_fallback.modulate = Color(.55,.6,.58)
+	static_fallback.texture = load("res://awakening/valley.png")
 
 
 func _setup_audio() -> void:
-	var st := load("res://assets/audio/menu_ambience.wav") as AudioStream
+	var st := load("res://awakening/leaves.wav") as AudioStream
 	if st and ambience_player:
 		ambience_player.stream = st
+		ambience_player.volume_db = -21
 		if AudioServer.get_bus_index("Ambient") >= 0:
 			ambience_player.bus = "Ambient"
 		ambience_player.finished.connect(ambience_player.play)
@@ -133,7 +147,6 @@ func _on_slot_loaded(slot_name: String) -> void:
 
 
 func _on_new_game_pressed() -> void:
-	QuestManager.reset_for_new_game()
 	GameState.start_new_game()
 
 
@@ -161,7 +174,7 @@ func _on_credits_close_pressed() -> void:
 
 func _on_subscreen_closed() -> void:
 	foreground.visible = true
-	continue_item.disabled = SaveSystem.get_latest_available_slot() == ""
+	continue_item.disabled = true
 	_focus_default_item()
 
 

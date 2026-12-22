@@ -1,5 +1,10 @@
 # GAME_DESIGN.md — GENESIS
 
+## Current direction — Awakening
+
+Humans have been petrified. Wildlife and forests have continued without them. New Game opens in a cave overlooking an inhabited river valley. The first minute gives the player sight, movement and the sounds of the valley. Keep technology, quests and UI out of this opening. Earlier chamber and settlement plans below describe the archived chapter.
+
+
 **Humanity ended. Life did not.**
 
 ## 1. Scientific survival and rebuilding

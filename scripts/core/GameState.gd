@@ -37,7 +37,7 @@ func start_new_game() -> void:
 	near_workbench = false
 	pending_load_slot = ""
 	session_playtime_sec = 0.0
-	get_tree().change_scene_to_file(WORLD_SCENE_PATH)
+	get_tree().change_scene_to_file("res://awakening/Awakening.tscn")
 
 
 func return_to_main_menu() -> void:

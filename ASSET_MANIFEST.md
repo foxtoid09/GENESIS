@@ -70,3 +70,9 @@ godot_console.exe --windowed --resolution 1280x720 --path . tools/CastQaRunner.t
 ## Age I / field equipment
 
 FieldModels.gd builds the timber shelter, clay vessels, hearth, kiln, raised bed and Haven water house deterministically at runtime. Shared local textures are bark_hardwood.png, cliff_rock.png and forest_soil.png. Gathering and crop stages reuse the existing project models referenced by ItemDatabase.gd and FieldLab.gd. No external services or new paid assets. Regenerate the rendered views under tools/screenshots/science with tests/ScienceRunner.tscn and the atlas and traversal views with tests/AtlasRunner.tscn.
+
+## Awakening
+
+Run python tools/awakening_sound.py with NumPy and SciPy to recreate six original synthetic WAV layers and cues. Valley.gd uses project foliage, textures, seeded meshes, multi-instance grass, shader water, spray and animated animal forms. Hands.gd builds the bare articulated hands. Shell.gd draws the fracture overlay. The menu image awakening/valley.png is a capture from the 58.4 second QA frame. The opening itself renders live.
+
+On Windows with the Godot 4.8 stable release template installed, create the builds directory and run godot_console --headless --path . --export-release "Windows Desktop" builds/GENESIS.exe. The preset embeds the pack in one unsigned Windows x64 executable.

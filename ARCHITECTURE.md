@@ -1,5 +1,10 @@
 # ARCHITECTURE.md — GENESIS Technical Architecture
 
+## Awakening entry path
+
+GameState.start_new_game opens awakening/Awakening.tscn. OpeningCutsceneController owns the timeline, input gate and temporary low-pass bus. Valley builds the central cell and wildlife. TerrainStream accepts a CharacterBody3D and keeps the existing outer atlas. The original MainGame scene, save data and survival systems stay separate. Continue and Load are hidden. Use F6 to replay, Space or Esc to skip and Esc in free movement to return. The --opening-qa user argument drives a single pass from the menu and records frames in user data. Use isolated APPDATA for tests.
+
+
 ## 1. Architectural Principles
 - **Composition over Inheritance:** Player, interactables, and entities compose modular child nodes (`InteractionDetector`, `FootstepEmitter`, `RetroSettingsApplier`) rather than deep class hierarchies.
 - **Signals & Explicit Interfaces:** Interactables expose a shared `Interactable` component/class or `interact(actor: Node3D)` contract and emit `interacted` signals.

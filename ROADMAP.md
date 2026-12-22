@@ -1,5 +1,10 @@
 # GENESIS scientific survival roadmap
 
+## Nature pivot — Milestone 1
+
+The current milestone covers only the in-engine Awakening and continuous handoff to free movement. Legacy survival systems remain available for later integration. Earlier roadmap below is on hold.
+
+
 - [x] S0. Audit and transition. See WORLD_PLAN.md and GAME_DESIGN.md.
 - [x] S1. Five-region geography, bounded streaming, continuity, precision, memory and traversal tests.
 - [ ] S2. Prove the first Overgrowth chain from gathering to a productive Haven. Target one square kilometre, 15-20 connected inventions and 45-90 minutes of meaningful play. Validate duration and density with playtests before expanding.

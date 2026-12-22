@@ -89,3 +89,9 @@ Godot 4.8 windowed 1280 × 720, Intel Arc, isolated user data. Headless reimport
 Haven's 120-frame sample had 16.82 ms median, 20.55 ms p95 and 44.35 ms peak. AtlasRunner repeated the crossing and distant save with 388 edge checks, 24–25 streamed cells and static memory deltas of 5.30–12.05 MiB over partial startup. Spreading deposits across frames limited observed site work to 2.08 ms per frame in this traversal. Main-thread tile installation still peaked at 38.51 ms. Profile collision and instance construction before expansion.
 
 The 5 × 5 cell resource footprint covers about 1.10 km². The designed activities remain concentrated around the chapter stream, relay and Haven. Neither sustained density nor 45–90 minutes of enjoyable unaided play has been established. Production is station-based and settlement development is limited to one upgrade. No later ages were implemented.
+
+## Nature pivot M1 — Awakening
+
+Checkpoint codex/before-awakening retains the old entry path. New Game opens a live 58-second first-person scene with layered filtered ambience, cracking stone, cave and river, bare articulated hands, a title and same-camera movement. No survival panels, quests or electronic props in this scene. Existing game systems remain in the project.
+
+Inspected ten release frames and the menu. Lowered the bank to bring the deer into view, adjusted waterfall coverage, added spray and hand lighting and imported the missing menu capture. Exported the Windows x64 embedded-pack release and checked the desktop copy against the build hash. Its menu-to-menu QA run walked 2.34 m after handoff, exercised replay and skip and logged both pass markers. Godot 4.8 windowed legacy tests passed 51/51. Synthetic audio was not auditioned. Wildlife uses looping poses, the shell uses viewport polygons and the opening focuses on exploration only.
