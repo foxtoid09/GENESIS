@@ -234,8 +234,8 @@ static func _setup_haven_settlement(world: OvergrowthWorld) -> void:
 		{"item_id": "scrap_metal", "qty": 2},
 	])
 
-	# Four Haven NPCs: Elias, Lyra (Benchmark Animated Rig), Silas, Nara
-	_spawn_npc(haven, "npc_elias", "Elias", "Haven Leader", Color(0.32, 0.38, 0.28), center + Vector3(-2.2, 0.05, 0.5), [Vector3(0, 0, 0), Vector3(1.4, 0, -1.6)], [])
+	# Four Haven NPCs: Elias, Lyra, Silas, Nara
+	_spawn_npc(haven, "npc_elias", "Elias", "Haven Leader", Color(0.32, 0.38, 0.28), center + Vector3(-2.2, 0.05, 0.5), [Vector3(0, 0, 0), Vector3(1.4, 0, -1.6)], [], "res://assets/models/npc_elias.glb", 0.0)
 	var lyra := _spawn_npc(haven, "npc_lyra", "Lyra", "Archivist Explorer", Color(0.24, 0.44, 0.48), center + Vector3(0.4, 0.05, -4.0), [Vector3(0, 0, 0), Vector3(-1.5, 0, 0.4)], [], "res://assets/models/npc_lyra.glb", 0.0)
 	lyra.name = "NpcLyra"
 	_spawn_npc(haven, "npc_silas", "Silas", "Mechanic & Trader", Color(0.48, 0.34, 0.22), center + Vector3(2.2, 0.05, 1.4), [], [
@@ -244,12 +244,12 @@ static func _setup_haven_settlement(world: OvergrowthWorld) -> void:
 		{"item_id": "battery_cell", "qty": 1},
 		{"item_id": "repair_kit", "qty": 1},
 		{"item_id": "scattergun_ind", "qty": 1},
-	])
+	], "res://assets/models/npc_silas.glb", 0.0)
 	_spawn_npc(haven, "npc_nara", "Nara", "Healer & Biologist", Color(0.22, 0.46, 0.36), center + Vector3(-1.4, 0.05, 3.2), [], [
 		{"item_id": "medkit_basic", "qty": 1},
 		{"item_id": "water_purified", "qty": 2},
 		{"item_id": "ration_pack", "qty": 2},
-	])
+	], "res://assets/models/npc_nara.glb", 0.0)
 
 
 static func _setup_halo_observation_station(world: OvergrowthWorld) -> void:
@@ -376,8 +376,8 @@ static func _spawn_npc(
 	pos: Vector3,
 	patrol: Array[Vector3],
 	stock: Array[Dictionary],
-	m_path: String = "res://assets/models/npc_settler.glb",
-	yaw_off_deg: float = 180.0
+	m_path: String,
+	yaw_off_deg: float
 ) -> NpcController:
 	var npc := NpcController.new()
 	npc.npc_id = nid

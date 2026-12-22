@@ -84,7 +84,7 @@ func _build_reconstruction_scene() -> void:
 	_ghost_root.add_child(ramp)
 
 	# Two translucent holographic Archivist/Operator silhouettes
-	var npc_sc := load("res://assets/models/npc_settler.glb") as PackedScene
+	var npc_sc := load("res://assets/models/npc_archivist.glb") as PackedScene
 	if npc_sc:
 		for spec in [[Vector3(-1.3, 0.05, 0.6), 35.0], [Vector3(1.1, 0.05, 0.4), -45.0]]:
 			var g := npc_sc.instantiate()

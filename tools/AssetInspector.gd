@@ -4,10 +4,15 @@ extends Control
 ## live polygon/material/texture stats, scale reference bar, and AnimationPlayer playback.
 
 const INSPECT_ASSETS: Array[Dictionary] = [
-	{"name": "Lyra (Benchmark NPC)", "path": "res://assets/models/npc_lyra.glb", "scale": 1.0, "cam_dist": 2.35, "cam_y": 0.92},
+	{"name": "Lyra", "path": "res://assets/models/npc_lyra.glb", "scale": 1.0, "cam_dist": 2.85, "cam_y": 0.89},
 	{"name": "Genesis Service Pistol", "path": "res://assets/models/weapon_service_pistol.glb", "scale": 1.0, "cam_dist": 0.44, "cam_y": 0.04},
 	{"name": "First-Person Arms + Pistol", "path": "res://assets/models/fp_rig_arms.glb", "scale": 1.0, "cam_dist": 0.92, "cam_y": 0.0, "attach_pistol": true, "hide_floor": true},
-	{"name": "Legacy Settler NPC (Before)", "path": "res://assets/models/npc_settler.glb", "scale": 1.0, "cam_dist": 2.35, "cam_y": 0.92},
+	{"name": "Legacy Settler NPC (Before)", "path": "res://assets/models/npc_settler.glb", "scale": 1.0, "cam_dist": 2.85, "cam_y": 0.89},
+	{"name": "Archivist", "path": "res://assets/models/npc_archivist.glb", "scale": 1.0, "cam_dist": 2.85, "cam_y": 0.89},
+	{"name": "Scavenger", "path": "res://assets/models/npc_scavenger.glb", "scale": 1.0, "cam_dist": 2.85, "cam_y": 0.89},
+	{"name": "Nara", "path": "res://assets/models/npc_nara.glb", "scale": 1.0, "cam_dist": 2.85, "cam_y": 0.89},
+	{"name": "Silas", "path": "res://assets/models/npc_silas.glb", "scale": 1.0, "cam_dist": 2.85, "cam_y": 0.89},
+	{"name": "Elias", "path": "res://assets/models/npc_elias.glb", "scale": 1.0, "cam_dist": 2.85, "cam_y": 0.89},
 ]
 
 @onready var sub_vp: SubViewport = $SubViewportContainer/SubViewport

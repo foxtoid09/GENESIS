@@ -1,7 +1,7 @@
 """Blender 5.3.0 headless script to author Batch B Quality Benchmark .glb assets:
 1) weapon_service_pistol.glb (Sculta CAD + 1024px PBR textures + rigged slide/trigger/mag animations)
 2) fp_rig_arms.glb (Anatomical exploration suit arms & 10-finger gloved hands + pistol animations)
-3) npc_lyra.glb (Lyra stylized PS2 humanoid + Sculta props + 1024px PBR textures + humanoid animations)
+3) npc_lyra_legacy.glb (Lyra stylized PS2 humanoid + Sculta props + 1024px PBR textures + humanoid animations)
 """
 import math
 from pathlib import Path
@@ -759,7 +759,7 @@ def generate_fp_arms() -> None:
 
 
 # ==============================================================================
-# 3. HAVEN NPC BENCHMARK: LYRA (npc_lyra.glb) — 1.68m Athletic Explorer
+# 3. HAVEN NPC BENCHMARK: LYRA (npc_lyra_legacy.glb) — 1.68m Athletic Explorer
 # ==============================================================================
 def add_skinned_box(
     bm: bmesh.types.BMesh,
@@ -1199,7 +1199,7 @@ def generate_lyra() -> None:
     bake_action_to_nla(arm_obj, "walk", lyra_walk)
     bake_action_to_nla(arm_obj, "talk_gesture", lyra_talk_gesture)
 
-    export_glb(MODEL_DIR / "npc_lyra.glb", [arm_obj, lyra_obj])
+    export_glb(MODEL_DIR / "npc_lyra_legacy.glb", [arm_obj, lyra_obj])
 
 
 def clamp01(x: float) -> float:
@@ -1209,4 +1209,5 @@ def clamp01(x: float) -> float:
 if __name__ == "__main__":
     generate_service_pistol()
     generate_fp_arms()
-    generate_lyra()
+    # The live cast is built separately by generate_cast.py.
+    # Call generate_lyra() explicitly for the legacy comparison model.

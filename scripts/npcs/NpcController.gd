@@ -9,8 +9,8 @@ signal talk_requested(npc: NpcController)
 @export var role_title: String = "Haven Leader"
 @export var faction_name: String = "The Settlers"
 @export var coat_tint: Color = Color(0.28, 0.36, 0.30)
-@export var model_path: String = "res://assets/models/npc_settler.glb"
-@export var model_yaw_offset_deg: float = 180.0
+@export var model_path: String = "res://assets/models/npc_elias.glb"
+@export var model_yaw_offset_deg: float = 0.0
 @export var trade_stock: Array[Dictionary] = []
 @export var patrol_offsets: Array[Vector3] = []
 
@@ -153,7 +153,7 @@ func _physics_process(delta: float) -> void:
 			var flat := _player_ref.global_position - global_position
 			flat.y = 0.0
 			if flat.length_squared() > 0.01:
-				rotation.y = lerp_angle(rotation.y, atan2(-flat.x, -flat.z), clampf(delta * 5.0, 0.0, 1.0))
+				rotation.y = lerp_angle(rotation.y, atan2(flat.x, flat.z), clampf(delta * 5.0, 0.0, 1.0))
 	elif not patrol_offsets.is_empty():
 		if _pause_timer > 0.0:
 			_pause_timer -= delta
@@ -170,7 +170,7 @@ func _physics_process(delta: float) -> void:
 				var dir := flat.normalized()
 				velocity.x = dir.x * 1.45
 				velocity.z = dir.z * 1.45
-				rotation.y = lerp_angle(rotation.y, atan2(-dir.x, -dir.z), clampf(delta * 5.0, 0.0, 1.0))
+				rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), clampf(delta * 5.0, 0.0, 1.0))
 
 	move_and_slide()
 	_update_animation_state(delta)

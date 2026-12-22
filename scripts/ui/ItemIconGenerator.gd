@@ -21,7 +21,8 @@ static func is_cached(item_id: String) -> bool:
 
 
 static func warm_all_async(tree: SceneTree, on_done: Callable = Callable()) -> void:
-	if _warmed:
+	# The headless dummy renderer cannot read viewport textures.
+	if _warmed or DisplayServer.get_name() == "headless":
 		if on_done.is_valid():
 			on_done.call()
 		return

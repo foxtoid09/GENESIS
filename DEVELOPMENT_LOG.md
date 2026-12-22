@@ -65,3 +65,11 @@
     - Upgraded [WeaponViewModel.gd](scripts/combat/WeaponViewModel.gd) with rigged `fp_rig_arms.glb`, `BoneAttachment3D` (`WeaponSocket.R`) synchronized mechanical slide/trigger/magazine animations (`pistol_idle`/`walk`/`sprint`/`fire`/`reload`/`equip`/`[V] inspect`), and a dedicated Layer-2 transparent `SubViewport` overlay + camera-linked key/rim lighting eliminating wall clipping.
   - **Verified Benchmark QA:** **51/51 PASS** in `TestRunner.tscn` (0 failures, 0 script/scene errors), `15` studio & in-game benchmark screenshots captured via `tools/BenchmarkQaRunner.tscn` and inspected, plus `UiQaRunner.tscn` refreshed (`UIQA_EXIT=0`). **Stopped at Batch B Approval Gate awaiting director sign-off before Batch C/D/E.**
 - **Status:** Character/Weapon Overhaul Batch A & B benchmark complete and awaiting visual approval gate before Batch C (Elias, Silas, Nara), Batch D (Scattergun, Shock Baton, Strider, Sentinel, Hollow), and Batch E polish.
+
+## Haven cast and faction models
+
+- Replaced the shared Haven visuals with four dedicated +Z rigs at zero yaw. Updated patrol and interaction facing, switched Echo silhouettes to the Archivist, and added both faction models to the inspector. The old Settler remains available for studio comparison.
+- Replaced the initial procedural bodies with six CC0 MakeHuman pedestrians from Revline. Added a source manifest, meshoptimizer reduction, garment recoloring, custom field gear, a direct GLB exporter and a two-link walk solver. See [asset manifest](ASSET_MANIFEST.md) for dimensions and build commands.
+- Added [cast checks](tests/check_cast.gd) and [capture runner](tools/CastQaRunner.tscn). Reviewed all 35 final PNGs in [cast screenshots](tools/screenshots/cast), including all four residents in the running Haven scene. Revised shoulder seams, clothing, hair, face alignment and boot motion after inspection.
+- Godot 4.8.stable reimported the GLBs headlessly. All six imported rigs passed clip seam checks and stayed below 0.8 mm planted ankle error sampled at 120 Hz during straight steady patrol. Turning, collisions and state transitions are outside this measurement.
+- Windowed TestRunner passed 51/51 with zero errors. Headless passed 48 with three mouse checks skipped and zero errors after avoiding dummy-renderer icon readback and stopping the quest sound during test teardown.

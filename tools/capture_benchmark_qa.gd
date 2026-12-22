@@ -27,27 +27,27 @@ func _run() -> void:
 
 	# 1. LYRA — Front, 3/4, Side, Face Closeup, Wireframe, Walk Animation Frame
 	insp.load_asset_index(0)
-	insp.set_camera_view(180.0, -4.0, 2.35, 0.90) # Blender +Y -> Godot -Z forward -> yaw 180 looks straight at Front!
+	insp.set_camera_view(0.0, -4.0, 2.83, 0.89)
 	await _snap(vp, out_dir + "/bench_lyra_front.png")
 
-	insp.set_camera_view(145.0, -10.0, 2.25, 0.92)
+	insp.set_camera_view(35.0, -10.0, 2.83, 0.92)
 	await _snap(vp, out_dir + "/bench_lyra_3q.png")
 
-	insp.set_camera_view(90.0, -4.0, 2.25, 0.90)
+	insp.set_camera_view(90.0, -4.0, 2.83, 0.90)
 	await _snap(vp, out_dir + "/bench_lyra_side.png")
 
-	insp.set_camera_view(162.0, -2.0, 0.72, 1.54)
+	insp.set_camera_view(18.0, -2.0, 0.72, 1.54)
 	await _snap(vp, out_dir + "/bench_lyra_face_closeup.png")
 
 	insp.wire_btn.button_pressed = true
-	insp.set_camera_view(145.0, -10.0, 2.25, 0.92)
+	insp.set_camera_view(35.0, -10.0, 2.83, 0.92)
 	await _snap(vp, out_dir + "/bench_lyra_wireframe.png")
 	insp.wire_btn.button_pressed = false
 
 	insp._play_anim("walk")
 	insp._on_slider_scrubbed(0.25)
 	insp._on_play_toggled()
-	insp.set_camera_view(130.0, -8.0, 2.30, 0.88)
+	insp.set_camera_view(50.0, -8.0, 2.83, 0.88)
 	await _snap(vp, out_dir + "/bench_lyra_walk_pose.png")
 
 	# 2. GENESIS SERVICE PISTOL — Idle 3/4 & Side

@@ -196,5 +196,10 @@ func _run_tests() -> void:
 		game.queue_free()
 		await get_tree().process_frame
 
+	# Allow the dummy audio driver to release queued WAV playbacks after teardown.
+	if DisplayServer.get_name() == "headless":
+		QuestManager._sfx_player.stop()
+		await get_tree().create_timer(0.25, true, false, true).timeout
+
 	print("=== Completed with %d failure(s) ===" % _failures)
 	get_tree().quit(1 if _failures > 0 else 0)

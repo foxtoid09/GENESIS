@@ -35,3 +35,34 @@ Built via Blender 5.3.0 headless Python:
 ## Typography & Fallback Imagery (`assets/fonts/`, `assets/textures/`)
 - **Fonts (SIL Open Font License 1.1):** `Barlow-Bold.ttf`, `Barlow-Medium.ttf`, `BarlowCondensed-Bold.ttf`, `BarlowCondensed-SemiBold.ttf`, `IBMPlexSans.ttf`, `IBMPlexMono-Regular.ttf`.
 - **Menu Fallback:** `menu_fallback.png` (captured Overgrowth & Halo vista for low-end static backdrop toggle).
+
+## Haven and faction cast
+
+[Studio lineup](tools/screenshots/cast/lineup.png) · [Generator](tools/generate_cast.py) · [Godot captures](tools/screenshots/cast)
+
+The source characters are [Revline pedestrians](https://github.com/afraprg/revline/tree/bb0160de9f7f69a4701146080eb53e7d7553c44c/client/assets/characters), assembled from MakeHuman team MPFB 2 and MakeHuman system assets. Revline [identifies the pedestrian assets as CC0 1.0](https://github.com/afraprg/revline/blob/bb0160de9f7f69a4701146080eb53e7d7553c44c/docs/ASSETS.md). See also the [MakeHuman bundled asset license](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md#c-the-license-for-the-bundled-assets). Only the six GLB and WebP pairs listed in [the SHA-256 manifest](tools/cast_sources.json) are inputs. No third-party game code or animation files are shipped.
+
+| File in assets/models | Revline source | Height | Triangles | Use |
+|---|---|---:|---:|---|
+| npc_elias.glb | m-old-caucasian | 1.775 m | 4,237 | Haven leader |
+| npc_lyra.glb | f-young-caucasian | 1.695 m | 4,404 | Archivist explorer |
+| npc_silas.glb | m-middle-asian | 1.735 m | 4,234 | Mechanic and trader |
+| npc_nara.glb | f-middle-african | 1.685 m | 4,353 | Healer and biologist |
+| npc_scavenger.glb | m-young-caucasian | 1.770 m | 4,490 | Reclaimer, inspector only |
+| npc_archivist.glb | m-middle-african | 1.750 m | 4,258 | Scholar and Echo silhouette |
+
+The build reduces the original high-detail meshes with separate triangle budgets for the eyes, brows, skin, hair, clothes and shoes. It fits the 53-joint skins to a neutral stance, recolors garment UV islands, adds field equipment and bakes four original looping clips. The GLBs include 512x512 character and 256x256 equipment textures, matte materials and a small emissive scanner display on Lyra. Godot extracts the field and gear PNGs on import. The legacy Blender benchmark generator no longer writes to the live Lyra path.
+
+Feet rest at Y=0 and the characters face +Z. The controller loops idle_breathing, idle_look, walk and talk_gesture. The walk is sampled at 60 Hz for 1.45 m/s and a 0.8-second cycle. Regenerate it if changing patrol speed.
+
+The game runs offline with the checked-in assets. Rebuilding requires Python 3.13, Pillow 11.1.0, NumPy 2.1.3, SciPy 1.15.2 and Node 24. The first build fetches the pinned sources into the build cache. Subsequent builds reuse verified files.
+
+```powershell
+$env:GENESIS_CAST_CACHE = Join-Path $env:TEMP 'genesis_internet'
+npm install --prefix $env:GENESIS_CAST_CACHE meshoptimizer@0.25.0 --ignore-scripts --no-audit --no-fund
+python tools/generate_cast.py
+godot_console.exe --headless --editor --quit --path .
+godot_console.exe --headless --path . --script tests/check_cast.gd
+godot_console.exe --windowed --resolution 1280x720 --path . tests/TestRunner.tscn
+godot_console.exe --windowed --resolution 1280x720 --path . tools/CastQaRunner.tscn
+```
