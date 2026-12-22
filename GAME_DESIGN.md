@@ -1,7 +1,16 @@
 # GAME_DESIGN.md — GENESIS
 
-## 1. High Concept
-First-person 3D open-world survival action RPG set in the aftermath of **Project Genesis**, an autonomous bio-synthetic ecosystem engine that outlived its creators.
+**Humanity ended. Life did not.**
+
+## 1. Scientific survival and rebuilding
+
+347 years after the collapse, G-017 wakes with fragments of a scientific education. What can a survivor prove, make, then teach someone else? A discarded cup beside a dead relay matters as much as a functioning weapon. Follow water, collect samples, compare their properties, make tools, establish a field camp, then use an Echo to recover a lost craft. Bring the result to Haven and see a public water supply replace individual scavenging.
+
+Knowledge persists when supplies run out. A discovery needs evidence and an explanation. A recipe needs actual inputs and equipment. A public improvement needs a working demonstration. Failure should identify a missing condition and preserve scarce samples. Keep hazardous processes abstract. No XP gates on scientific ideas.
+
+Elias coordinates supplies, Lyra surveys, Silas develops machines and Nara leads agriculture and health. MIRA's records can conflict with local practice. Leave EDEN, the origin of the inhabitants and G-016 unresolved in the opening. Later decisions should ask who controls productive infrastructure and who benefits from it. Combat protects expeditions and remains optional for learning.
+
+**Long arc.** Primitive tools and crops support metallurgy. Metal tools and glass support controlled chemistry. Conductors and insulation enable electrical distribution. Power and transport enable industry. Computing, robotics and restored archives culminate in New Genesis. Branches can converge at shared prerequisites without forcing a single research order.
 
 ## 2. Player Fantasy & Tone
 - **Atmosphere:** Quiet wonder punctuated by industrial dread and mysterious ancient technology.

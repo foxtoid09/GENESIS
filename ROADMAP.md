@@ -1,4 +1,18 @@
-# ROADMAP.md — GENESIS Development Milestones
+# GENESIS scientific survival roadmap
+
+- [x] S0. Audit and transition. See WORLD_PLAN.md and GAME_DESIGN.md.
+- [ ] S1. Five-region geography, bounded streaming, continuity, precision, memory and traversal tests.
+- [ ] S2. Prove the first Overgrowth chain from gathering to a productive Haven. Target one square kilometre, 15-20 connected inventions and 45-90 minutes of meaningful play. Validate duration and density with playtests before expanding.
+- [ ] S3. Prove metallurgy, glass, workshops and specialist production.
+- [ ] S4. Rustlands and chemistry. Introduce laboratories, pigments, medicine and fertilizers through safe simulation.
+- [ ] S5. Drowned City, generation, distribution, radio and refrigeration.
+- [ ] S6. Silent Peaks, engines, rail logistics and industrial automation.
+- [ ] S7. Origin, computing, robotics, biotechnology and civilization decisions.
+- [ ] S8. Populate tested travel corridors, optimize, complete story and accessibility, play through and package.
+
+Each batch needs a local checkpoint, runtime tests, save round trip, screenshots and a performance check. Do not advance an age on the strength of a menu alone.
+
+## Preserved chapter baseline
 
 - [x] **Milestone 0 — Environment and Planning**
   - [x] Inspect hardware, Python, Git, Blender 5.3.0, ffmpeg.
@@ -37,6 +51,3 @@
   - [x] Reference-accurate Main Menu (`G E N E S I S`, smooth horizontal vignette shader, dedicated `MainMenuBackdrop` 3D Overgrowth + Halo vista, `menu_ambience.wav` + tactile UI SFX, static low-end fallback).
   - [x] Complete 7-category `SettingsMenu` (with Apply/Revert/Reset/10s display rollback + 6 AudioBuses), `SaveLoadPanel` (`autosave` + `slot_0..2`), `PauseMenu`, `ConfirmDialog`, minimal contextual `HudController`, 3D Sculta `ItemIconGenerator` + stack-splitting `InventoryPanel`, lower-third `DialogueUI`, `QuestJournalPanel`, and `IBMPlexMono` Terminal Reader.
   - [x] Verified **44/44 PASS** in `TestRunner.tscn` + multi-res `720p/1080p/1440p` & full-screen UI QA captures (`UiQaRunner.tscn`).
-- [ ] **Milestone 6 — Full Vertical Slice (~500×500m Overgrowth Expansion & Underground Facility)**
-- [ ] **Milestone 7 — Expansion**
-- [ ] **Milestone 8 — Release Preparation**
