@@ -41,3 +41,13 @@ Main (Scene Root / SubViewport Container)
 ## Scientific world extension
 
 See [World plan](WORLD_PLAN.md). WorldAtlas owns the metre-to-cell conversion and deterministic relief. TerrainStream keeps the chapter cell resident plus up to 25 terrain cells. Two independent numeric jobs run through WorkerThreadPool. Main-thread installation is limited to one completed job per frame during travel. Loading a remote save prepares its destination synchronously. The camera's 220 m far plane fits inside the two-cell ring. AtlasRunner exercises walk input, sample agreement, cell retirement, remote restoration and static memory sampling.
+
+## World streaming and field science
+
+The authored Overgrowth cell remains resident. TerrainStream accepts WorldAtlas numeric jobs, commits at most one finished worker tile per frame and signals collision-ready cells. Destination preparation can also run synchronously. FieldLab tracks live targets separately from cell mutations. It drops pending spawn queues with retired cells and budgets about one millisecond per frame for additional deposits, checking after each spawn. All scene instantiation stays on the main thread. See [world plan](WORLD_PLAN.md) for expansion boundaries.
+
+Discovery resources form the dependency graph. The Science tab reads requirements, pack state and workstation proximity from FieldLab. InventoryComponent.exchange tries the complete change in a separate pack before publishing it. Placement rechecks costs, corners, water, settlement reservations and overlap at confirmation. Jobs consume inputs on start, retain results until collection succeeds and use elapsed simulation time. The stone edge and axe persist as acquired capabilities. The axe changes wood yield and the edge permits seed gathering. Neither occupies a weapon slot.
+
+Version 2 saves include the clock, discoveries, attempts, Nara consultation, stable building counter and modified cells. Each cell stores spent site timers and structure records with transforms, jobs and cooldowns. Version 1 loads with empty field state. Keep the seed and site order stable until a migration is provided. Respawning the whole generated landscape from serialized meshes is unnecessary.
+
+Run tests/TestRunner.tscn, tests/AtlasRunner.tscn and tests/ScienceRunner.tscn separately in a windowed debug build with an isolated user data directory. Require explicit PASS output and inspect errors. The science fixture uses the real gameplay scene, supplies a fuse, moves between field sites, invokes interactions and advances time. It tests the production chain independently of travel time and combat.

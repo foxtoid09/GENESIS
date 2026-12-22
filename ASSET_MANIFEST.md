@@ -66,3 +66,7 @@ godot_console.exe --headless --path . --script tests/check_cast.gd
 godot_console.exe --windowed --resolution 1280x720 --path . tests/TestRunner.tscn
 godot_console.exe --windowed --resolution 1280x720 --path . tools/CastQaRunner.tscn
 ```
+
+## Age I / field equipment
+
+FieldModels.gd builds the timber shelter, clay vessels, hearth, kiln, raised bed and Haven water house deterministically at runtime. Shared local textures are bark_hardwood.png, cliff_rock.png and forest_soil.png. Gathering and crop stages reuse the existing project models referenced by ItemDatabase.gd and FieldLab.gd. No external services or new paid assets. Regenerate the rendered views under tools/screenshots/science with tests/ScienceRunner.tscn and the atlas and traversal views with tests/AtlasRunner.tscn.

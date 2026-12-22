@@ -10,10 +10,34 @@ static func _ensure_init() -> void:
 	if _initialized:
 		return
 	_initialized = true
+	for spec: Array in [
+		["flint","River flint","Hard stone with a brittle fracture.","Rocky trail shoulders","boulder_moss_a",10,0],
+		["timber","Fallen wood","Straight grain suitable for rails.","Windfall along forest margins","fallen_log",5,180],
+		["reed","Reed fibre","Long flexible fibres.","Green clumps beside the stream","fern_clump",8,95],
+		["clay","Bank clay","Fine sediment that holds a wet imprint.","Ochre deposits beside the creek","boulder_cluster_crag",9,0],
+		["seed","Wild seed","Viable seed from mature plants.","Shrubs beyond the stream","shrub_bush",3,160],
+		["rail","Timber rail","Split construction timber."],["kindling","Kindling","Dry offcuts from splitting."],
+		["cord","Cord","Twisted plant fibre."],["greenware","Unfired vessel","Dried clay awaiting firing."],
+		["jar","Fired jar","Durable storage vessel."],["lid","Woven lid","Fitted fibre cover."],
+		["grain","Grain","Harvest from a field bed."],
+	]:
+		var id: String = spec[0]
+		_reg(id,spec[1],spec[2],ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,48,2,Color("bb965f"))
+		if spec.size() > 3:
+			var resource: ItemDef = _items[id]
+			resource.source = spec[3]
+			resource.scene_path = "res://assets/models/" + str(spec[4]) + ".glb"
+			resource.yield_count = spec[5]
+			resource.regeneration = spec[6]
+			resource.collect_tool = "edge" if id == "seed" else ""
 	_reg("medkit_basic", "Field Medkit", "Compact bio-sealant injector. Restores 45 Health.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.UNCOMMON, 6, 35, Color(0.92, 0.34, 0.32), true, 45.0, 0.0, 0.0, 0.0)
 	_reg("ration_pack", "Emergency Ration", "Vacuum-sealed Vault 04 calorie block. Restores 38 Hunger and 8 Health.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.COMMON, 10, 14, Color(0.86, 0.64, 0.28), true, 8.0, 38.0, 0.0, 0.0)
 	_reg("water_purified", "Purified Water", "Filtered flask. Restores 45 Hydration and 15 Stamina.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.COMMON, 8, 16, Color(0.30, 0.76, 0.96), true, 0.0, 0.0, 45.0, 0.0, 15.0)
 	_reg("water_murky", "Stream Water", "Untreated creek water. Restores 22 Hydration; slight toxin penalty (-6 HP).", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.COMMON, 8, 6, Color(0.45, 0.56, 0.42), true, -6.0, 0.0, 22.0, 0.0)
+	var stream: ItemDef = _items["water_murky"]
+	stream.source = "Stream edge near the crossing"
+	stream.yield_count = 4
+	stream.regeneration = 5
 	_reg("battery_cell", "Suit Battery Cell", "High-density capacitor cell. Restores 55 Suit Energy.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.UNCOMMON, 8, 28, Color(0.24, 0.94, 0.80), true, 0.0, 0.0, 0.0, 55.0)
 
 	_reg("scrap_metal", "Scrap Alloy", "Salvaged structural steel plates used for fabrication and repairs.", ItemDef.Category.RESOURCE, ItemDef.Rarity.COMMON, 40, 8, Color(0.62, 0.66, 0.70))

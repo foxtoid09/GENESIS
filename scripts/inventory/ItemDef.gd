@@ -14,6 +14,13 @@ enum Rarity { COMMON, UNCOMMON, RARE, RELIC }
 @export var value: int = 10
 @export var badge_color: Color = Color(0.55, 0.72, 0.68)
 
+# Field guide metadata, in game seconds. A zero interval denotes finite stock.
+@export var source: String = ""
+@export var regeneration: float = 0
+@export var yield_count: int = 1
+@export var collect_tool: String = ""
+@export var scene_path: String = ""
+
 # Consumable / equipment fields
 @export var usable: bool = false
 @export var heal_amount: float = 0.0

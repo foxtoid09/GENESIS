@@ -17,6 +17,8 @@ func _ready() -> void:
 	var player: PlayerController = world.player
 	if player and hud:
 		hud.bind_player(player.stats, player.inventory)
+		hud.add_to_group("field_hud")
+		hud.journal_panel.bind_science(world.lab)
 		if player.weapon_vm:
 			player.weapon_vm.weapon_state_changed.connect(hud.set_weapon_status)
 		player.interactable_focused.connect(hud.show_prompt)
@@ -25,7 +27,7 @@ func _ready() -> void:
 		player.surface_changed.connect(func(is_interior: bool) -> void:
 			hud.set_zone_label(is_interior)
 			if not is_interior:
-				hud.show_context_hint("Explore the Overgrowth · [E] Interact · [Q] Echo · [Tab] Inventory · [J] Journal", 4.5)
+				hud.show_context_hint("[E] Gather flint and reeds  ·  [J] Journal → Science  ·  [Q] Echo  ·  [Tab] Inventory", 4.5)
 		)
 		hud.respawn_clicked.connect(_on_respawn_clicked)
 		for npc in get_tree().get_nodes_in_group("npcs"):
@@ -79,6 +81,10 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					return
 
+	if world.lab.placement.preview and (event.is_action_pressed("pause") or event.is_action_pressed("journal") or event.is_action_pressed("inventory")):
+		world.lab.placement.cancel()
+		get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("inventory"):
 		if not GameState.is_paused and hud:
 			hud.toggle_inventory()

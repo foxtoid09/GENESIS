@@ -38,6 +38,8 @@ func _run() -> void:
 		assert(player.global_position.y > h - 3 and player.is_on_floor())
 		print("TRAVERSE ", player.global_position, " resident ", stream.tiles.size(), " memory delta MiB ", (OS.get_static_memory_usage()-memory)/1048576.0)
 		if target.x > 2000:
+			assert(world.lab.queued_sites.is_empty())
+			assert(world.lab.deposits.size()==21)
 			assert(SaveSystem.save_game(get_tree(),"atlas_test"))
 			player.global_position = Vector3.ZERO
 			assert(SaveSystem.apply_loaded_state(get_tree(),SaveSystem.load_game_data("atlas_test")))
@@ -55,7 +57,7 @@ func _run() -> void:
 	print("WALK crossed seam ",player.global_position)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(path+"north.png")
-	print("ATLAS PASS peak commit us ",stream.peak_commit_us," FPS ",Engine.get_frames_per_second())
+	print("ATLAS PASS peak commit us ",stream.peak_commit_us," sites us ",world.lab.peak_spawn_us," FPS ",Engine.get_frames_per_second())
 	game.queue_free()
 	await get_tree().process_frame
 	get_tree().quit()

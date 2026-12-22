@@ -28,6 +28,19 @@ func close_journal() -> void:
 	closed.emit()
 
 
+func bind_science(lab: FieldLab) -> void:
+	var field := SciencePanel.new()
+	field.name = "SCIENCE"
+	$Margin/VBox/Tabs.add_child(field)
+	field.setup(lab)
+	lab.preview_started.connect(close_journal)
+	visibility_changed.connect(func() -> void:
+		if visible:
+			field.feedback.text = ""
+			field.refresh()
+	)
+
+
 func refresh() -> void:
 	if not is_inside_tree():
 		return

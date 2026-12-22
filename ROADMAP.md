@@ -1,8 +1,10 @@
 # GENESIS scientific survival roadmap
 
 - [x] S0. Audit and transition. See WORLD_PLAN.md and GAME_DESIGN.md.
-- [ ] S1. Five-region geography, bounded streaming, continuity, precision, memory and traversal tests.
+- [x] S1. Five-region geography, bounded streaming, continuity, precision, memory and traversal tests.
 - [ ] S2. Prove the first Overgrowth chain from gathering to a productive Haven. Target one square kilometre, 15-20 connected inventions and 45-90 minutes of meaningful play. Validate duration and density with playtests before expanding.
+  - [x] First functional path with 17 records, four buildable work sites, timed processing, Echo evidence and Nara's water house.
+  - [ ] Verify unaided pacing, expand the density of interesting sites beyond the chapter corridor, check inventory pressure, tune hints and profile long journeys.
 - [ ] S3. Prove metallurgy, glass, workshops and specialist production.
 - [ ] S4. Rustlands and chemistry. Introduce laboratories, pigments, medicine and fertilizers through safe simulation.
 - [ ] S5. Drowned City, generation, distribution, radio and refrigeration.

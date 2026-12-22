@@ -94,7 +94,7 @@ static func _nara_tree() -> Dictionary:
 		"root": "start",
 		"nodes": {
 			"start": {
-				"text": "Easy now—your vitals look stable, though your suit shows heavy age weathering. I'm Nara. I study how the Overgrowth mutated after the collapse.",
+				"text": "Easy now—your vitals look stable, though your suit shows heavy age weathering. I'm Nara. Our water stores fill with ash. Can you adapt the relay's covered vessels? Bring your design to Haven through [J] Science.",
 				"choices": [
 					{"label": "I can help gather Bio-Synthetic Samples if you need research.", "next": "bio_quest", "start_quest": "q_side_nara", "rel": 5},
 					{"label": "I brought your Bio-Synthetic Samples.", "next": "bio_turnin", "req_item": "bio_sample", "rel": 12},

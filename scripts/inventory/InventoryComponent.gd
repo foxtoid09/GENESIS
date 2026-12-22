@@ -82,6 +82,27 @@ func add_item(item_id: String, amount: int = 1) -> int:
 	return remaining
 
 
+func exchange(cost: Dictionary, output: Dictionary) -> bool:
+	# Simulate first so a full pack cannot lose inputs or grant partial output.
+	var trial := InventoryComponent.new()
+	trial.slots = slots.duplicate(true)
+	trial.hotbar = hotbar.duplicate()
+	for key: String in cost:
+		if not trial.remove_item(key,int(cost[key])):
+			trial.free()
+			return false
+	for key: String in output:
+		if trial.add_item(key,int(output[key])) != 0:
+			trial.free()
+			return false
+	slots = trial.slots
+	hotbar = trial.hotbar
+	trial.free()
+	inventory_changed.emit()
+	hotbar_changed.emit()
+	return true
+
+
 func _auto_assign_hotbar(item_id: String, def: ItemDef) -> void:
 	if def.category != ItemDef.Category.WEAPON and not def.usable:
 		return

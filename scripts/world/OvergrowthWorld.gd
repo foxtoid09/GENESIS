@@ -89,6 +89,7 @@ var _vegetation: VegetationScatter = null
 var _mega_ring_node: Node3D = null
 var _artifact_node: Node3D = null
 var stream := TerrainStream.new()
+var lab := FieldLab.new()
 var _time_accum: float = 0.0
 
 
@@ -123,6 +124,9 @@ func _ready() -> void:
 	stream.terrain = _terrain_mat
 	add_child(stream)
 	stream.prepare(player.global_position)
+	lab.name = "FieldLab"
+	add_child(lab)
+	lab.setup(self)
 	_wire_interactions()
 	_setup_audio()
 	SettingsManager.settings_changed.connect(_on_settings_changed)

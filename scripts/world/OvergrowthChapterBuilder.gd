@@ -85,7 +85,7 @@ static func _setup_overgrowth_encounters(world: OvergrowthWorld) -> void:
 	exit_trig.xp_reward = 25
 	exit_trig.radius_m = 2.6
 	exit_trig.position = Vector3(0.0, 0.0, -16.4)
-	exit_trig.discovery_message = "MIRA: Find the tower. Restore the network. Do not let it recognize you... [SIGNAL LOST]"
+	exit_trig.discovery_message = "MIRA: Study flint and reeds in [J] Science. Find the tower. Restore the network. Do not let it recognize you... [SIGNAL LOST]"
 	exit_trig.entered_location.connect(func(_id: String) -> void:
 		SaveSystem.save_autosave(world.get_tree())
 	)
@@ -121,7 +121,7 @@ static func _setup_overgrowth_encounters(world: OvergrowthWorld) -> void:
 	echo.display_name = "Archivist Relay Echo"
 	echo.unlock_flag = "echo_relay_01_solved"
 	echo.transcript_title = "ECHO // RELAY NODE 04 [T-347 YEARS]"
-	echo.transcript_body = "DR. VANCE: Subject G-017's biometric key is synced to the Overgrowth sub-network.\nARCHIVIST Kael: Lock the Relay Cipher inside Cache 04 under override code 04-17-9 before shutdown.\nDR. VANCE: Wait—the Halo isn't shutting down. Look at the sky..."
+	echo.transcript_body = "DR. VANCE: Subject G-017's biometric key is synced to the Overgrowth sub-network.\nARCHIVIST Kael: Lock the Relay Cipher inside Cache 04 under override code 04-17-9 before shutdown.\nDR. VANCE: Wait—the Halo isn't shutting down. Look at the sky...\n\nFIELD TRIAL 04 / WATER LEFT / ASH INSIDE\nA   Full   Yes     |     B   Full   No     |     C   Empty   No\nRestore the missing seal in [J] Science."
 	echo.position = Vector3(1.6, world._terrain_height(1.6, -40.2), -40.2)
 	ext.add_child(echo)
 

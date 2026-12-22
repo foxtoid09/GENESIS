@@ -3,7 +3,7 @@ extends RefCounted
 ## Versioned, atomic local JSON save/load manager with metadata inspection, multi-slot support, and backup recovery.
 
 const SAVE_DIR := "user://saves/"
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 const SLOT_IDS: Array[String] = ["autosave", "slot_0", "slot_1", "slot_2"]
 
 
@@ -107,6 +107,7 @@ static func save_game(tree: SceneTree, slot_name: String = "slot_0") -> bool:
 			"dead_enemies": GameState.dead_enemies.duplicate(),
 			"world_flags": GameState.world_flags.duplicate(true),
 		},
+		"science": world.lab.serialize() if world else {},
 		"npcs": npc_rels,
 		"airlock_open": world.airlock_door.is_open if (world and world.airlock_door) else false,
 	}
@@ -143,7 +144,7 @@ static func load_game_data(slot_name: String = "slot_0") -> Dictionary:
 		var parsed: Variant = JSON.parse_string(txt)
 		if parsed is Dictionary:
 			var d := parsed as Dictionary
-			if int(d.get("version", 0)) == SAVE_VERSION and d.has("player"):
+			if int(d.get("version", 0)) in [1,SAVE_VERSION] and d.has("player"):
 				return d
 	return {}
 
@@ -187,6 +188,7 @@ static func apply_loaded_state(tree: SceneTree, data: Dictionary) -> bool:
 	var world := tree.get_first_node_in_group("world_root") as OvergrowthWorld
 	if world and player:
 		world.stream.prepare(player.global_position)
+		world.lab.restore(data.get("science",{}))
 	if world and world.airlock_door and bool(data.get("airlock_open", false)):
 		world.airlock_door.set_open(true)
 
