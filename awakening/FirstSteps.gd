@@ -26,14 +26,17 @@ var first_tool_crafted: bool = false
 var shelter_built: bool = false
 var first_night_survived: bool = false
 var day_count: int = 1
-var dusk_progress: float = 0.0
-var dusk_target_override: float = -1.0
-var morning_tint: float = 0.0
-var daylight_left: float = 0.0
+var clock := preload("res://awakening/ValleyClock.gd").new()
+var dusk_progress: float:
+	get: return clock.dusk()
+var morning_tint: float:
+	get: return clock.morning()
 var elapsed_walk: float = 0
-var move_hint: float = 0
+var feedback := preload("res://awakening/StepFeedback.gd").new()
+var eye_height: float = 1.65
+var control_time: float = 0.0
+var grass_time: float = -1.0
 var inspection: float = -1
-var craft_hint: float = 0
 
 var is_wading: bool = false
 var is_swimming: bool = false
@@ -131,18 +134,21 @@ func _ready() -> void:
 	_ghost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_ghost_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
+	add_child(feedback)
+	feedback.setup(self, interaction_ray)
+	accel_ground = 24.0
+	brake_ground = 34.0
+	accel_air = 7.8
 	jump_cost = 19
 	sprint_speed = 6.1
-	stats.config.hunger_decay_per_sec = 0.14
-	stats.config.hydration_decay_per_sec = 0.19
+	stats.config.hunger_decay_per_sec = 0.04
+	stats.config.hydration_decay_per_sec = 0.05
 	stats.config.stamina_regen_delay = 1.1
 	stats.config.stamina_regen_per_sec = 15
 	stats.config.sprint_stamina_cost_per_sec = 18
 	stats.damaged.connect(func(_amount: float, _source: String) -> void:
 		hud.hp_time = 4
-		if inventory.has_item("wild_berries"):
-			hud.receipt.text = "B  ·  Eat wild berries"
-			hud.notice_time = 3.4
+		hud.suggest("berries")
 		_damage_shake = .13
 	)
 	stats.died.connect(_respawn.call_deferred)
@@ -228,8 +234,10 @@ func suspend() -> void:
 	sleep_sfx.stop()
 	trail.visible = false
 	inspection = -1
-	move_hint = 0
-	craft_hint = 0
+	control_time = 0
+	grass_time = -1
+	hud.clear_hints()
+	feedback.reset()
 	statue_inspected = false
 	cave_clue_inspected = false
 	crafting_unlocked = false
@@ -239,10 +247,7 @@ func suspend() -> void:
 	_statue_voice_played = false
 	_is_resting = false
 	day_count = 1
-	dusk_progress = 0.0
-	dusk_target_override = -1.0
-	morning_tint = 0.0
-	daylight_left = 0.0
+	clock.reset(false)
 	explored = false
 	elapsed_walk = 0.0
 	exhausted = false
@@ -281,7 +286,8 @@ func clear_structures() -> void:
 func begin_walk() -> void:
 	_pitch = camera.rotation.x
 	head.rotation.x = _pitch
-	head.position.y = camera.position.y
+	eye_height = camera.position.y
+	head.position.y = eye_height
 	camera.rotation = Vector3.ZERO
 	camera.position = Vector3.ZERO
 	active = true
@@ -363,11 +369,10 @@ func _open_crafting() -> void:
 	hud.refresh_crafting(inventory, haven.near_fire(), haven.selected == "kael")
 	hud.craft_panel.show()
 	hud.hint.modulate.a = 0
-	hud.action.modulate.a = 0
 	hud.dot.modulate.a = 0
 	hud.thought_time = 0
 	hud.thought.modulate.a = 0
-	craft_hint = 0
+	hud.complete("craft")
 	sync_cursor()
 
 
@@ -398,6 +403,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	if event.is_action_pressed("remember") and not is_ui_open() and inspection < 0:
+		hud.complete("recall")
 		hud.remember(_goal())
 		return
 
@@ -421,7 +427,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if inspection >= 0:
 		return
 
-	if event is InputEventMouseMotion or (explored and event.is_action_pressed("sprint")):
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var motion: Vector2 = event.screen_relative * SettingsManager.mouse_sensitivity
+		rotate_y(-motion.x)
+		_pitch = clampf(_pitch + motion.y * (1 if SettingsManager.invert_y else -1), deg_to_rad(-86), deg_to_rad(86))
+		head.rotation.x = _pitch
+		return
+	if explored and event.is_action_pressed("sprint"):
 		super._unhandled_input(event)
 	if not explored:
 		return
@@ -436,13 +448,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_B:
-			if (stats.health < stats.max_health or stats.hunger < stats.config.max_hunger - 2.0) and inventory.use_item_by_id("wild_berries", stats):
+			if (stats.health < stats.max_health or stats.hunger < stats.config.max_hunger) and inventory.use_item_by_id("wild_berries", stats):
 				hud.hp_time = 4
 				hud.hunger_time = 3.5
+				hud.complete("berries")
 				hud.receipt.text = "Ate wild berries"
 				hud.notice_time = 2.4
 		elif event.is_action_pressed("hotbar_1"):
-			inventory.activate_hotbar(0, stats)
+			inventory.equip_weapon("stone_hatchet")
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and _current_target:
 		haven.inspect_alternate(_current_target)
@@ -483,12 +496,15 @@ func collect(id: String, target: Interactable) -> void:
 	var double_yield: bool = id == "wild_berries" and haven.selected == "mira" and target.global_position.distance_to(haven.camp) <= 10
 	if not inventory.exchange({}, {id: 2 if double_yield else 1}):
 		return
+	feedback.pickup()
+	hud.complete("gather")
 	target.enabled = false
 	target.collision_layer = 0
 	target.get_parent().hide()
 	hud.receipt.text = "+ " + ("Flint Stone" if id == "flint" else ItemDatabase.get_item(id).display_name)
 	if id == "wild_berries":
-		hud.receipt.text += (" ×2" if double_yield else "") + "     ·     B  Eat"
+		hud.suggest("berries")
+		hud.receipt.text += " ×2" if double_yield else ""
 	hud.notice_time = 3.8
 	hud.receipt.modulate.a = 0
 	_check_crafting_unlock()
@@ -502,7 +518,7 @@ func _check_crafting_unlock(from_clue: bool = false) -> void:
 	var has_set: bool = inventory.has_item("flint") and inventory.has_item("dry_stick") and inventory.has_item("vine")
 	if has_set or from_clue:
 		crafting_unlocked = true
-		craft_hint = 5.5
+		hud.suggest("craft")
 
 
 func inspect(id: String = "mira") -> void:
@@ -517,7 +533,6 @@ func inspect(id: String = "mira") -> void:
 	hud.thought.text = FieldHudScript.THOUGHT_STATUE
 	sprinting = false
 	_is_sprint_toggled = false
-	move_hint = 0
 	hud.notice_time = 0
 	chord.play()
 
@@ -564,7 +579,8 @@ func _on_craft_requested(recipe: RecipeDef) -> void:
 		first_tool_crafted = true
 		_close_crafting()
 		hud.thought_time = 0
-		hud.receipt.text = "+ Stone Hatchet     ·     1  Equip  ·  LMB  Chop"
+		hud.suggest("hatchet")
+		hud.receipt.text = "+ Stone Hatchet"
 		hud.notice_time = 4.6
 		hud.receipt.modulate.a = 0
 		GenesisSave.save_game(get_parent(), "autosave")
@@ -577,13 +593,10 @@ func _begin_placement(recipe: RecipeDef) -> void:
 	if _placing_kind == "timber_rack":
 		_ghost_node = preload("res://awakening/TimberRack.gd").new()
 		_ghost_node.build(trail,0,true)
-		hud.set_place_hint_name("Timber Rack")
 	elif _placing_kind == "lean_to_shelter":
 		_ghost_node = LeanToShelterScript.new()
-		hud.set_place_hint_name("Lean-To Shelter")
 	else:
 		_ghost_node = PrimitiveCampfireScript.new()
-		hud.set_place_hint_name("Campfire")
 	get_parent().add_child(_ghost_node)
 	for m: Node in _ghost_node.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).material_override = _ghost_mat
@@ -591,7 +604,6 @@ func _begin_placement(recipe: RecipeDef) -> void:
 		(a as Area3D).collision_layer = 0
 	for sb: Node in _ghost_node.find_children("*", "StaticBody3D", true, false):
 		(sb as StaticBody3D).collision_layer = 0
-	hud.place_hint.show()
 
 
 func _cancel_placement() -> void:
@@ -601,7 +613,6 @@ func _cancel_placement() -> void:
 	if is_instance_valid(_ghost_node):
 		_ghost_node.queue_free()
 	_ghost_node = null
-	hud.place_hint.hide()
 
 
 func _update_placement() -> void:
@@ -645,10 +656,10 @@ func _confirm_placement() -> void:
 		spawn_shelter_at(pos, yaw)
 		shelter_built = true
 		narrator.play_line("shelter", hud)
-		hud.receipt.text = "+ Lean-To Shelter built     ·     E  Rest"
+		hud.receipt.text = "+ Lean-To Shelter built"
 	else:
 		spawn_campfire_at(pos, yaw)
-		hud.receipt.text = "+ Campfire placed     ·     E  Light"
+		hud.receipt.text = "+ Campfire placed"
 	hud.notice_time = 4.2
 	hud.receipt.modulate.a = 0
 	if hud.craft_panel.visible:
@@ -716,10 +727,7 @@ func _rest_until_morning() -> void:
 
 	day_count += 1
 	first_night_survived = true
-	dusk_progress = 0.0
-	dusk_target_override = 0.0
-	morning_tint = 1.0
-	daylight_left = 480.0
+	clock.reset(true)
 	trail.valley.update_atmosphere(0.0, morning_tint)
 
 	var tw2 := create_tween()
@@ -743,8 +751,12 @@ func _on_hatchet_strike() -> void:
 		if col and col.has_meta("choppable_tree"):
 			var tree: Node3D = col.get_meta("choppable_tree")
 			if is_instance_valid(tree):
-				tree.apply_chop(global_position, 2 if haven.selected == "kael" else 1)
-				_damage_shake = 0.04
+				if tree.is_felled:
+					return
+				feedback.impact_time = .11
+				tool_rig.hitstop()
+				hud.complete("hatchet")
+				tree.apply_chop(global_position, 2 if haven.selected == "kael" else 1, hit.position)
 
 
 func _study(dt: float) -> void:
@@ -766,13 +778,41 @@ func _study(dt: float) -> void:
 	if inspection >= 6:
 		inspection = -1
 		statue_inspected = true
+		hud.suggest("recall")
 		haven.seen.append(haven.inspecting)
 		GenesisSave.save_game(get_parent(), "autosave")
 
 
+func _interaction_target() -> Interactable:
+	var direct: Interactable = super._interaction_target()
+	if direct or not explored or _placing_kind != "":
+		return direct
+	return feedback.nearby()
+
+
+func _move_body(dt: float) -> void:
+	feedback.try_step(self,dt)
+	var airborne: bool = not is_on_floor()
+	var vy: float = velocity.y
+	move_and_slide()
+	if airborne and is_on_floor() and vy < -3.4:
+		feedback.landing = .22
+
+
+func _bob_offset(speed: float) -> Vector3:
+	var amplitude: float = smoothstep(.2, 3.15, speed) * lerpf(.013,.024,smoothstep(3.15,6.1,speed))
+	if SettingsManager.reduced_motion:
+		amplitude *= .22
+	return Vector3(cos(_bob_phase*.5)*.62, sin(_bob_phase),0)*amplitude
+
+
+func _on_grass() -> bool:
+	return position.z <= -9.8 or absf(position.x) >= 6.0
+
+
 func _play_footstep() -> void:
 	var in_water: bool = is_wading or is_swimming
-	surface = "water" if in_water else ("stone" if position.z > -5.6 and absf(position.x) < 6.0 else "grass")
+	surface = "water" if in_water else ("grass" if _on_grass() else "stone")
 	footstep_player.stream = tracks[surface]
 	footstep_player.pitch_scale = randf_range(.87, 1.09)
 	footstep_player.volume_db = -10 if sprinting else -14
@@ -911,22 +951,18 @@ func _physics_process(dt: float) -> void:
 	trail.react(dt)
 	_update_ripples(dt)
 
-	# Slow natural progression toward dusk after crafting first tool (or clear morning after resting)
-	if daylight_left > 0.0:
-		daylight_left = maxf(0.0, daylight_left - dt)
-		if daylight_left == 0.0:
-			dusk_target_override = -1
-			morning_tint = 0.0
-	var target_dusk: float = dusk_target_override if dusk_target_override >= 0.0 else (0.80 if first_tool_crafted else 0.18)
-	var dusk_rate: float = 0.032 if first_tool_crafted and dusk_target_override < 0.0 else 0.0022
-	dusk_progress = move_toward(dusk_progress, target_dusk, dt * dusk_rate)
-	if dusk_target_override >= 0.0 and dusk_progress > 0.15:
-		dusk_target_override = -1.0
-
 	if hud.craft_panel.visible or pause_menu.visible or haven.dialogue.visible:
 		return
+	if not haven.busy():
+		control_time += dt
+		if control_time >= 2.0 and not explored:
+			hud.suggest("move")
+		if stats.hunger <= 70:
+			hud.suggest("berries")
+		day_count += clock.advance(dt)
 	haven.tick(dt)
 	if haven.busy():
+		feedback.highlight(null,0)
 		return
 	if position.y < -80:
 		_respawn()
@@ -942,20 +978,27 @@ func _physics_process(dt: float) -> void:
 		var before: Vector3 = position
 		mobility_enabled = explored and not exhausted
 		var drag: float = 0.78 if is_wading else 1.0
-		walk_speed = (3.15 if explored else 1.84) * drag
+		walk_speed = (3.15 if explored else 1.65) * drag
 		sprint_speed = 6.1 * drag
 		if is_swimming:
 			_handle_swimming(dt)
 		else:
 			_handle_movement(dt)
-		if position.distance_to(before) > .005 and (is_on_floor() or is_swimming):
+		if not explored and position.distance_to(before) > .005 and is_on_floor():
 			elapsed_walk += dt
-		if not explored and position.z < -7 and (position.z <= -16 or elapsed_walk >= 16):
+		if not explored and (_on_grass() or elapsed_walk >= 7.5):
 			explored = true
-			move_hint = 5
-			narrator.play_line("awakening", hud)
-		if sprinting or (not is_on_floor() and velocity.y > 0):
-			move_hint = minf(move_hint, .95)
+			grass_time = 0
+			hud.complete("move")
+			hud.suggest("stride")
+		if sprinting or (not is_on_floor() and velocity.y > 0 and Input.is_action_just_pressed("jump")):
+			hud.complete("stride")
+		if grass_time >= 0:
+			grass_time += dt
+			if grass_time >= 6 and not _current_target and not narrator.is_speaking():
+				grass_time = -1
+				if not statue_inspected and not cave_clue_inspected and not crafting_unlocked:
+					narrator.play_line("awakening", hud)
 		var old: Interactable = _current_target
 		if explored:
 			interaction_ray.force_raycast_update()
@@ -973,6 +1016,8 @@ func _physics_process(dt: float) -> void:
 			_update_placement()
 		tool_rig.update_motion(dt, Vector2(velocity.x, velocity.z).length(), sprinting)
 
+	head.position = Vector3.UP * eye_height + feedback.offset(dt)
+	feedback.highlight(_current_target if inspection < 0 and _placing_kind.is_empty() else null,dt)
 	stats.tick(dt, sprinting and inspection < 0 and not is_swimming, false)
 
 	for cf: Node3D in campfires:
@@ -992,29 +1037,23 @@ func _physics_process(dt: float) -> void:
 	elif stats.stamina >= 24:
 		exhausted = false
 
-	move_hint -= dt
-	craft_hint -= dt
 	hud.tick(stats, dt, is_underwater)
 
 	var focus: bool = (_current_target != null or _looking_at_tree or _looking_at_water) and inspection < 0 and _placing_kind == ""
 	hud.fade(hud.dot, focus, dt, 7)
-	if _current_target:
-		hud.action.text = _current_target.prompt_text
-		if hud.action.text == "E — Apply Revival Poultice":
-			hud.action.text += "   ·   RMB  Inspect"
-	elif _looking_at_tree:
-		hud.action.text = "LMB  ·  Chop Sapling"
-	elif _looking_at_water:
-		hud.action.text = "E  ·  Drink River Water"
-	var show_action: bool = (_current_target != null and focus_delay > .56) or _looking_at_tree or _looking_at_water
-	hud.fade(hud.action, focus and show_action and move_hint <= 0 and hud.notice_time <= 0 and hud.thought_time <= 0, dt, 4)
-
-	var show_thought: bool = hud.thought_time > 0 or (inspection > .86 and inspection < 5.24)
-	hud.fade(hud.thought, show_thought, dt, 1.55)
-
-	if craft_hint > 0 and hud.thought_time <= 0:
-		hud.hint.text = "C  —  Craft"
-	else:
-		hud.hint.text = "Shift to sprint  ·  Space to jump"
-	var show_hint: bool = (move_hint > 0 and hud.notice_time <= 0) or (craft_hint > 0)
-	hud.fade(hud.hint, show_hint and not show_thought and _placing_kind == "", dt, 1.8)
+	var context: String = ""
+	if focus and _current_target:
+		if _current_target.has_meta("pickup") or _current_target.prompt_text.contains("Inspect"):
+			hud.suggest("gather")
+		if focus_delay > .16:
+			context = _current_target.prompt_text
+			if context == "E — Apply Revival Poultice":
+				context += "   ·   RMB  Inspect"
+	elif focus and _looking_at_tree:
+		context = "Left Click — Chop Sapling"
+	elif focus and _looking_at_water:
+		context = "E — Drink River Water"
+	var speaking: bool = hud.thought_time > 0 or (inspection > .86 and inspection < 5.24)
+	hud.fade(hud.thought, speaking, dt, 2.8)
+	var blocked: bool = inspection >= 0 or speaking or hud.thought.modulate.a > 0 or hud.memory_time > 0 or hud.memory.modulate.a > 0
+	hud.present_hint(dt, context, _placing_kind, blocked)

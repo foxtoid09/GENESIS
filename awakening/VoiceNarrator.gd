@@ -57,7 +57,7 @@ const LINES := {
 
 const NATURE_BUS := "AwakeningNature"
 
-const NUDGE_DELAY := 65.0
+const NUDGE_DELAY := 165.0
 var stage: String = ""
 var elapsed: float = 0.0
 var played_voices: Array[String] = []

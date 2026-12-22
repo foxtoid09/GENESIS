@@ -1,5 +1,11 @@
 # GENESIS scientific survival roadmap
 
+## Opening polish
+
+- [x] Teach controls through a single contextual line and remember completed instructions across saves.
+- [x] Tune walking, braking, landing, low steps, pickup focus, gathering audio and hatchet impact.
+- [x] Give the player a full day to explore before Night Chill and slow survival decay and voice reminders.
+
 ## Milestone 5 — The First Revival
 
 - [x] Night Chill, warmth from fire and shelter, and recurring dusk after rest.
@@ -25,7 +31,7 @@
 - [x] Add the cave mineral drip clue on cracked carapace remnants and explain the mineral reaction.
 - [x] Unlock a parchment Primitive Crafting menu (`C` / `Tab`) backed by `CraftingDatabase` & `ItemDatabase` for Stone Hatchet and Campfire.
 - [x] Equip the bare-hand Stone Hatchet (`1` or auto-equip), chop valley saplings to fell them into `Wood Log` pickups, and place/spark Campfires with flickering light, embers, smoke, and warmth recovery.
-- [x] Add natural sun progression toward golden sunset/dusk after crafting the first tool.
+- [x] Separate the daylight cycle from tool crafting and delay night until 17½ minutes of active play.
 - [x] Profile and optimize Awakening valley rendering (cutscene resource cleanup, MultiMesh batching, shadow/light culling, water/mist optimization, and deer proximity throttling).
 
 ## Nature pivot — Milestone 2

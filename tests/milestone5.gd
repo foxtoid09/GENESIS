@@ -85,7 +85,7 @@ func _run() -> void:
 	player.explored = true
 	player.crafting_unlocked = true
 	player.first_tool_crafted = true
-	player.dusk_progress = .8
+	player.clock.seconds = 1060.0
 	player.stats.stamina = 40
 	await _aim(Vector3(0,3,-36),Vector3(0,0,-18))
 	await _wait(.85)
@@ -105,9 +105,7 @@ func _run() -> void:
 	await _wait(.15)
 	assert(not haven.chilled and not haven.near_fire())
 	print("CHECK chill and both sources of warmth")
-	player.dusk_progress = 0
-	player.dusk_target_override = 0
-	player.morning_tint = 1
+	player.clock.reset(true)
 	for id: String in ["mira","kael"]:
 		await _focus(id)
 		await _press(KEY_E)
@@ -272,7 +270,7 @@ func _run() -> void:
 		print("MILESTONE5_PERF: FPS=%.1f CPU=%.2fms GPU=%.2fms DrawCalls=%d Primitives=%d" % [fps, cpu_sum / frames, gpu_sum / frames, dc, prims])
 
 		if "--check-budget" in OS.get_cmdline_user_args():
-			assert(fps >= 60.0 and dc <= 241)
+			assert(fps >= 100.0 and dc <= 241)
 	GenesisSave.clear_qa_saves()
 	game.queue_free()
 	await get_tree().process_frame

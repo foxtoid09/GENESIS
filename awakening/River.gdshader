@@ -3,7 +3,7 @@ render_mode cull_disabled;
 uniform sampler2D wave_a : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D wave_b : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
-uniform sampler2D scene : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D scene : hint_screen_texture, filter_linear, repeat_disable;
 uniform bool cascade = false;
 varying vec3 world;
 void vertex(){
@@ -41,7 +41,9 @@ void fragment(){
 		vec3 target = world+ray*max(4.,36.+p.y*.17);
 		vec4 clip = PROJECTION_MATRIX*VIEW_MATRIX*vec4(target,1.);
 		vec2 uv = clip.xy/clip.w*.5+.5;
-		vec3 cliff = textureLod(scene,clamp(uv,vec2(.002),vec2(.998)),1.7).rgb;
+		// Soften only reflected pixels instead of building a full screen mip chain.
+		vec2 tap = vec2(1.25, .75) / VIEWPORT_SIZE;
+		vec3 cliff = (textureLod(scene, uv - tap, 0.).rgb + textureLod(scene, uv + tap, 0.).rgb) * .5;
 		reflection = mix(cliff,sky,smoothstep(.31,.55,ray.y));
 	}
 	float foam = (1.-smoothstep(.07,.68,thickness)) * smoothstep(-.12,.2,a.x+b.y*.52);

@@ -15,6 +15,7 @@ signal respawn_requested
 @export var gravity: float = 16.0
 @export var accel_ground: float = 14.0
 @export var accel_air: float = 4.5
+var brake_ground: float = 0.0
 @export var standing_height: float = 1.8
 @export var crouch_height: float = 1.1
 @export var standing_eye_y: float = 1.58
@@ -233,10 +234,12 @@ func _handle_movement(delta: float) -> void:
 
 	var target_vel := move_dir * target_speed
 	var accel := accel_ground if is_on_floor() else accel_air
+	if is_on_floor() and brake_ground > 0.0 and move_dir.is_zero_approx():
+		accel = brake_ground
 	velocity.x = lerpf(velocity.x, target_vel.x, clampf(accel * delta, 0.0, 1.0))
 	velocity.z = lerpf(velocity.z, target_vel.z, clampf(accel * delta, 0.0, 1.0))
 
-	move_and_slide()
+	_move_body(delta)
 
 	# Head bob, damage micro-kick & footsteps
 	var horiz_speed := Vector2(velocity.x, velocity.z).length()
@@ -248,7 +251,7 @@ func _handle_movement(delta: float) -> void:
 	if is_on_floor() and horiz_speed > 0.4:
 		if SettingsManager.camera_bob_enabled:
 			_bob_phase += delta * horiz_speed * 1.9
-			target_cam_pos += Vector3(cos(_bob_phase * 0.5) * 0.014, sin(_bob_phase) * 0.028, 0.0)
+			target_cam_pos += _bob_offset(horiz_speed)
 		camera.position = camera.position.lerp(target_cam_pos, clampf(delta * 16.0, 0.0, 1.0))
 		_step_distance += horiz_speed * delta
 		var stride := 2.15 if target_speed > walk_speed * spd_mult + 0.5 else 1.75
@@ -258,6 +261,14 @@ func _handle_movement(delta: float) -> void:
 	else:
 		camera.position = camera.position.lerp(target_cam_pos, clampf(delta * 10.0, 0.0, 1.0))
 		_step_distance = 1.2
+
+
+func _move_body(_dt: float) -> void:
+	move_and_slide()
+
+
+func _bob_offset(_speed: float) -> Vector3:
+	return Vector3(cos(_bob_phase * .5) * .014, sin(_bob_phase) * .028, 0)
 
 
 func _try_mantle() -> bool:
@@ -299,13 +310,16 @@ func _update_interior_state() -> void:
 		surface_changed.emit(inside)
 
 
-func _update_interaction_ray() -> void:
-	var hit: Interactable = null
+func _interaction_target() -> Interactable:
 	if interaction_ray.is_colliding():
-		var collider := interaction_ray.get_collider()
-		if collider is Interactable and collider.can_interact():
-			hit = collider
+		var collider := interaction_ray.get_collider() as Interactable
+		if collider and collider.can_interact():
+			return collider
+	return null
 
+
+func _update_interaction_ray() -> void:
+	var hit: Interactable = _interaction_target()
 	if hit != _current_target:
 		_current_target = hit
 		if _current_target:

@@ -47,7 +47,7 @@ func _ready() -> void:
 		herd.append({"node": deer, "anim": anim, "state": 0, "timer": 0.0, "speed": 0.0, "tilt": Vector2.ZERO, "sign": signf(deer.position.x)})
 
 	for spot: Vector3 in [
-		Vector3(.46, 0, -6.7), Vector3(-.62, 1, -9), Vector3(1.23, 2, -11.5), Vector3(-1.26, 3, -14),
+		Vector3(.46, 0, -11.05), Vector3(-.62, 1, -12.4), Vector3(1.23, 2, -13.6), Vector3(-1.26, 3, -14.8),
 		Vector3(.32, 0, -17.3), Vector3(2.1, 1, -20), Vector3(4.4, 2, -21), Vector3(6.9, 3, -23.4),
 		Vector3(9, 0, -24), Vector3(12, 1, -23), Vector3(17, 2, -24), Vector3(19, 3, -25),
 		Vector3(-3.8, 1, -19), Vector3(-6.4, 2, -18), Vector3(-8.5, 0, -18.4), Vector3(-12, 3, -19),
@@ -96,6 +96,7 @@ func _pickup(p: Vector3, id: String) -> void:
 	add_child(root)
 	var title: String = "Flint Stone" if id == "flint" else ItemDatabase.get_item(id).display_name
 	var target: Interactable = _area(root, .62 if id == "wild_berries" else .28, .33, "E  ·  " + title)
+	target.set_meta("pickup",id)
 	target.interacted.connect(func(_actor: Node3D) -> void: player.collect(id, target))
 	pickups.append(target)
 	if id == "flint":
@@ -130,6 +131,12 @@ func _pickup(p: Vector3, id: String) -> void:
 			for i: int in 4:
 				valley.form(root, tip + Vector3(.044 * cos(i * 2.5), i * .022, .048 * sin(i * 2.5)), Vector3.ONE * .039, Color("c83946") if i % 2 else Color("852338"))
 
+	var art := Node3D.new()
+	art.name = "PickupArt"
+	root.add_child(art)
+	for child: Node in root.get_children():
+		if child != target and child != art:
+			child.reparent(art,false)
 	for detail: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		detail.visibility_range_end = 14 if id == "wild_berries" else 11
 		detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -290,9 +297,11 @@ func spawn_wood_log(world_pos: Vector3) -> void:
 	var log_art: Node3D = preload("res://assets/models/wood_log.glb").instantiate() as Node3D
 	for m: Node in log_art.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	log_art.name = "PickupArt"
 	root.add_child(log_art)
 	var target: Interactable = _area(root, 0.34, 0.42, "E  ·  Wood Log")
 	target.interacted.connect(func(_actor: Node3D) -> void: player.collect("wood_log", target))
+	target.set_meta("pickup","wood_log")
 	spawned_logs.append(root)
 
 

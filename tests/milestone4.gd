@@ -125,12 +125,12 @@ func _run() -> void:
 	assert(player._stage() == "nudge_return")
 	player.cave_clue_inspected = true
 	assert(player._stage() == "nudge_tools")
-	player.dusk_progress = .62
+	player.clock.seconds = 1016.25
 	assert(player._stage() == "nudge_dusk")
-	player.dusk_progress = 0.0
+	player.clock.reset(false)
 	player.cave_clue_inspected = false
 	player.statue_inspected = false
-	voice.guide(player._stage(), 64.0, player.hud)
+	voice.guide(player._stage(), 164.0, player.hud)
 	assert(not voice.played_voices.has("nudge_bend"))
 	voice.guide(player._stage(), 1.1, player.hud)
 	assert(voice.played_voices.has("nudge_bend"))
@@ -145,6 +145,10 @@ func _run() -> void:
 	player.position = player.trail._floor(0.0, -17.0) + Vector3.UP * 0.065
 	await _wait(0.35)
 	assert(player.explored)
+	assert(player.hud.pending.has("stride"))
+	voice.silence()
+	player.grass_time = 6.0
+	await _wait(.16)
 	assert(player.narrator.played_voices.has("awakening"))
 	print("CHECK voice_awakening OK")
 
@@ -289,7 +293,7 @@ func _run() -> void:
 	await _press(KEY_E)
 	await _wait(0.25)
 	assert(player.shelters.size() == 1 and player.shelter_built and player.narrator.played_voices.has("shelter"))
-	player.dusk_progress = 0.78
+	player.clock.seconds = 1046.25
 	await _wait(0.25)
 	await _shot("m4_04_camp_dusk")
 	print("CHECK shelter_placed OK")
@@ -329,6 +333,8 @@ func _run() -> void:
 	await _wait(0.15)
 	await _shot("m4_08_save_slots")
 	var saved_pos: Vector3 = player.global_position
+	var saved_time: float = player.clock.seconds
+	player.hud.complete("stride")
 	player.pause_menu._on_slot_pressed(1) # slot_0
 	await _wait(0.15)
 	assert(GenesisSave.has_exact_save("slot_0"))
@@ -341,6 +347,8 @@ func _run() -> void:
 	player.toggle_pause(false)
 	player.position = Vector3(-10.0, 2.0, -16.0)
 	player.stats.health = 42.0
+	player.hud.clear_hints()
+	player.clock.seconds = 1170
 	player.toggle_pause(true)
 	player.pause_menu._open_slots("load")
 	player.pause_menu._on_slot_pressed(1)
@@ -350,6 +358,7 @@ func _run() -> void:
 	assert(absf(player.stats.health - 100.0) < 0.1)
 	assert(player.day_count == 2 and player.shelters.size() == 1 and player.campfires.size() == 1 and player.campfires[0].is_lit)
 	assert(player.narrator.played_voices.has("nudge_bend"))
+	assert("stride" in player.hud.learned and absf(player.clock.seconds - saved_time) < .5)
 	print("CHECK pause_menu_and_save_load OK")
 
 	# 9. Performance check
@@ -377,6 +386,8 @@ func _run() -> void:
 		var prims: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 		print("MILESTONE4_PERF: FPS=%.1f CPU=%.2fms GPU=%.2fms DrawCalls=%d Primitives=%d" % [fps, cpu_sum / frames, gpu_sum / frames, dc, prims])
 
+	game.queue_free()
+	await _wait(.5)
 	GenesisSave.clear_qa_saves()
 	print("MILESTONE4 PASS")
 	get_tree().quit()

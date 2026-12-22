@@ -2,7 +2,7 @@
 
 ## Milestone 5 — Founding Haven
 
-A cold night slows stamina recovery to 38%. A lit fire within four metres or a lean-to within 3.2 metres restores warmth. After sleeping, eight minutes of daylight precede the next sunset.
+A cold night slows stamina recovery to 38%. A lit fire within four metres or a lean-to within 3.2 metres restores warmth. The player gets 15 minutes of daylight from handoff and after sleep. Sunset takes 2½ minutes, night lasts 4½ minutes and dawn takes 45 seconds. Crafting leaves the time of day unchanged. Base hunger and thirst loss are 0.04 and 0.05 points per second.
 
 Carve a wood vessel from a log and flint. Fill it at the cave drip with E. Equip the hatchet and cut the one resin cluster from the old tree across the water, right of the falls. Combine resin and brine beside a burning campfire. The poultice is enough for one person. H recalls the next step. With a dose in hand, right-click to study a figure and press E to apply it.
 
@@ -10,11 +10,13 @@ Mira kneels among the plants on the right bank. After she joins Haven, bushes wi
 
 ## First Steps & First Discovery
 
-The first playable stretch starts in silence from the interface. Walk downhill and observe. Once the player reaches the sunny slope, sprint and jump become available. Effort, injury, proximity and gathering each reveal only their own feedback. Supplies travel in the existing pack without opening an inventory screen. B eats gathered berries when hurt.
+The first playable stretch starts in silence from the interface. Walk downhill and observe. Once the player reaches the sunny slope, sprint and jump become available. Effort, injury, proximity and gathering each reveal only their own feedback. Supplies travel in the existing pack without opening an inventory screen. B eats gathered berries after injury or when hungry.
 
-One outstretched figure waits among oak roots along the right river bend. Looking at it and pressing E or clicking starts a quiet six-second observation. Sunlight and butterflies lead the eye to the figure. After inspection the drip at the starting cave becomes easier to hear until its source is examined.
+Two seconds after control returns, one quiet line teaches movement and mouse look. The walk to grass takes about five seconds. The same space teaches sprint and jump, gathering, eating, crafting, chopping and placement as each becomes possible. Completing an action clears its instruction. The berry hint expires after six seconds. The first statue inspection teaches H once.
 
-Tap H for a four-second reminder. During free exploration the narrator can offer one quiet hint per stage after 65 seconds. Dusk takes priority if the player still needs shelter. Crafting, lighting a campfire and sleeping in a lean-to remain available. Revival is outside this milestone.
+Mira kneels among oak roots along the right river bend. Looking at it and pressing E or clicking starts a quiet six-second observation. Sunlight and butterflies lead the eye to the figure. After inspection the drip at the starting cave becomes easier to hear until its source is examined.
+
+Tap H for a four-second reminder. During free exploration the narrator can offer one quiet hint per stage after 165 seconds. Dusk takes priority if the player still needs shelter. Crafting, lighting a campfire and sleeping in a lean-to remain available. Revival is outside this milestone.
 
 ## Current direction — Awakening
 

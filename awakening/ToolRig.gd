@@ -13,19 +13,20 @@ var _strike_sent: bool = false
 var _equip_dip: float = 0.0
 var _sway_t: float = 0.0
 
-const SWING_DURATION := 0.38
-const STRIKE_TIME := 0.14
+var _freeze: float = 0
+const SWING_DURATION := 0.40
+const STRIKE_TIME := 0.192
 
 
 func _ready() -> void:
 	add_child(_holder)
-	_holder.position = Vector3(0.24, -0.22, -0.36)
+	_holder.position = Vector3(.19, -.165, -.40)
 
 	var arm_scene := preload("res://awakening/Forearm.glb")
 	_arm = arm_scene.instantiate() as Node3D
 	_holder.add_child(_arm)
-	_arm.position = Vector3(0.04, -0.05, 0.14)
-	_arm.rotation = Vector3(-PI * 0.36, 0.32, 1.15)
+	# The wrist is the pivot. The mesh already extends back along +Z.
+	_arm.rotation = Vector3(.12, .31, .04)
 
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://awakening/Crust.gdshader")
@@ -48,8 +49,8 @@ func _ready() -> void:
 		sock.bone_name = "Palm_R"
 		_rig.add_child(sock)
 		sock.add_child(_hatchet)
-		_hatchet.position = Vector3(0.042, 0.015, 0.025)
-		_hatchet.rotation = Vector3(0.18, -1.35, -0.25)
+		_hatchet.position = Vector3(.012, .042, -.029)
+		_hatchet.rotation = Vector3(.76, -.045, .07)
 	else:
 		_holder.add_child(_hatchet)
 		_hatchet.position = Vector3(-0.02, -0.01, -0.07)
@@ -68,16 +69,20 @@ func _pose_grip() -> void:
 		if prox < 0:
 			continue
 		var is_thumb: bool = finger == "Thumb"
-		var bone: int = _rig.get_bone_children(prox)[0] if is_thumb else _rig.get_bone_children(_rig.get_bone_children(prox)[0])[0]
+		# Local +Z curls the fingers across this palm. Bend the thumb over them.
+		var axis: Vector3 = Vector3.LEFT if is_thumb else Vector3.BACK
+		var bone: int = prox
 		for k: int in (2 if is_thumb else 3):
-			var angle: float = 0.68 if is_thumb else (1.05 + 0.18 * k)
-			_rig.set_bone_pose_rotation(bone, _rig.get_bone_rest(bone).basis.get_rotation_quaternion() * Quaternion(Vector3.RIGHT, angle))
-			bone = _rig.get_bone_parent(bone)
+			var angle: float = .64 if is_thumb else [1.03, 1.02, .72][k]
+			var rest: Quaternion = _rig.get_bone_rest(bone).basis.get_rotation_quaternion()
+			_rig.set_bone_pose_rotation(bone, rest * Quaternion(axis, angle))
+			bone = _rig.get_bone_children(bone)[0]
 
 
 func set_equipped(on: bool) -> void:
 	if _equipped == on:
 		return
+	_freeze = 0.0
 	_equipped = on
 	visible = on
 	_swing_t = -1.0
@@ -102,6 +107,12 @@ func try_swing() -> bool:
 	return true
 
 
+func hitstop() -> void:
+	# Only the striking arm stops. Keep look, movement and the clock responsive.
+	if is_swinging():
+		_freeze = .04
+
+
 func update_motion(dt: float, horiz_speed: float, sprinting: bool) -> void:
 	if not _equipped:
 		return
@@ -112,32 +123,34 @@ func update_motion(dt: float, horiz_speed: float, sprinting: bool) -> void:
 	var bob_amp: float = 0.014 if sprinting else (0.008 if horiz_speed > 0.4 else 0.003)
 	_sway_t += dt * bob_rate
 
-	var base_pos := Vector3(0.24, -0.22 - _equip_dip * 0.45, -0.36)
+	var base_pos := Vector3(.19, -.165 - _equip_dip * .45, -.40)
 	base_pos += Vector3(cos(_sway_t * 0.5) * bob_amp, sin(_sway_t) * bob_amp, 0.0)
 	var swing_pos := Vector3.ZERO
 	var swing_rot := Vector3.ZERO
 
 	if _swing_t >= 0.0:
-		_swing_t += dt
+		var held: float = minf(dt,_freeze)
+		_freeze -= held
+		_swing_t += dt - held
 		if not _strike_sent and _swing_t >= STRIKE_TIME:
 			_strike_sent = true
 			strike_peak.emit()
 		var p: float = clampf(_swing_t / SWING_DURATION, 0.0, 1.0)
-		if p < 0.25:
+		if p < 0.30:
 			# Quick wind-up back and up
-			var w: float = smoothstep(0.0, 0.25, p)
+			var w: float = smoothstep(0.0, 0.30, p)
 			swing_pos = Vector3(0.04 * w, 0.06 * w, 0.06 * w)
-			swing_rot = Vector3(0.45 * w, -0.20 * w, -0.35 * w)
+			swing_rot = Vector3(.55, -.16, -.24) * w
 		elif p < 0.52:
 			# Crisp diagonal forward chop
-			var w: float = smoothstep(0.25, 0.52, p)
-			swing_pos = Vector3(0.04 - 0.14 * w, 0.06 - 0.12 * w, 0.06 - 0.18 * w)
-			swing_rot = Vector3(0.45 - 1.55 * w, -0.20 + 0.55 * w, -0.35 + 0.92 * w)
+			var w: float = smoothstep(0.30, 0.52, p)
+			swing_pos = Vector3(.04, .06, .06).lerp(Vector3(-.055, -.058, -.085), w)
+			swing_rot = Vector3(.55, -.16, -.24).lerp(Vector3(-.17, .04, .12), w)
 		else:
 			# Smooth recovery back to ready pose
 			var w: float = 1.0 - smoothstep(0.52, 1.0, p)
-			swing_pos = Vector3(-0.10 * w, -0.06 * w, -0.12 * w)
-			swing_rot = Vector3(-1.10 * w, 0.35 * w, 0.57 * w)
+			swing_pos = Vector3(-.055, -.058, -.085) * w
+			swing_rot = Vector3(-.17, .04, .12) * w
 		if _swing_t >= SWING_DURATION:
 			_swing_t = -1.0
 

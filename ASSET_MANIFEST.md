@@ -122,3 +122,7 @@ Run `python tools/awakening_sound.py` to regenerate `awakening/swim_stroke.wav`,
 Survivor.gd reuses the CC0-based npc_nara.glb and npc_silas.glb skins, equipment and animations documented above. Runtime bone poses and attachments distinguish Mira and Kael. Petrified.gdshader blends the mineral noise into the original garment textures. The crossing, resin and rack use the existing fallen log, oak, exposed root, bark and stone resources. No online assets are loaded at runtime.
 
 Run `python tools/haven_sound.py` to reproduce pour, fracture, scree, chill and gasp WAV files. `tools/generate_voice.py` adds nine 24 kHz mono speech clips. Andrew voices cold, botany, timber, brine, resin, heat and choice. Ava voices Mira and Brian voices Kael. The game ships the generated clips.
+
+## Gathering feedback
+
+Run `python tools/gather_sound.py` with NumPy and SciPy to rebuild `awakening/gather.wav`. This original 260 ms mono 24 kHz pickup sound combines filtered noise and two short synthesized knocks. StepFeedback varies playback pitch slightly on successful collection.

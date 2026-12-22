@@ -26,15 +26,27 @@ var memory_time: float = 0.0
 var thought: Label
 var hint: Label
 var receipt: Label
-var action: Label
-var place_hint: Label
+const INSTRUCTIONS := {
+	"move": "WASD — Move  ·  Mouse — Look",
+	"stride": "Shift — Sprint  ·  Space — Jump",
+	"gather": "E or Left Click — Gather / Inspect",
+	"berries": "B — Eat Wild Berries",
+	"craft": "C — Open Crafting",
+	"hatchet": "1 — Equip Hatchet  ·  Left Click — Chop Saplings",
+	"place": "Left Click — Place  ·  E — Light / Rest",
+	"rack": "Left Click — Place Timber Rack",
+	"recall": "H — Current Thought",
+}
+var pending: Array[String] = []
+var learned: Array[String] = []
+var active_hint: String = ""
+var hint_elapsed: Dictionary = {}
 var hp_time: float = 0
 var energy_time: float = 0
 var hunger_time: float = 0
 var thirst_time: float = 0
 var notice_time: float = 0
 var thought_time: float = 0
-var placement_label: String = "Campfire"
 
 var _craft_supplies_lbl: Label
 var _craft_rows: Array[Dictionary] = []
@@ -109,14 +121,21 @@ func _ready() -> void:
 	strip(hunger, -117, Color("c49a5c"))
 	strip(thirst, -138, Color("6fa3ad"))
 
-	hint = label(root, "", 32, Vector2(.5, 1), Vector2(-450, -136), 900)
+	hint = label(root, "", 30, Vector2(.5, 1), Vector2(0, -142), 0, true, PAPER, 62)
+	hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	hint.add_theme_constant_override("outline_size",1)
+	hint.add_theme_constant_override("shadow_outline_size",1)
+	var wash := StyleBoxFlat.new()
+	wash.bg_color = Color("101713bd")
+	wash.set_corner_radius_all(8)
+	wash.content_margin_left = 27
+	wash.content_margin_right = 27
+	hint.add_theme_stylebox_override("normal",wash)
 	memory = label(root, "", 25, Vector2(.5, 1), Vector2(-610, -75), 1220, true, Color("e7dabe"))
 	thought = label(root, THOUGHT_STATUE, 30, Vector2(.5, 1), Vector2(-600, -168), 1200, true, PAPER, 88.0)
 	receipt = label(root, "", 28, Vector2(0, 1), Vector2(82, -236), 680, false)
-	action = label(root, "", 26, Vector2(.5, .5), Vector2(-350, 31), 700)
-	place_hint = label(root, "E / Left Click  ·  Place       |       Esc / Right Click  ·  Cancel", 26, Vector2(.5, 1), Vector2(-480, -136), 960)
-	place_hint.hide()
-
 	_build_crafting_menu()
 
 	fade_overlay.color = Color(0, 0, 0, 0.0)
@@ -225,19 +244,102 @@ func show_thought(text: String, duration: float = 5.2) -> void:
 	thought_time = duration
 
 
-func set_place_hint_name(item_title: String) -> void:
-	placement_label = item_title
-	place_hint.text = "E / Left Click  ·  Place %s       |       Esc / Right Click  ·  Cancel" % item_title
+func suggest(id: String) -> void:
+	if not learned.has(id) and not pending.has(id):
+		pending.append(id)
+
+
+func complete(id: String) -> void:
+	pending.erase(id)
+	if not learned.has(id):
+		learned.append(id)
+
+
+func hint_state() -> Dictionary:
+	return {"done":learned.duplicate(), "pending":pending.duplicate(), "timers":hint_elapsed.duplicate()}
+
+
+func restore_hints(flags: Dictionary) -> void:
+	clear_hints()
+	var data: Dictionary = flags.get("controls", {})
+	if not data.is_empty():
+		learned.assign(data.get("done", []))
+		pending.assign(data.get("pending", []))
+		hint_elapsed = data.get("timers", {}).duplicate()
+		return
+	# Avoid replaying basic controls for established saves.
+	if flags.get("explored", false):
+		complete("move")
+		complete("stride")
+	if flags.get("crafting_unlocked", false):
+		complete("gather")
+		suggest("craft")
+	if flags.get("first_tool_crafted", false):
+		complete("craft")
+	if flags.get("statue_inspected", false):
+		complete("recall")
+
+
+func clear_hints() -> void:
+	learned.clear()
+	pending.clear()
+	hint_elapsed.clear()
+	active_hint = ""
+	hint.modulate.a = 0
+
+
+func _next_hint(context: String, placement: String) -> String:
+	if placement != "":
+		return "rack" if placement == "timber_rack" else "place"
+	# A temporary lesson can interrupt an unfinished one without discarding it.
+	for id: String in ["recall", "hatchet", "craft", "berries"]:
+		if not pending.has(id):
+			continue
+		if context.is_empty() or id in ["recall", "berries"] or float(hint_elapsed.get(id, 0)) < 3.0:
+			return id
+	if context != "":
+		if pending.has("gather"):
+			return "gather"
+		if context == "Left Click — Chop Sapling" and pending.has("hatchet"):
+			return "hatchet"
+		return "context"
+	return pending.back() if not pending.is_empty() else ""
+
+
+func present_hint(dt: float, context: String, placement: String, blocked: bool) -> void:
+	if not blocked and pending.has("berries") and hint_elapsed.has("berries"):
+		hint_elapsed.berries += dt
+		if hint_elapsed.berries >= 6.0:
+			complete("berries")
+	var next: String = "" if blocked else _next_hint(context, placement)
+	var message: String = context if next == "context" else str(INSTRUCTIONS.get(next, ""))
+	if active_hint != next or hint.text != message:
+		fade(hint, false, dt, 7.5)
+		if hint.modulate.a > 0.0:
+			return
+		active_hint = next
+		hint.text = message
+		hint.size = Vector2(0,62)
+		hint.position.x = (root.size.x - hint.size.x) * .5
+	if next.is_empty():
+		return
+	fade(hint, true, dt, 4.8)
+	if next == "berries" and not hint_elapsed.has(next):
+		hint_elapsed[next] = 0.0
+	if next in ["recall", "hatchet", "craft"]:
+		hint_elapsed[next] = float(hint_elapsed.get(next,0.0)) + dt
+		if next == "recall" and hint_elapsed[next] >= 4.0:
+			complete(next)
 
 
 func reset() -> void:
 	chill.hide()
 	founded.modulate.a = 0.0
 	craft_panel.hide()
-	place_hint.hide()
+	active_hint = ""
 	underwater_overlay.color.a = 0.0
 	fade_overlay.color.a = 0.0
-	for elem: Control in [health, stamina, hunger, thirst, thought, hint, dot, receipt, action]:
+	for elem: Control in [health, stamina, hunger, thirst, thought, hint, dot, receipt]:
 		elem.modulate.a = 0
 	notice_time = 0
 	memory_time = 0.0

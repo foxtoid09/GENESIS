@@ -48,7 +48,11 @@ func setup(kind: String, tree_scale: float, rot_y: float, hits: int) -> void:
 	_chips.position = Vector3(0.0, 1.05, 0.0)
 	_chips.one_shot = true
 	_chips.emitting = false
-	_chips.amount = 10
+	_chips.amount = 17
+	_chips.angular_velocity_min = -640
+	_chips.angular_velocity_max = 640
+	_chips.scale_amount_min = .48
+	_chips.scale_amount_max = 1.3
 	_chips.lifetime = 0.48
 	_chips.explosiveness = 0.92
 	_chips.direction = Vector3.UP
@@ -57,9 +61,9 @@ func setup(kind: String, tree_scale: float, rot_y: float, hits: int) -> void:
 	_chips.initial_velocity_max = 3.2
 	_chips.gravity = Vector3(0.0, -9.8, 0.0)
 	var chip_mesh := BoxMesh.new()
-	chip_mesh.size = Vector3(0.06, 0.025, 0.04)
+	chip_mesh.size = Vector3(.071,.014,.024)
 	var chip_mat := StandardMaterial3D.new()
-	chip_mat.albedo_color = Color("b78e5f")
+	chip_mat.albedo_color = Color("d9ad70")
 	chip_mat.roughness = 0.92
 	chip_mesh.material = chip_mat
 	_chips.mesh = chip_mesh
@@ -67,12 +71,15 @@ func setup(kind: String, tree_scale: float, rot_y: float, hits: int) -> void:
 	add_child(_chips)
 
 
-func apply_chop(attacker_pos: Vector3, force: int = 1) -> void:
+func apply_chop(attacker_pos: Vector3, force: int = 1, contact: Vector3 = Vector3.INF) -> void:
 	if is_felled:
 		return
 	hits_remaining -= force
 	_chop_sfx.pitch_scale = randf_range(0.92, 1.08)
 	_chop_sfx.play()
+	if contact.is_finite():
+		_chips.global_position = contact
+		_chips.direction = (attacker_pos - contact + Vector3.UP*1.9).normalized()
 	_chips.restart()
 	_chips.emitting = true
 

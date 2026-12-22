@@ -3,7 +3,7 @@ extends RefCounted
 ## Isolated JSON save/load system for Awakening Milestone 4.
 ## Player saves live in user://saves/player/; QA test runners strictly use user://saves/qa_test/.
 
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const SLOTS: Array[String] = ["autosave", "slot_0", "slot_1", "slot_2"]
 
 static var _profile_override: String = ""
@@ -166,10 +166,8 @@ static func save_game(root: Node, slot_name: String = "autosave") -> bool:
 			"shelter_built": player.shelter_built,
 			"first_night_survived": player.first_night_survived,
 			"day_count": player.day_count,
-			"daylight_left": player.daylight_left,
-			"morning_tint": player.morning_tint,
-			"dusk_progress": player.dusk_progress,
-			"dusk_target_override": player.dusk_target_override,
+			"day_seconds": player.clock.seconds,
+			"controls": player.hud.hint_state(),
 			"played_voices": player.narrator.played_voices.duplicate(),
 		},
 		"inventory": player.inventory.serialize(),
@@ -248,19 +246,19 @@ static func apply_loaded_state(root: Node, data: Dictionary) -> bool:
 	player.shelter_built = bool(flags.get("shelter_built", false))
 	player.first_night_survived = bool(flags.get("first_night_survived", false))
 	player.day_count = int(flags.get("day_count", 1))
-	player.dusk_progress = float(flags.get("dusk_progress", 0.0))
-	player.dusk_target_override = float(flags.get("dusk_target_override", -1.0))
-
-	player.daylight_left = float(flags.get("daylight_left",480.0 if player.first_night_survived and player.dusk_target_override == 0 else 0.0))
-	player.morning_tint = float(flags.get("morning_tint",1.0 if player.daylight_left > 0 else 0.0))
+	player.clock.restore(flags)
 	player.narrator.reset()
 	for v_id: Variant in flags.get("played_voices", []):
 		player.narrator.played_voices.append(str(v_id))
 
 	player._cancel_placement()
+	player.feedback.reset()
+	player.head.position = Vector3.UP * player.eye_height
+	player.grass_time = -1
 	player.inspection = -1
 	player.camera.fov = 65
 	player.hud.reset()
+	player.hud.restore_hints(flags)
 	player.inventory.deserialize(data.get("inventory", {}))
 
 	# Restore pickups & choppable trees & loose logs

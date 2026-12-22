@@ -174,7 +174,7 @@ func near_fire() -> bool:
 
 
 func cold_tick(dt: float) -> void:
-	var exposed: bool = player.dusk_progress >= .74 and not player._is_resting and not near_fire()
+	var exposed: bool = player.clock.night() and not player._is_resting and not near_fire()
 	if exposed:
 		for sh: Node3D in player.shelters:
 			if player.position.distance_squared_to(sh.position) < 10.24:

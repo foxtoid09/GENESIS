@@ -4,6 +4,7 @@ const OUT_DIR := "res://tools/screenshots/milestone3/"
 
 var player: Walker
 var game: Node3D
+var strike_checked: bool = false
 
 
 func _ready() -> void:
@@ -94,7 +95,10 @@ func _run() -> void:
 		await _press(KEY_E)
 		await _wait(0.15)
 		assert(not area.enabled)
-	assert(player.crafting_unlocked and player.craft_hint > 0.0)
+	assert(player.crafting_unlocked and player.hud.pending.has("craft"))
+	await _wait(.3)
+	assert(player.hud.active_hint == "craft")
+	await _shot("craft_ready")
 	print("CHECK crafting_unlock OK")
 
 	# 3. Inspect Cave Mineral Drip Clue
@@ -129,7 +133,11 @@ func _run() -> void:
 	assert(player.inventory.has_item("stone_hatchet"))
 	assert(player.inventory.equipped_weapon_id == "stone_hatchet")
 	assert(player.tool_rig.is_equipped())
-	assert(player.first_tool_crafted)
+	assert(player.first_tool_crafted and player.dusk_progress == 0)
+	assert("craft" in player.hud.learned and player.hud.active_hint == "hatchet")
+	player.inventory.equip_weapon("")
+	await _press(KEY_1)
+	assert(player.tool_rig.is_equipped())
 	print("CHECK hatchet_craft_and_equip OK")
 
 	# 5. Chop Sapling -> Tree falls & drops Wood Logs
@@ -139,12 +147,33 @@ func _run() -> void:
 	await _wait(0.3)
 	await _shot("m3_05_hatchet_chop")
 	var stamina_before: float = player.stats.stamina
+	var hits_before: int = tree.hits_remaining
+	assert(not "hatchet" in player.hud.learned)
+	# Check the actual impact tick even if screenshot encoding delays the next frame.
+	player.tool_rig.strike_peak.connect(func() -> void:
+		assert(player.tool_rig._swing_t >= .19)
+		assert(is_equal_approx(player.tool_rig._freeze, .04))
+		assert("hatchet" in player.hud.learned and player.feedback.impact_time > 0)
+		assert(tree.hits_remaining == hits_before - 1)
+		strike_checked = true
+	, CONNECT_ONE_SHOT)
 	for _attempt: int in 10:
 		if tree.is_felled:
 			break
 		await _click(MOUSE_BUTTON_LEFT)
-		await _wait(0.46)
-	assert(player.stats.stamina < stamina_before or player.stats.stamina <= 100.0)
+		if _attempt == 0:
+			for tick: int in 24:
+				if strike_checked:
+					break
+				await get_tree().physics_frame
+			assert(strike_checked)
+			await _shot("impact")
+			await _wait(.09)
+			await _shot("chips")
+			await _wait(.27)
+		else:
+			await _wait(0.46)
+	assert(player.stats.stamina < stamina_before)
 	await _wait(1.35)
 	assert(tree.is_felled and player.trail.spawned_logs.size() >= 2)
 	await _shot("m3_06_felled_logs")
@@ -174,11 +203,13 @@ func _run() -> void:
 	await _press(KEY_2)
 	await _wait(0.25)
 	assert(player._placing_kind == "campfire" and player._ghost_valid)
+	assert(player.hud.active_hint == "place")
 	await _shot("m3_07_campfire_ghost")
 
 	await _press(KEY_E)
 	await _wait(0.25)
 	assert(player._placing_kind == "" and player.campfires.size() == 1)
+	assert(player.hud.active_hint != "place")
 	var cf: Node3D = player.campfires[0]
 	assert(not cf.is_lit)
 
@@ -190,7 +221,7 @@ func _run() -> void:
 	# Verify warmth recovery & golden dusk transition
 	player.stats.health = 78.0
 	player.stats.stamina = 52.0
-	player.dusk_progress = 0.78
+	player.clock.seconds = 1046.25
 	await _wait(2.0)
 	assert(player.stats.health > 80.0 and player.stats.stamina > 70.0)
 	await _shot("m3_08_campfire_dusk")
@@ -206,10 +237,13 @@ func _run() -> void:
 	player.head.rotation.x = -0.05
 	for _w: int in 25:
 		await get_tree().process_frame
+	await _shot("river")
+	for _warm: int in 30:
+		await get_tree().process_frame
 	var t0: int = Time.get_ticks_usec()
 	var cpu_sum: float = 0.0
 	var gpu_sum: float = 0.0
-	var frames: int = 45
+	var frames: int = 180
 	for _f: int in frames:
 		await get_tree().process_frame
 		cpu_sum += RenderingServer.viewport_get_measured_render_time_cpu(vp_rid)
@@ -219,6 +253,8 @@ func _run() -> void:
 	var dc: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var prims: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	print("MILESTONE3_PERF: FPS=%.1f CPU=%.2fms GPU=%.2fms DrawCalls=%d Primitives=%d" % [fps, cpu_sum / frames, gpu_sum / frames, dc, prims])
+	game.queue_free()
+	await _wait(.4)
 	GenesisSave.clear_qa_saves()
 	print("MILESTONE3 PASS")
 	get_tree().quit()
