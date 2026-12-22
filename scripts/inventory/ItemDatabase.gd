@@ -32,6 +32,9 @@ static func _ensure_init() -> void:
 			resource.collect_tool = "edge" if id == "seed" else ""
 	_reg("dry_stick","Dry Stick","A sun-dried branch.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,1,Color("947a55"))
 	_reg("vine","Vine","A pliable climbing stem.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,1,Color("758252"))
+	_reg("wood_log","Wood Log","Freshly felled sapling timber.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,2,Color("8c6642"))
+	_reg("campfire","Campfire","Stone-ringed hearth of dry kindling and flint.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,4,2,Color("d67b3c"))
+	_reg("stone_hatchet","Stone Hatchet","Knapped flint blade lashed to a branch with vine. Chops saplings.",ItemDef.Category.WEAPON,ItemDef.Rarity.COMMON,1,12,Color("b29f7a"),true,0,0,0,0,0,"stone_hatchet")
 	_reg("wild_berries","Wild Berries","A handful of ripe fruit.",ItemDef.Category.CONSUMABLE,ItemDef.Rarity.COMMON,16,1,Color("a65350"),true,18.0)
 	_reg("medkit_basic", "Field Medkit", "Compact bio-sealant injector. Restores 45 Health.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.UNCOMMON, 6, 35, Color(0.92, 0.34, 0.32), true, 45.0, 0.0, 0.0, 0.0)
 	_reg("ration_pack", "Emergency Ration", "Vacuum-sealed Vault 04 calorie block. Restores 38 Hunger and 8 Health.", ItemDef.Category.CONSUMABLE, ItemDef.Rarity.COMMON, 10, 14, Color(0.86, 0.64, 0.28), true, 8.0, 38.0, 0.0, 0.0)

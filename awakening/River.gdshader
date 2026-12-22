@@ -18,20 +18,31 @@ void fragment(){
 	vec3 ray = reflect(-v,n);
 	float facing = max(0.,dot(n,v));
 	float fresnel = .035+.965*pow(1.-facing,5.);
-	float depth = textureLod(depth_tex,SCREEN_UV,0.).r;
-	vec4 back = INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,depth,1.);
-	float thickness = max(0.,VERTEX.z-back.z/back.w);
-	float absorption = 1.-exp(-.56*thickness);
-	vec3 bed = textureLod(scene,SCREEN_UV+ripples*.012*absorption,0.).rgb;
+	float cam_dist = length(CAMERA_POSITION_WORLD-world);
+	float thickness = 0.65;
+	float absorption = 0.305;
+	vec3 bed = vec3(.08,.15,.12);
+	if (cam_dist < 42.0) {
+		float depth = textureLod(depth_tex,SCREEN_UV,0.).r;
+		vec4 back = INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.-1.,depth,1.);
+		if (abs(back.w) > 0.0001) {
+			thickness = max(0.,VERTEX.z-back.z/back.w);
+		}
+		absorption = 1.-exp(-.56*thickness);
+		bed = textureLod(scene,clamp(SCREEN_UV+ripples*.012*absorption,vec2(.002),vec2(.998)),0.).rgb;
+	}
 	vec3 water = mix(vec3(.049,.195,.131),vec3(.009,.062,.073),absorption);
 	vec3 transmission = mix(bed*vec3(.67,.91,.77),water,.46+.54*absorption);
 	// Project a reflected ray back into the opaque cliff and forest.
-	vec3 target = world+ray*max(4.,36.+p.y*.17);
-	vec4 clip = PROJECTION_MATRIX*VIEW_MATRIX*vec4(target,1.);
-	vec2 uv = clip.xy/clip.w*.5+.5;
 	vec3 sky = mix(vec3(.56,.69,.78),vec3(.27,.46,.62),smoothstep(.12,.8,ray.y));
-	vec3 cliff = textureLod(scene,clamp(uv,vec2(.002),vec2(.998)),1.7).rgb;
-	vec3 reflection = mix(cliff,sky,smoothstep(.31,.55,ray.y));
+	vec3 reflection = sky;
+	if (cam_dist < 52.0 && ray.y < 0.55) {
+		vec3 target = world+ray*max(4.,36.+p.y*.17);
+		vec4 clip = PROJECTION_MATRIX*VIEW_MATRIX*vec4(target,1.);
+		vec2 uv = clip.xy/clip.w*.5+.5;
+		vec3 cliff = textureLod(scene,clamp(uv,vec2(.002),vec2(.998)),1.7).rgb;
+		reflection = mix(cliff,sky,smoothstep(.31,.55,ray.y));
+	}
 	float foam = (1.-smoothstep(.07,.68,thickness)) * smoothstep(-.12,.2,a.x+b.y*.52);
 	float shine = pow(max(dot(ray,normalize(vec3(-.46,.4,-.8))),0.),150.);
 	ALBEDO = vec3(.006,.021,.024);

@@ -102,3 +102,9 @@ The generator also requires Pillow for mineral.png. Its red channel holds multis
 The trail uses the existing stone scans, branch materials, fern, exposed roots, oak and Nara rig. DiscoveryTrail.gd fixes the stone figure in a raised-arm pose. Petrified.gdshader uses the existing mineral, moss and cliff textures. Quaternius deer retain the source walk and gallop clips through tools/awakening_assets.py. The retreat uses an accelerated walk cycle.
 
 Run tools/awakening_sound.py with NumPy and SciPy to regenerate the three footstep sounds and the quiet wind and string chord in remembrance.wav. The exhaustion breath reuses breath.wav. No external assets or services were added.
+
+## Milestone 3 — Cave Clue, Primitive Tools & Optimization
+
+Run `blender --background --python tools/generate_primitive_tools.py` to generate `assets/models/stone_hatchet.glb` and `assets/models/wood_log.glb` using `bark_hardwood.png`, `cliff_rock.png`, `forest_soil.png`, and `moss_ground.png`.
+
+Run `python tools/awakening_sound.py` to regenerate `awakening/drip.wav`, `awakening/chop.wav`, `awakening/tree_fall.wav`, `awakening/spark.wav`, and `awakening/fire_loop.wav`.

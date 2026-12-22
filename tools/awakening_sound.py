@@ -57,3 +57,34 @@ swell = noise(t,94,447)*.093
 for f,amp in [(146.83,.5),(220,.32),(293.66,.26),(349.23,.14),(440,.07)]:
     swell += amp*np.sin(2*np.pi*f*t+.25*np.sin(2*t))*np.exp(-t*f*.00036)
 save("remembrance",swell*np.sin(t*np.pi/6.5)**1.7)
+
+# Milestone 3: Cave mineral drip, wood chopping, tree fall, flint spark & campfire loop.
+t = time(1.85)
+drop = np.sin(2*np.pi*(740+620*np.minimum(t/.065,1))*t)*np.exp(-t*28)
+ring = (np.sin(2*np.pi*523.25*t)*.36+np.sin(2*np.pi*783.99*t)*.22+np.sin(2*np.pi*1046.5*t)*.11)*np.exp(-t*2.4)*np.minimum(t/.03,1)
+save("drip",drop*.7+ring+noise(t,380,1400)*np.exp(-t*32)*.14)
+
+t = time(.26)
+chop_thud = np.sin(2*np.pi*(210*np.exp(-t*24)+78)*t)*np.exp(-t*22)
+chop_snap = noise(t,620,4200)*np.exp(-t*34)*.68+np.sin(2*np.pi*1120*t)*np.exp(-t*65)*.28
+save("chop",chop_thud*.75+chop_snap)
+
+t = time(1.55)
+crack = noise(t,480,3600)*np.exp(-((t-.14)/.065)**2)*.65
+creak = np.sin(2*np.pi*(135-40*t)*t)*np.exp(-((t-.26)/.16)**2)*.32
+thump = (np.sin(2*np.pi*66*np.maximum(t-.78,0))*np.exp(-np.maximum(t-.78,0)*9)*.85+noise(t,90,620)*np.exp(-((t-.84)/.13)**2)*.78)*(t>=.76)
+brush = noise(t,900,5200)*np.exp(-((t-.92)/.22)**2)*.38
+save("tree_fall",crack+creak+thump+brush)
+
+t = time(.55)
+flint_strike = noise(t,2400,9200)*np.exp(-t*58)*.75+np.sin(2*np.pi*3100*t)*np.exp(-t*82)*.35
+whoosh = noise(t,260,1800)*np.exp(-((t-.2)/.11)**2)*.62
+save("spark",flint_strike+whoosh)
+
+t = time(5.0)
+fire_bed = noise(t,85,460)*.34+noise(t,700,2900)*(.14+.05*np.sin(t*2.5))
+pops = t*0
+for delay in rng.uniform(.08,4.85,34):
+    x = np.maximum(t-delay,0)
+    pops += (.45*noise(t,1800,7600)+.35*np.sin(x*rng.uniform(1100,3200)))*np.exp(-x*135)*(t>=delay)*rng.uniform(.35,1.0)
+save("fire_loop",fire_bed+pops*.68)

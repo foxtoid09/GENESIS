@@ -6,21 +6,34 @@ var rock := StandardMaterial3D.new()
 var moss := StandardMaterial3D.new()
 var earth := StandardMaterial3D.new()
 var water := ShaderMaterial.new()
+var cascade_mat := StandardMaterial3D.new()
 var stones: Array[Mesh] = []
 var sky_light := DirectionalLight3D.new()
+var backlight := DirectionalLight3D.new()
+var sky_mat := ProceduralSkyMaterial.new()
 var env := Environment.new()
-var trees: Array[Node3D] = []
-var vines: Array[Node3D] = []
+var shafts: Array[SpotLight3D] = []
 var deer_actors: Array[Node3D] = []
 var wings: Array[Node3D] = []
 var wind := ShaderMaterial.new()
+var choppable_spots: Array[Dictionary] = []
+
+var _stone_batches: Dictionary = {}
+var _plant_batches: Dictionary = {}
+var _vine_stems: Array[Transform3D] = []
+var _vine_leaves: Array[Transform3D] = []
+var _grass_chunks: Array[MultiMeshInstance3D] = []
+var _foliage_shader: Shader = preload("res://shaders/foliage_cutout.gdshader")
+var _butterflies_active: bool = true
+var _last_dusk_t: float = -1.0
 
 
-func item(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+func item(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material, cast_shadow: bool = true) -> MeshInstance3D:
 	var obj := MeshInstance3D.new()
 	obj.mesh = mesh
 	obj.material_override = mat
 	obj.position = pos
+	obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(obj)
 	return obj
 
@@ -40,20 +53,35 @@ func ground(x: float,z: float) -> float:
 
 
 func stone(p: Vector3,s: Vector3,green: bool=false,solid: bool=false) -> void:
-	var mesh: Mesh = stones[rng.randi()%stones.size()]
+	var mesh_idx: int = rng.randi() % stones.size()
+	var mesh: Mesh = stones[mesh_idx]
 	var bounds: AABB = mesh.get_aabb()
-	var obj: MeshInstance3D = item(self,mesh,p,null)
-	obj.scale = s*2/bounds.size
-	obj.rotation.y = rng.randf_range(-.42,.42)
-	obj.position -= obj.basis*bounds.get_center()
-	if not green:
-		obj.material_override = cave if p.z > -10 else rock
+	var sc: Vector3 = s * 2.0 / bounds.size
+	var rot_y: float = rng.randf_range(-.42,.42)
+	var basis := Basis(Vector3.UP, rot_y).scaled(sc)
+	var pos: Vector3 = p - basis * bounds.get_center()
+	var xf := Transform3D(basis, pos)
+	var mat_key: String = "moss" if green else ("cave" if p.z > -10 else "rock")
+	var shadows: bool = s.length() >= 3.5 and p.z > -20.0
+	var batch_key: String = "%d_%s_%d" % [mesh_idx, mat_key, 1 if shadows else 0]
+	if not _stone_batches.has(batch_key):
+		_stone_batches[batch_key] = {"mesh": mesh, "mat_key": mat_key, "shadows": shadows, "xforms": []}
+	(_stone_batches[batch_key]["xforms"] as Array).append(xf)
+
 	if solid:
-		obj.create_trimesh_collision()
+		var body := StaticBody3D.new()
+		body.transform = xf
+		var col := CollisionShape3D.new()
+		col.shape = mesh.create_trimesh_shape()
+		body.add_child(col)
+		add_child(body)
 
 
 func plant(model: PackedScene, p: Vector3, size: float) -> void:
-	if model.resource_path.contains("/tree_"):
+	var path: String = model.resource_path
+	var is_tree: bool = path.contains("/tree_")
+	var rot_y: float = rng.randf_range(0,TAU)
+	if is_tree:
 		var trunk := StaticBody3D.new()
 		var shape := CylinderShape3D.new()
 		shape.radius = size*.29
@@ -63,13 +91,107 @@ func plant(model: PackedScene, p: Vector3, size: float) -> void:
 		trunk.add_child(collider)
 		trunk.position = p+Vector3.UP*2.3
 		add_child(trunk)
-	var node: Node3D = model.instantiate()
-	node.position = p
-	node.scale = Vector3.ONE*size
-	node.rotation.y = rng.randf_range(0,TAU)
-	if model.resource_path.contains("/tree_") and p.z< -26:
-		trees.append(node)
-	add_child(node)
+
+	var shadows: bool = is_tree and p.z > -52.0 and absf(p.x) < 40.0
+	var vis_end: float = 0.0
+	if path.contains("fern_clump"):
+		vis_end = 52.0
+	elif path.contains("shrub_bush"):
+		vis_end = 60.0
+	elif p.z <= -68.0:
+		vis_end = 190.0
+	else:
+		vis_end = 135.0
+	var batch_key: String = "%s_%d_%d" % [path, 1 if shadows else 0, int(vis_end)]
+	if not _plant_batches.has(batch_key):
+		_plant_batches[batch_key] = {"scene": model, "shadows": shadows, "vis_end": vis_end, "xforms": [], "colors": []}
+	var xf := Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3.ONE * size), p)
+	var col := Color(rng.randf_range(0.88, 1.06), rng.randf_range(0.90, 1.06), rng.randf_range(0.86, 1.02))
+	(_plant_batches[batch_key]["xforms"] as Array).append(xf)
+	(_plant_batches[batch_key]["colors"] as Array).append(col)
+
+
+func _flush_batches() -> void:
+	for key: String in _stone_batches:
+		var entry: Dictionary = _stone_batches[key]
+		var xforms: Array = entry["xforms"]
+		if xforms.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = entry["mesh"] as Mesh
+		mm.instance_count = xforms.size()
+		for i: int in xforms.size():
+			mm.set_instance_transform(i, xforms[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		var mk: String = entry["mat_key"]
+		if mk == "cave":
+			mmi.material_override = cave
+		elif mk == "rock":
+			mmi.material_override = rock
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(entry["shadows"]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mmi)
+	_stone_batches.clear()
+
+	for key: String in _plant_batches:
+		var entry: Dictionary = _plant_batches[key]
+		var xforms: Array = entry["xforms"]
+		var colors: Array = entry["colors"]
+		if xforms.is_empty():
+			continue
+		var scene_res: PackedScene = entry["scene"]
+		var shadows: bool = bool(entry["shadows"])
+		var vis_end: float = float(entry["vis_end"])
+		var temp: Node3D = scene_res.instantiate()
+		for m_node: Node in temp.find_children("*", "MeshInstance3D", true, false):
+			var mi := m_node as MeshInstance3D
+			if not mi or not mi.mesh:
+				continue
+			var rel_xf := _relative_transform(temp, mi)
+			var mesh_copy: Mesh = mi.mesh.duplicate()
+			var use_colors := false
+			for s_idx: int in mesh_copy.get_surface_count():
+				var smat := mesh_copy.surface_get_material(s_idx) as StandardMaterial3D
+				if smat and smat.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR and smat.albedo_texture:
+					var fmat := ShaderMaterial.new()
+					fmat.shader = _foliage_shader
+					fmat.set_shader_parameter("albedo_tex", smat.albedo_texture)
+					fmat.set_shader_parameter("albedo_tint", smat.albedo_color)
+					fmat.set_shader_parameter("alpha_scissor", smat.alpha_scissor_threshold)
+					fmat.set_shader_parameter("wind_strength", 0.055 if scene_res.resource_path.contains("/tree_") else 0.08)
+					fmat.set_shader_parameter("cloud_shadow_strength", 0.14)
+					mesh_copy.surface_set_material(s_idx, fmat)
+					use_colors = true
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = use_colors
+			mm.mesh = mesh_copy
+			mm.instance_count = xforms.size()
+			for i: int in xforms.size():
+				mm.set_instance_transform(i, (xforms[i] as Transform3D) * rel_xf)
+				if use_colors:
+					mm.set_instance_color(i, colors[i])
+			var mmi := MultiMeshInstance3D.new()
+			mmi.multimesh = mm
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if vis_end > 0.0:
+				mmi.visibility_range_end = vis_end
+				mmi.visibility_range_end_margin = 8.0
+				mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+			add_child(mmi)
+		temp.free()
+	_plant_batches.clear()
+
+
+func _relative_transform(root: Node3D, node: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var cur: Node = node
+	while cur and cur != root:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
 
 
 func _ready() -> void:
@@ -79,23 +201,22 @@ func _ready() -> void:
 	add_child(world)
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("4987b5")
-	sky.sky_horizon_color = Color("ffefc6")
-	env.sky.sky_material = sky
+	sky_mat.sky_top_color = Color("4987b5")
+	sky_mat.sky_horizon_color = Color("ffefc6")
+	env.sky.sky_material = sky_mat
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("aec1d5")
 	env.ambient_light_energy = .36
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.glow_enabled = true
+	env.glow_enabled = SettingsManager.bloom_enabled and not SettingsManager.reduced_flashing
 	env.glow_hdr_threshold = .84
 	env.glow_hdr_scale = 1.45
 	env.fog_enabled = true
 	env.fog_light_color = Color("bad2df")
 	env.fog_density = .0022
-	env.volumetric_fog_enabled = true
+	env.volumetric_fog_enabled = SettingsManager.fog_quality >= 1
 	env.volumetric_fog_density = .0012
-	env.volumetric_fog_length = 62
+	env.volumetric_fog_length = 54
 	env.volumetric_fog_albedo = Color("fff1d5")
 	env.volumetric_fog_anisotropy = .64
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
@@ -108,7 +229,12 @@ func _ready() -> void:
 	sky_light.light_color = Color("ffda98")
 	sky_light.light_energy = 3.15
 	sky_light.light_volumetric_fog_energy = .86
-	sky_light.shadow_enabled = true
+	sky_light.shadow_enabled = SettingsManager.shadow_quality >= 1
+	sky_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if SettingsManager.shadow_quality >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sky_light.directional_shadow_max_distance = 52.0 if SettingsManager.shadow_quality <= 1 else 88.0
+	sky_light.directional_shadow_fade_start = 0.8
+	if SettingsManager.shadow_quality <= 1:
+		RenderingServer.directional_shadow_atlas_set_size(2048, true)
 	for i: int in 3:
 		var shaft := SpotLight3D.new()
 		add_child(shaft)
@@ -120,8 +246,9 @@ func _ready() -> void:
 		shaft.spot_angle_attenuation = 1.7
 		shaft.light_energy = 3
 		shaft.light_volumetric_fog_energy = 1650
+		shaft.shadow_enabled = false
+		shafts.append(shaft)
 
-	sky_light.directional_shadow_max_distance = 80
 	add_child(sky_light)
 	rock.albedo_texture = preload("res://awakening/rock_face_diff_1k.jpg")
 	rock.normal_enabled = true
@@ -134,11 +261,11 @@ func _ready() -> void:
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3.ONE*.154
 		mat.roughness = .94
-	var backlight := DirectionalLight3D.new()
 	backlight.rotation_degrees = Vector3(-36,72,0)
 	backlight.light_color = Color("ffdcaa")
 	backlight.light_energy = .23
 	backlight.light_volumetric_fog_energy = 0
+	backlight.shadow_enabled = false
 	add_child(backlight)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -152,7 +279,7 @@ func _ready() -> void:
 				for idx: int in [a,a+1,a+212,a,a+212,a+211]:
 					st.add_index(idx)
 	st.generate_normals()
-	item(self,st.commit(),Vector3.ZERO,earth).create_trimesh_collision()
+	item(self,st.commit(),Vector3.ZERO,earth,false).create_trimesh_collision()
 	cave = rock.duplicate()
 	cave.albedo_color = Color("637f8c")
 	cave.uv1_scale = Vector3.ONE*.35
@@ -186,6 +313,27 @@ func _ready() -> void:
 		plant(preload("res://assets/models/tree_spruce_mature.glb") if i%3 else preload("res://assets/models/tree_birch_split.glb"),Vector3(x,y-.35,z),rng.randf_range(1.02,2.45))
 	for p: Vector2 in [Vector2(-8,-12),Vector2(11,-15),Vector2(-20,-31),Vector2(23,-43),Vector2(-31,-55)]:
 		plant(preload("res://assets/models/tree_oak_ancient.glb"),Vector3(p.x,ground(p.x,p.y)-.25,p.y),3.12)
+
+	# Designate reachable saplings / smaller young trees in the valley for chopping
+	var candidate_spots: Array[Vector2] = [
+		Vector2(-4.8, -14.2), Vector2(5.4, -15.6), Vector2(-9.2, -18.8), Vector2(8.4, -19.2),
+		Vector2(-13.5, -21.5), Vector2(12.2, -21.0), Vector2(-6.5, -23.0), Vector2(4.2, -23.5),
+		Vector2(-15.5, -42.5), Vector2(14.5, -44.0), Vector2(-7.8, -45.5), Vector2(6.8, -46.5),
+		Vector2(-11.2, -48.0), Vector2(18.0, -48.5), Vector2(-2.6, -47.2), Vector2(1.4, -49.0),
+	]
+	for idx: int in candidate_spots.size():
+		var cp: Vector2 = candidate_spots[idx]
+		var cy: float = ground(cp.x, cp.y) - 0.12
+		if cy < 0.25:
+			continue
+		choppable_spots.append({
+			"pos": Vector3(cp.x, cy, cp.y),
+			"scale": rng.randf_range(0.95, 1.28),
+			"rot_y": rng.randf_range(0.0, TAU),
+			"hits": 3 if idx % 3 != 0 else 4,
+			"kind": "pine" if idx % 2 == 0 else "birch",
+		})
+
 	for i: int in 152:
 		var x: float = rng.randf_range(-29,29)
 		var z: float = rng.randf_range(-64,-7)
@@ -204,6 +352,7 @@ func _ready() -> void:
 		stone(Vector3(j*1.98-3,28.8+sin(j)*.84,-66.6),Vector3(3.4,1.67,2.44),j%2==0)
 	_life()
 	_horizon()
+	_flush_batches()
 
 
 func _river() -> void:
@@ -212,32 +361,44 @@ func _river() -> void:
 	water.set_shader_parameter("wave_b",preload("res://assets/textures/detail_noise_n.png"))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(127,26)
-	item(self,plane,Vector3(0,0,-33),water)
+	item(self,plane,Vector3(0,0,-33),water,false)
+
+	cascade_mat.albedo_color = Color(0.06, 0.21, 0.18, 0.84)
+	cascade_mat.roughness = 0.18
+	cascade_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cascade_mat.normal_enabled = true
+	cascade_mat.normal_texture = preload("res://assets/textures/water_normal.png")
+	cascade_mat.uv1_scale = Vector3(2.5, 2.5, 1.0)
+
 	var foam := ShaderMaterial.new()
 	foam.shader = preload("res://awakening/Falls.gdshader")
 	foam.set_shader_parameter("noise_map",preload("res://awakening/mineral.png"))
-	for i: int in 8:
+	for i: int in 4:
 		var falls := QuadMesh.new()
-		falls.size = Vector2(rng.randf_range(2.65,4.9),29)
-		falls.subdivide_depth = 45
-		item(self,falls,Vector3(1.2+i*.94,16.7+sin(i)*.23,-61+rng.randf_range(-.36,.36)),foam).rotation.x = -.19
-	for i: int in 25:
+		falls.size = Vector2(rng.randf_range(3.8,5.8),29)
+		falls.subdivide_depth = 16
+		item(self,falls,Vector3(1.6+i*1.85,16.7+sin(i)*.23,-61+rng.randf_range(-.30,.30)),foam,false).rotation.x = -.19
+	for i: int in 7:
+		var step_i: int = i * 3 + 1
 		var pool := PlaneMesh.new()
-		pool.size = Vector2(5.6+sin(i*.7),3.4)
+		pool.size = Vector2(5.8+sin(step_i*.7), 5.2)
+		var z: float = -59.0 + i * 3.1
+		item(self,pool,Vector3(4.6+sin(step_i*.4),maxf(.06,ground(4,z)+.23),z),cascade_mat,false).rotation.x = .42
+	for i: int in 25:
 		var z: float = -60+i*.91
-		item(self,pool,Vector3(4.6+sin(i*.4),maxf(.06,ground(4,z)+.23),z),water).rotation.x = .42
 		for side: int in [-1,1]:
 			stone(Vector3(4.6+sin(i*.4)+side*(2.8+.45*sin(i)),ground(4,z),z),Vector3(1.3,.84,1.25),i%3==0)
-	for i: int in 18:
+	for i: int in 8:
+		var ri: int = i * 2
 		var riffle := QuadMesh.new()
-		riffle.size = Vector2(2.6+.42*sin(i),5.6)
-		var z: float = -58+i*1.2
-		var x: float = 4.6+sin(i*.51)*1.18
-		item(self,riffle,Vector3(x,maxf(.1,ground(x,z)+.43),z),foam).rotation.x = -1.09
-	_mist(Vector3(4.4,7,-57.7),Vector3(3.8,.28,.86),114,1.2,3.1,5.6,.29)
-	_mist(Vector3(4.7,7.2,-57.4),Vector3(3.2,.56,.61),63,3.4,5.1,2.7,.215)
-	_mist(Vector3(4.5,18,-60.2),Vector3(4.35,9.8,1.03),98,1.8,3.4,-2.4,.195)
-	_mist(Vector3(4.7,.55,-42),Vector3(2.15,.22,.68),55,1.75,1.72,1.36,.158)
+		riffle.size = Vector2(2.9+.42*sin(ri),6.2)
+		var z: float = -58+ri*1.3
+		var x: float = 4.6+sin(ri*.51)*1.18
+		item(self,riffle,Vector3(x,maxf(.1,ground(x,z)+.43),z),foam,false).rotation.x = -1.09
+	_mist(Vector3(4.4,7,-57.7),Vector3(3.8,.28,.86),36,1.2,3.4,5.6,.32)
+	_mist(Vector3(4.7,7.2,-57.4),Vector3(3.2,.56,.61),20,3.2,5.3,2.7,.24)
+	_mist(Vector3(4.5,18,-60.2),Vector3(4.35,9.8,1.03),30,1.8,3.6,-2.4,.22)
+	_mist(Vector3(4.7,.55,-42),Vector3(2.15,.22,.68),16,1.75,1.85,1.36,.18)
 	for i: int in 74:
 		var x: float = rng.randf_range(-26,26)
 		var z: float = -33-3*sin(x*.145)+rng.randf_range(-10,10)
@@ -281,6 +442,7 @@ func _mist(at: Vector3,extents: Vector3,count: int,life: float,width: float,spee
 	mist.material = vapor
 	mist.size = Vector2.ONE*width
 	spray.mesh = mist
+	spray.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(spray)
 
 
@@ -289,33 +451,68 @@ func _growth() -> void:
 	wind.shader.code = """shader_type spatial;
 	render_mode cull_disabled;
 	uniform sampler2D leaf: source_color;
-	void vertex(){VERTEX.x+=.072*(1.-UV.y)*sin(TIME*1.76+MODEL_MATRIX[3].x+MODEL_MATRIX[3].z);}
-	void fragment(){vec4 c=texture(leaf,UV);ALBEDO=c.rgb*vec3(1.26,.89,.78)*(.91+.23*sin(MODEL_MATRIX[3].x*1.3)); ALPHA=c.a; ALPHA_SCISSOR_THRESHOLD=.43; if(!FRONT_FACING){NORMAL=-NORMAL;}}
+	varying vec3 world_pos;
+	void vertex(){
+		world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		VERTEX.x+=.072*(1.-UV.y)*sin(TIME*1.76+world_pos.x+world_pos.z);
+	}
+	void fragment(){
+		float dist=length(CAMERA_POSITION_WORLD-world_pos);
+		if(dist>40.){discard;}
+		vec4 c=texture(leaf,UV);
+		float fade=1.-smoothstep(26.,38.,dist);
+		ALBEDO=c.rgb*vec3(1.26,.89,.78)*(.91+.23*sin(world_pos.x*1.3));
+		ALPHA=c.a*fade;
+		ALPHA_SCISSOR_THRESHOLD=.43;
+		if(!FRONT_FACING){NORMAL=-NORMAL;}
+	}
 	"""
 	wind.set_shader_parameter("leaf",preload("res://assets/textures/grass_tuft.png"))
-	var grass := MultiMesh.new()
-	grass.transform_format = MultiMesh.TRANSFORM_3D
+
+	# Split grass into 3x2 spatial MultiMesh chunks for clean frustum & distance culling
 	var blade := QuadMesh.new()
 	blade.size = Vector2(.91,.63)
 	blade.material = wind
-	grass.mesh = blade
-	grass.instance_count = 12000
-	var count: int = 0
-	for i: int in 6000:
+	var chunk_xforms: Array[Array] = []
+	for _c: int in 6:
+		chunk_xforms.append([])
+	var density: float = clampf(SettingsManager.vegetation_density, 0.5, 1.0)
+	var total_samples: int = int(6000.0 * density)
+	for i: int in total_samples:
 		var x: float = rng.randf_range(-19,19)
 		var z: float = rng.randf_range(-36,-2.9)
 		var h: float = ground(x,z)
 		if h<.1 or (absf(x)<.55 and z> -17):
 			continue
+		var cx: int = clampi(int((x + 19.0) / 12.67), 0, 2)
+		var cz: int = 0 if z < -19.5 else 1
+		var ci: int = cz * 3 + cx
 		for j: int in 2:
 			var growth: float = lerpf(.36,1.0,smoothstep(.4,3.4,absf(x)))*(.83+.19*cos(x*4+z))
-			grass.set_instance_transform(count,Transform3D(Basis(Vector3.UP,j*1.57+x).scaled(Vector3.ONE*growth),Vector3(x,h+.23*growth,z)))
-			count+=1
-	grass.visible_instance_count = count
-	var patch := MultiMeshInstance3D.new()
-	patch.multimesh = grass
-	add_child(patch)
-	var ivy: ShaderMaterial = wind.duplicate()
+			chunk_xforms[ci].append(Transform3D(Basis(Vector3.UP,j*1.57+x).scaled(Vector3.ONE*growth),Vector3(x,h+.23*growth,z)))
+
+	for ci: int in 6:
+		var list: Array = chunk_xforms[ci]
+		if list.is_empty():
+			continue
+		var grass := MultiMesh.new()
+		grass.transform_format = MultiMesh.TRANSFORM_3D
+		grass.mesh = blade
+		grass.instance_count = list.size()
+		for k: int in list.size():
+			grass.set_instance_transform(k, list[k])
+		var patch := MultiMeshInstance3D.new()
+		patch.multimesh = grass
+		patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		patch.visibility_range_end = 42.0
+		patch.visibility_range_end_margin = 5.0
+		patch.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		add_child(patch)
+		_grass_chunks.append(patch)
+
+	# Batch all 52 cave vines (stems + leaves) into 2 MultiMeshes with GPU sway
+	var ivy := ShaderMaterial.new()
+	ivy.shader = wind.shader
 	ivy.set_shader_parameter("leaf",preload("res://assets/textures/bough_broadleaf.png"))
 	for i: int in 52:
 		var x: float = rng.randf_range(-4,4)
@@ -325,28 +522,57 @@ func _growth() -> void:
 		if absf(x)<1.65:
 			length *= .26
 			top += .38
-		var stem := Node3D.new()
-		add_child(stem)
-		stem.position = Vector3(x,top,z)
-		vines.append(stem)
-		var vine := CylinderMesh.new()
-		vine.height = length
-		vine.top_radius = .017
-		vine.bottom_radius = .009
-		item(stem,vine,Vector3(0,-length*.5,0),moss)
+		var stem_pos := Vector3(x, top - length * 0.5, z)
+		_vine_stems.append(Transform3D(Basis.IDENTITY.scaled(Vector3(1.0, length, 1.0)), stem_pos))
 		for j: int in int(length*5):
-			var leaf := QuadMesh.new()
-			leaf.size = Vector2(.45,.52)
-			item(stem,leaf,Vector3(0,-j*.2,0),ivy).rotation.z = j*2.1
+			var leaf_pos := Vector3(x, top - j * 0.2, z)
+			_vine_leaves.append(Transform3D(Basis(Vector3.BACK, j * 2.1), leaf_pos))
+
+	if not _vine_stems.is_empty():
+		var stem_mesh := CylinderMesh.new()
+		stem_mesh.height = 1.0
+		stem_mesh.top_radius = .017
+		stem_mesh.bottom_radius = .009
+		stem_mesh.radial_segments = 6
+		stem_mesh.material = moss
+		var smm := MultiMesh.new()
+		smm.transform_format = MultiMesh.TRANSFORM_3D
+		smm.mesh = stem_mesh
+		smm.instance_count = _vine_stems.size()
+		for i: int in _vine_stems.size():
+			smm.set_instance_transform(i, _vine_stems[i])
+		var smmi := MultiMeshInstance3D.new()
+		smmi.multimesh = smm
+		smmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		smmi.visibility_range_end = 36.0
+		add_child(smmi)
+	_vine_stems.clear()
+
+	if not _vine_leaves.is_empty():
+		var leaf_mesh := QuadMesh.new()
+		leaf_mesh.size = Vector2(.45,.52)
+		leaf_mesh.material = ivy
+		var lmm := MultiMesh.new()
+		lmm.transform_format = MultiMesh.TRANSFORM_3D
+		lmm.mesh = leaf_mesh
+		lmm.instance_count = _vine_leaves.size()
+		for i: int in _vine_leaves.size():
+			lmm.set_instance_transform(i, _vine_leaves[i])
+		var lmmi := MultiMeshInstance3D.new()
+		lmmi.multimesh = lmm
+		lmmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		lmmi.visibility_range_end = 36.0
+		add_child(lmmi)
+	_vine_leaves.clear()
 
 
 func form(parent: Node3D,p: Vector3,s: Vector3,c: Color,angle: float=0) -> MeshInstance3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = c
 	var ball := SphereMesh.new()
-	ball.radial_segments = 12
-	ball.rings = 7
-	var mesh: MeshInstance3D = item(parent,ball,p,mat)
+	ball.radial_segments = 10
+	ball.rings = 6
+	var mesh: MeshInstance3D = item(parent,ball,p,mat,false)
 	mesh.scale = Vector3(s.x*2,s.y*2,s.z*2)
 	mesh.rotation.z = angle
 	return mesh
@@ -367,15 +593,26 @@ func _life() -> void:
 		player.play(clip)
 		player.seek(absf(x)*.28,true)
 		player.speed_scale = .41+.027*absf(x)
+
+	var shared_wing := SphereMesh.new()
+	shared_wing.radial_segments = 8
+	shared_wing.rings = 5
+	var bird_mat := StandardMaterial3D.new()
+	bird_mat.albedo_color = Color("372c24")
+	var bfly_mat := StandardMaterial3D.new()
+	bfly_mat.albedo_color = Color("ffc754")
+
 	for i: int in 28:
 		var root := Node3D.new()
 		add_child(root)
 		wings.append(root)
 		var bird: bool = i<9
+		var wmat: StandardMaterial3D = bird_mat if bird else bfly_mat
 		for side: int in [-1,1]:
 			var hinge := Node3D.new()
 			root.add_child(hinge)
-			form(hinge,Vector3(side*.22,0,0),Vector3(.26,.028,.092),Color("372c24") if bird else Color("ffc754"))
+			var wm := item(hinge, shared_wing, Vector3(side*.22,0,0), wmat, false)
+			wm.scale = Vector3(.52,.056,.184)
 		if not bird:
 			root.scale = Vector3(.119,.125,.28)
 
@@ -415,21 +652,46 @@ func _horizon() -> void:
 			ALBEDO=mix(ridge+sun*.068,vec3(.586,.665,.713),veil*.43);
 		}"""
 		mat.set_shader_parameter("tier",layer*.42)
-		var mountain: MeshInstance3D = item(self,mesh.commit(),Vector3.ZERO,mat)
-		mountain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		item(self,mesh.commit(),Vector3.ZERO,mat,false)
 	for i: int in 45:
 		var x: float = rng.randf_range(-69,69)
 		var z: float = rng.randf_range(-105,-88)
 		plant(preload("res://assets/models/tree_spruce_mature.glb"),Vector3(x,ground(x,z)-.8,z),rng.randf_range(2.25,3.65))
 
 
-func animate(t: float) -> void:
-	for stem: Node3D in vines:
-		stem.rotation.z = .043*sin(t*1.25+stem.position.x*.61)+.012*cos(t*2.8+stem.position.z)
-	for tree: Node3D in trees:
-		tree.rotation.z = .012*sin(t*.83+tree.position.x*.21+tree.position.z*.061)
+func update_lod(player_pos: Vector3) -> void:
+	var near_cave: bool = player_pos.z > -25.0
+	for shaft: SpotLight3D in shafts:
+		if shaft.visible != near_cave:
+			shaft.visible = near_cave
+	env.volumetric_fog_enabled = (SettingsManager.fog_quality >= 2) or (SettingsManager.fog_quality >= 1 and near_cave)
+	var show_bfly: bool = player_pos.z > -28.0
+	if _butterflies_active != show_bfly:
+		_butterflies_active = show_bfly
+		for i: int in range(9, wings.size()):
+			wings[i].visible = show_bfly
 
-	for i: int in wings.size():
+
+func update_atmosphere(dusk_t: float) -> void:
+	var t: float = clampf(dusk_t, 0.0, 1.0)
+	if absf(t - _last_dusk_t) < 0.002:
+		return
+	_last_dusk_t = t
+	sky_light.rotation_degrees = Vector3(lerpf(-28.0, -10.5, t), lerpf(-143.0, -152.0, t), 0.0)
+	sky_light.light_color = Color("ffda98").lerp(Color("ff9248"), t)
+	sky_light.light_energy = lerpf(3.15, 2.05, t)
+	backlight.light_energy = lerpf(0.23, 0.16, t)
+	sky_mat.sky_top_color = Color("4987b5").lerp(Color("22385c"), t)
+	sky_mat.sky_horizon_color = Color("ffefc6").lerp(Color("e68d58"), t)
+	env.ambient_light_color = Color("aec1d5").lerp(Color("7b83a4"), t)
+	env.ambient_light_energy = lerpf(0.36, 0.24, t)
+	env.fog_light_color = Color("bad2df").lerp(Color("c98b6c"), t)
+	env.fog_sun_scatter = lerpf(0.018, 0.22, t)
+
+
+func animate(t: float, _player_pos: Vector3 = Vector3.ZERO) -> void:
+	var limit: int = wings.size() if _butterflies_active else 9
+	for i: int in limit:
 		var node: Node3D = wings[i]
 		if i<9:
 			node.position = Vector3(fposmod((t-26)*4+i*2.41+47,120)-60,24+i%3+sin(i+t*.64),-35-i*1.65)

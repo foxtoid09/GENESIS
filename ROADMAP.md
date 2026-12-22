@@ -1,5 +1,13 @@
 # GENESIS scientific survival roadmap
 
+## Nature pivot — Milestone 3
+
+- [x] Add the cave mineral drip clue on cracked carapace remnants and unlock Field Journal Entry 02.
+- [x] Unlock a parchment Primitive Crafting menu (`C` / `Tab`) backed by `CraftingDatabase` & `ItemDatabase` for Stone Hatchet and Campfire.
+- [x] Equip the bare-hand Stone Hatchet (`1` or auto-equip), chop valley saplings to fell them into `Wood Log` pickups, and place/spark Campfires with flickering light, embers, smoke, and warmth recovery.
+- [x] Add natural sun progression toward golden sunset/dusk after crafting the first tool.
+- [x] Profile and optimize Awakening valley rendering (cutscene resource cleanup, MultiMesh batching, shadow/light culling, water/mist optimization, and deer proximity throttling).
+
 ## Nature pivot — Milestone 2
 
 - [x] Hand off to slow walking with surface-specific steps and no permanent HUD.

@@ -1,11 +1,13 @@
 extends Node3D
+var mask: Node3D = null
 var chunks: Array[MeshInstance3D] = []
 var rest: Array[Vector3] = []
 var chips: Array[MeshInstance3D] = []
-var light := OmniLight3D.new()
+var light: OmniLight3D = null
 var basalt := StandardMaterial3D.new()
-var dust := CPUParticles3D.new()
+var dust: CPUParticles3D = null
 var burst: bool = false
+var _built: bool = false
 
 
 static func grit(parent: Node3D,count: int) -> Array[MeshInstance3D]:
@@ -30,23 +32,34 @@ static func grit(parent: Node3D,count: int) -> Array[MeshInstance3D]:
 
 
 func _ready() -> void:
-	var mask: Node3D = preload("res://awakening/Carapace.glb").instantiate()
+	_ensure_built()
+
+
+func _ensure_built() -> void:
+	if _built:
+		return
+	_built = true
+	mask = preload("res://awakening/Carapace.glb").instantiate()
 	add_child(mask)
 	basalt.albedo_texture = preload("res://awakening/rock_face_diff_1k.jpg")
 	basalt.normal_enabled = true
 	basalt.normal_texture = preload("res://awakening/rock_face_nor_gl_1k.jpg")
 	basalt.roughness = 1
 	basalt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	chunks.clear()
+	rest.clear()
 	for obj: MeshInstance3D in mask.find_children("*","MeshInstance3D",true,false):
 		chunks.append(obj)
 		rest.append(obj.position)
 		obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		obj.material_override = basalt
+	light = OmniLight3D.new()
 	light.position = Vector3(-.033,.052,-.048)
 	light.light_color = Color("ede2d0")
 	light.omni_range = .22
 	add_child(light)
 	chips = grit(self,125)
+	dust = CPUParticles3D.new()
 	dust.emitting = false
 	dust.one_shot = true
 	dust.amount = 68
@@ -81,13 +94,40 @@ func _ready() -> void:
 	add_child(dust)
 
 
+func release_resources() -> void:
+	visible = false
+	if not _built:
+		return
+	_built = false
+	burst = false
+	if is_instance_valid(mask):
+		mask.queue_free()
+	mask = null
+	if is_instance_valid(light):
+		light.queue_free()
+	light = null
+	if is_instance_valid(dust):
+		dust.emitting = false
+		dust.queue_free()
+	dust = null
+	for chip: MeshInstance3D in chips:
+		if is_instance_valid(chip):
+			chip.queue_free()
+	chips.clear()
+	chunks.clear()
+	rest.clear()
+
+
 func show_time(t: float) -> void:
 	visible = t<19.22
+	if not visible:
+		if _built and dust:
+			dust.emitting = false
+		return
+	_ensure_built()
 	if t<8:
 		burst = false
 		dust.emitting = false
-	if not visible:
-		return
 	if t>=17.66 and not burst:
 		dust.restart()
 		dust.emitting = true

@@ -10,6 +10,8 @@ var shell := preload("res://awakening/Shell.gd").new()
 var right := preload("res://awakening/Hands.gd").new()
 var left := preload("res://awakening/Hands.gd").new()
 var black := ColorRect.new()
+var cutscene_layer := CanvasLayer.new()
+var bounce_light: OmniLight3D = null
 var low := AudioEffectLowPassFilter.new()
 var title := VBoxContainer.new()
 var elapsed: float = 0
@@ -19,6 +21,29 @@ var sounds: Array[AudioStreamPlayer] = []
 var cues: Array[float] = [7.64,10.7,13.2,15.85,17.66,43.28]
 var qa: bool = false
 var captures: Array[float] = [4.,10.,13.,16.4,17.5,17.82,17.95,20.,26.,30.,37.,38.65,39.98,43.3,44.95,52.,58.4]
+var _lod_accum: float = 0.0
+
+
+func _ensure_cutscene_nodes() -> void:
+	if not is_instance_valid(bounce_light):
+		bounce_light = OmniLight3D.new()
+		bounce_light.light_color = Color("ffe5bc")
+		bounce_light.light_energy = .68
+		bounce_light.omni_range = .85
+		bounce_light.position = Vector3(-.06,.195,-.13)
+		bounce_light.name = "Bounce"
+		eyes.add_child(bounce_light)
+
+
+func _cleanup_cutscene_nodes() -> void:
+	shell.release_resources()
+	right.release_resources()
+	left.release_resources()
+	if is_instance_valid(bounce_light):
+		bounce_light.visible = false
+		bounce_light.queue_free()
+	bounce_light = null
+	cutscene_layer.visible = false
 
 
 func _ready() -> void:
@@ -28,23 +53,16 @@ func _ready() -> void:
 	stream.player = body
 	stream.terrain = valley.earth
 	add_child(stream)
-	var bounce := OmniLight3D.new()
-	bounce.light_color = Color("ffe5bc")
-	bounce.light_energy = .68
-	bounce.omni_range = .85
-	bounce.position = Vector3(-.06,.195,-.13)
-	bounce.name = "Bounce"
-	eyes.add_child(bounce)
+	_ensure_cutscene_nodes()
 	eyes.add_child(right)
 	eyes.add_child(left)
-	var layer := CanvasLayer.new()
-	add_child(layer)
+	add_child(cutscene_layer)
 	eyes.add_child(shell)
-	layer.add_child(black)
+	cutscene_layer.add_child(black)
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	black.color = Color.BLACK
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(title)
+	cutscene_layer.add_child(title)
 	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	title.alignment = BoxContainer.ALIGNMENT_CENTER
 	for text: String in ["G E N E S I S","What remains of humanity is in your hands."]:
@@ -76,6 +94,8 @@ func _ready() -> void:
 
 
 func replay() -> void:
+	_ensure_cutscene_nodes()
+	cutscene_layer.visible = true
 	body.suspend()
 	body.position = Vector3(0,valley.ground(0,0)+.035,0)
 	body.rotation = Vector3.ZERO
@@ -83,6 +103,8 @@ func replay() -> void:
 	playing = true
 	elapsed = 0
 	world_time = 0
+	valley.update_atmosphere(0.0)
+	valley.update_lod(body.position)
 	for s: AudioStreamPlayer in sounds:
 		s.stop()
 	for i: int in 3:
@@ -122,7 +144,8 @@ func _pose(t: float) -> void:
 	eyes.fov = 61+9*lift-5*settle
 	eyes.rotation = Vector3(pitch+.032*sway*cos(t*.49)-.116*smoothstep(33,37,t)*(1-smoothstep(45,48,t))+shake*sin(t*76),sway*.103*sin(t*.38)+shake*cos(86*t),shake*sin(49*t)+motion*weight*.014)
 	eyes.position.y = 1.65+.03*smoothstep(43,44.5,t)*(1-smoothstep(44.7,47,t))+.057*absf(weight)*motion
-	eyes.get_node("Bounce").visible = t>33 and t<48
+	if is_instance_valid(bounce_light):
+		bounce_light.visible = t>33 and t<48
 	right.pose(t,1)
 	left.pose(t,-1)
 	title.modulate.a = smoothstep(48,50.7,t)*(1-smoothstep(55,57.97,t))
@@ -134,6 +157,8 @@ func finish() -> void:
 	for i: int in range(3,6):
 		sounds[i].stop()
 	_pose(DURATION)
+	_cleanup_cutscene_nodes()
+	valley.update_lod(body.position)
 	body.begin_walk()
 
 
@@ -141,7 +166,11 @@ func _process(dt: float) -> void:
 	if qa and OS.has_feature("editor") and "--sample" in OS.get_cmdline_user_args() and not captures.is_empty():
 		dt = captures.front()-world_time
 	world_time += dt
-	valley.animate(world_time)
+	valley.animate(world_time, body.position)
+	_lod_accum += dt
+	if _lod_accum >= 0.2:
+		_lod_accum = 0.0
+		valley.update_lod(body.position)
 	if playing:
 		var previous: float = elapsed
 		elapsed += dt
@@ -151,6 +180,8 @@ func _process(dt: float) -> void:
 		_pose(elapsed)
 		if elapsed>=DURATION:
 			finish()
+	else:
+		valley.update_atmosphere(body.dusk_progress)
 	if qa and not captures.is_empty() and world_time>=captures.front():
 		var stamp: float = captures.pop_front()
 		await RenderingServer.frame_post_draw
@@ -184,7 +215,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			replay()
 		elif playing and event.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			finish()
-		elif event.keycode==KEY_ESCAPE and not body.close_book():
+		elif event.keycode==KEY_ESCAPE and not body.handle_escape():
 			GameState.return_to_main_menu()
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventMouseButton and event.pressed and not body.is_ui_open():
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

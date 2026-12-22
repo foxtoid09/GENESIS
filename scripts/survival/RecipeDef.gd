@@ -8,3 +8,5 @@ extends Resource
 @export var output_qty: int = 1
 @export var ingredients: Dictionary = {} # {item_id: qty}
 @export var requires_workbench: bool = false
+@export var is_primitive: bool = false
+@export var is_placeable: bool = false
