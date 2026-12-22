@@ -24,8 +24,7 @@ func _ready() -> void:
 	var shade := ShaderMaterial.new()
 	shade.shader = preload("res://awakening/TitleShade.gdshader")
 	$Shade.material = shade
-	$Foreground/TitleLogo.add_theme_font_override("font",FONT)
-	$Foreground/TitleLogo.add_theme_font_size_override("font_size",98)
+	preload("res://awakening/TitleCard.gd").typeset($Foreground/TitleLogo,83,19)
 	$Foreground/TitleLogo.add_theme_color_override("font_shadow_color",Color("0c1411af"))
 	$Foreground/TitleLogo.add_theme_constant_override("shadow_outline_size",4)
 	$Foreground/TitleLogo.add_theme_color_override("font_color",Color("fff5d9"))

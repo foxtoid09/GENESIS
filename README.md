@@ -21,7 +21,9 @@ The title screen overlooks the live valley. **New Awakening** starts the opening
 | Gather or inspect | E or left click |
 | Eat berries | B |
 | Recall the current thought | H |
-| Craft once unlocked | C or Tab |
+| Experiment with gathered materials | C or Tab |
+| Add one unit or take one back | Click a pack item or a bench slot |
+| Make a known design again | Click its name |
 | Equip hatchet and chop | 1 then left click |
 | Confirm or cancel placement | Left or right click |
 | Apply a poultice or talk at camp | E |

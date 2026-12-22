@@ -1,7 +1,5 @@
 extends CanvasLayer
 
-const THOUGHT_STATUE := "It isn't a carving... it's a person. Frozen in stone."
-const THOUGHT_CAVE := "This water... it's been dripping on me for centuries. It's what dissolved the stone."
 const PAPER := Color("f1e7cd")
 const PARCHMENT_BG := Color("ebe0c3f5")
 const PARCHMENT_BORDER := Color("6e5a3e")
@@ -18,7 +16,7 @@ var stamina := Control.new()
 var health := Control.new()
 var hunger := Control.new()
 var thirst := Control.new()
-var craft_panel := Panel.new()
+var craft_panel := preload("res://awakening/ExperimentBench.gd").new()
 var chill := ColorRect.new()
 var founded: Label
 var memory: Label
@@ -26,7 +24,6 @@ var memory_time: float = 0.0
 var thought: Label
 var hint: Label
 var receipt: Label
-var craft_footer: Label
 var gear: Label
 var gear_time: float = 0
 var portrait := ColorRect.new()
@@ -35,10 +32,10 @@ const INSTRUCTIONS := {
 	"stride": "Shift — Sprint  ·  Space — Jump",
 	"gather": "E or Left Click — Gather / Inspect",
 	"berries": "B — Eat Wild Berries",
-	"craft": "C — Open Crafting",
-	"hatchet": "1 — Equip Hatchet  ·  Left Click — Chop Saplings",
+	"craft": "C — Craft / Experiment",
+	"hatchet": "1 — Equip Tool  ·  Left Click — Chop Saplings",
 	"place": "Left Click — Place  ·  E — Light / Rest",
-	"rack": "Left Click — Place Timber Rack",
+	"rack": "Left Click — Place",
 	"recall": "H — Current Thought",
 }
 var pending: Array[String] = []
@@ -52,8 +49,6 @@ var thirst_time: float = 0
 var notice_time: float = 0
 var thought_time: float = 0
 
-var _craft_supplies_lbl: Label
-var _craft_rows: Array[Dictionary] = []
 
 func place(parent: Control, node: Control, anchor: Vector2, offset: Vector2, extent: Vector2) -> void:
 	parent.add_child(node)
@@ -138,7 +133,7 @@ func _ready() -> void:
 	wash.content_margin_right = 27
 	hint.add_theme_stylebox_override("normal",wash)
 	memory = label(root, "", 25, Vector2(.5, 1), Vector2(-610, -75), 1220, true, Color("e7dabe"))
-	thought = label(root, THOUGHT_STATUE, 30, Vector2(.5, 1), Vector2(-600, -168), 1200, true, PAPER, 88.0)
+	thought = label(root, "", 30, Vector2(.5, 1), Vector2(-600, -168), 1200, true, PAPER, 88.0)
 	receipt = label(root, "", 28, Vector2(0, 1), Vector2(82, -236), 680, false)
 	gear = label(root,"",23,Vector2(1,1),Vector2(-514,-102),444,false)
 	gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -161,99 +156,12 @@ func _ready() -> void:
 
 
 func _build_crafting_menu() -> void:
-	var recipes: Array[RecipeDef] = CraftingDatabase.get_primitive_recipes()
-	var panel_h: float = 210.0 + float(recipes.size()) * 120.0
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = PARCHMENT_BG
-	panel.border_color = PARCHMENT_BORDER
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(3)
-	panel.shadow_size = 24
-	panel.shadow_color = Color(0, 0, 0, .42)
-	craft_panel.add_theme_stylebox_override("panel", panel)
-	place(root, craft_panel, Vector2(.5, .5), Vector2(-390, -panel_h * 0.5), Vector2(780, panel_h))
-	craft_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	label(craft_panel, "P R I M I T I V E   C R A F T I N G", 22, Vector2.ZERO, Vector2(46, 32), 688, false, INK_MUTED)
-	var rule := ColorRect.new()
-	rule.color = Color("6e5a3e66")
-	place(craft_panel, rule, Vector2.ZERO, Vector2(46, 70), Vector2(688, 2))
-
-	_craft_supplies_lbl = label(craft_panel, "", 20, Vector2.ZERO, Vector2(46, 86), 688, false, INK_MUTED, 36.0)
-
-	for idx: int in recipes.size():
-		var r: RecipeDef = recipes[idx]
-		var y_off: float = 138.0 + float(idx) * 120.0
-		var card := Panel.new()
-		var cstyle := StyleBoxFlat.new()
-		cstyle.bg_color = Color("e2d4b0cc")
-		cstyle.border_color = Color("967f5c")
-		cstyle.set_border_width_all(1)
-		cstyle.set_corner_radius_all(2)
-		card.add_theme_stylebox_override("panel", cstyle)
-		place(craft_panel, card, Vector2.ZERO, Vector2(46, y_off), Vector2(688, 104))
-
-		label(card, str(idx + 1) + "    " + r.display_name, 27, Vector2.ZERO, Vector2(22, 13), 420, false, INK, 38.0)
-		var ing_lbl := label(card, "", 19, Vector2.ZERO, Vector2(22, 55), 480, false, INK_MUTED, 34.0)
-
-		var btn := Button.new()
-		btn.text = "Place" if r.is_placeable else "Craft"
-		btn.position = Vector2(526, 25)
-		btn.size = Vector2(140, 52)
-		btn.add_theme_font_override("font", preload("res://assets/fonts/IBMPlexSans.ttf"))
-		btn.add_theme_font_size_override("font_size", 22)
-		card.add_child(btn)
-		preload("res://awakening/MenuMotion.gd").wire(btn)
-		btn.pressed.connect(func() -> void: craft_requested.emit(r))
-
-		_craft_rows.append({"recipe": r, "card": card, "ing_lbl": ing_lbl, "btn": btn})
-
-	craft_footer = label(craft_panel, "C / Tab / Esc  ·  Close", 19, Vector2.ZERO, Vector2(46, panel_h - 52.0), 400, false, INK_MUTED)
+	place(root, craft_panel, Vector2(.5, .5), Vector2(-595, -355), Vector2(1190, 710))
+	craft_panel.craft_requested.connect(craft_requested.emit)
 
 
 func refresh_crafting(inv: InventoryComponent, lit_fire: bool = false, carpenter: bool = false) -> void:
-	if not inv:
-		return
-	_craft_supplies_lbl.text = "Flint: %d   ·   Stick: %d   ·   Vine: %d   ·   Wood Log: %d" % [
-		inv.get_count("flint"),
-		inv.get_count("dry_stick"),
-		inv.get_count("vine"),
-		inv.get_count("wood_log"),
-	]
-	var panel_height: float = 210 + 120 * (_craft_rows.size() - (0 if carpenter else 1))
-	craft_panel.size.y = panel_height
-	craft_panel.position.y = (root.size.y - panel_height)*.5
-	craft_footer.position.y = panel_height-52
-	for row: Dictionary in _craft_rows:
-		var r: RecipeDef = row["recipe"]
-		var ing_lbl: Label = row["ing_lbl"]
-		var btn: Button = row["btn"]
-		var parts: Array[String] = []
-		for iid: String in r.ingredients.keys():
-			var need: int = int(r.ingredients[iid])
-			var have: int = inv.get_count(iid)
-			var title: String = "Flint Stone" if iid == "flint" else ItemDatabase.get_item(iid).display_name
-			parts.append("%d/%d %s" % [have, need, title])
-		ing_lbl.text = "   +   ".join(parts)
-
-		row.card.visible = carpenter or r.output_item_id != "timber_rack"
-		if r.output_item_id == "revival_poultice" and not lit_fire:
-			ing_lbl.text += "  ·  Needs lit fire"
-		var ok: bool = CraftingDatabase.can_craft(r, inv, false, lit_fire, carpenter)
-		btn.disabled = not ok
-		var bstyle := StyleBoxFlat.new()
-		bstyle.bg_color = Color("5b6e42") if ok else Color("c9bc9d")
-		bstyle.border_color = Color("43532f") if ok else Color("8c7b5d")
-		bstyle.set_border_width_all(1)
-		bstyle.set_corner_radius_all(2)
-		btn.add_theme_stylebox_override("normal", bstyle)
-		var hover: StyleBoxFlat = bstyle.duplicate()
-		hover.bg_color = Color("405734")
-		btn.add_theme_stylebox_override("hover", hover)
-		btn.add_theme_stylebox_override("pressed", hover)
-		btn.add_theme_stylebox_override("disabled", bstyle)
-		btn.add_theme_color_override("font_color", PAPER if ok else Color("75654f"))
-		btn.add_theme_color_override("font_disabled_color", Color("75654f"))
+	craft_panel.refresh(inv, lit_fire, carpenter)
 
 
 func equipment(item: String, held: bool = false) -> void:

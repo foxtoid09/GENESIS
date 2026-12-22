@@ -39,6 +39,9 @@ func _aim(at: Vector3, from: Vector3) -> void:
 	await _wait(0.35)
 
 
+const Bench := preload("res://tests/bench.gd")
+
+
 func _press(code: Key) -> void:
 	var key := InputEventKey.new()
 	key.keycode = code
@@ -110,13 +113,13 @@ func _run() -> void:
 	await _press(KEY_E)
 	await _wait(1.2)
 	assert(player.cave_clue_inspected and player.crafting_unlocked)
-	assert(player.hud.thought.text.contains("dripping on me for centuries"))
+	assert(player.hud.thought_time <= 0 and player.narrator.pending == "dissolved")
 	await _shot("m3_02_cave_thought")
 
 	await _press(KEY_H)
 	await _wait(0.4)
 	assert(not player.is_ui_open() and player.hud.memory.visible)
-	assert(player.hud.memory.text.contains("hatchet"))
+	assert(player.hud.memory.text.contains("water"))
 	await _shot("m3_03_remember_tools")
 	await _wait(4.1)
 	assert(player.hud.memory.modulate.a < 0.01)
@@ -126,10 +129,24 @@ func _run() -> void:
 	await _press(KEY_C)
 	await _wait(0.25)
 	assert(player.hud.craft_panel.visible)
-	await _shot("m3_04_crafting_menu")
+	var bench: Node = player.hud.craft_panel
+	assert(bench.empty.visible and bench.discovered_recipes.is_empty())
 	await _press(KEY_1)
+	assert(player.crafting and not player.inventory.has_item("stone_hatchet"))
+	Bench.experiment(player.hud, {"flint":1,"dry_stick":1})
+	assert(bench.feedback.text.contains("bind") and player.inventory.has_item("flint"))
+	assert(player.inventory.has_item("dry_stick") and bench.discovered_recipes.is_empty())
+	await _shot("m3_04_crafting_menu")
+	bench.slots[1].pressed.emit()
+	bench.slots[0].pressed.emit()
+	assert(bench.stacks.is_empty())
+	assert(CraftingDatabase.experiment_feedback({"wood_log":1},false).contains("sharp edge"))
+	assert(CraftingDatabase.experiment_feedback({"wood_log":1,"dry_stick":1},false).contains("lash"))
+	assert(CraftingDatabase.experiment_feedback({"vine":1,"flint":1},false).contains("don't seem"))
+	Bench.experiment(player.hud, {"flint":1,"dry_stick":1,"vine":1})
 	await _wait(0.25)
 	assert(not player.hud.craft_panel.visible)
+	assert(bench.discovered_recipes.has("craft_stone_hatchet") and player.hud.receipt.text.begins_with("Discovered"))
 	assert(player.inventory.has_item("stone_hatchet"))
 	assert(player.inventory.equipped_weapon_id == "stone_hatchet")
 	assert(player.tool_rig.is_equipped())
@@ -200,10 +217,18 @@ func _run() -> void:
 	await _press(KEY_C)
 	await _wait(0.2)
 	assert(player.hud.craft_panel.visible)
-	await _press(KEY_2)
+	Bench.experiment(player.hud, {"flint":1,"dry_stick":4})
 	await _wait(0.25)
 	assert(player._placing_kind == "campfire" and player._ghost_valid)
 	assert(player.hud.active_hint == "place")
+	assert(not bench.discovered_recipes.has("craft_campfire"))
+	await _press(KEY_ESCAPE)
+	assert(player._placing_kind == "" and player.inventory.has_item("dry_stick",4))
+	await _press(KEY_C)
+	await _wait(.22)
+	assert(bench.designs.craft_stone_hatchet.visible and not bench.designs.craft_campfire.visible)
+	Bench.experiment(player.hud, {"flint":1,"dry_stick":4})
+	await _wait(.25)
 	await _shot("m3_07_campfire_ghost")
 
 	await _press(KEY_E)
@@ -211,7 +236,7 @@ func _run() -> void:
 	assert(player._placing_kind == "" and player.campfires.size() == 1)
 	assert(player.hud.active_hint != "place")
 	var cf: Node3D = player.campfires[0]
-	assert(not cf.is_lit)
+	assert(not cf.is_lit and bench.discovered_recipes.has("craft_campfire"))
 
 	await _aim(cf.global_position + Vector3.UP * 0.25, cf.global_position + Vector3(0.0, 0.0, 1.55))
 	await _press(KEY_E)

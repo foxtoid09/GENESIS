@@ -4,7 +4,7 @@
 
 The live valley is the title screen. A slow camera drift leaves the waterfall on the right and ivory type on a shaded left edge. Warm gold marks keyboard focus and the selected option. The title and pause screens share the same forest-green settings sheet and parchment slot picker. The slot picker shows the current profile only. Continue appears only when a save is available.
 
-The pause sheet, crafting panel and dialogue use ink and parchment. Esc backs out of a nested sheet first. The field HUD reserves the bottom centre for a single instruction or thought. A temporary bottom-right line distinguishes tools in hand from supplies in the pack. H briefly recalls the relevant item together with the current thought. Companion conversations use a soft peripheral blur behind the parchment.
+The pause sheet, crafting panel and dialogue use ink and parchment. Esc backs out of a nested sheet first. The field HUD reserves the bottom centre for a single instruction or thought. A temporary bottom-right line distinguishes tools in hand from supplies in the pack. H shows a single thought without a recipe or shopping list. The three bench slots hold stacks. Each inventory click adds one unit and each slot click takes one back. A flame marks nearby heat. Known Designs shows only successful discoveries. The opening and menu share Cinzel lettering. The opening inscription rises above a fine rule as the stone catches light. Companion conversations use a soft peripheral blur behind the parchment.
 
 ## Archived chapter reference
 

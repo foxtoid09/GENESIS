@@ -139,7 +139,7 @@ func _harvest(_body: Node3D) -> void:
 	if harvested or busy():
 		return
 	if not player.tool_rig.is_equipped():
-		player.hud.remember("I'll need a stone hatchet to cut this resin.")
+		player.hud.remember("The amber is too hard to pry loose.")
 		return
 	if player.inventory.exchange({}, {"ancient_resin":1}):
 		player.tool_rig.try_swing()
@@ -197,43 +197,6 @@ func cold_tick(dt: float) -> void:
 	player.stats.recovery_scale = .38 if chilled else 1.0
 	player.hud.chill.visible = chilled
 	player.hud.chill.modulate.a = minf(player.hud.chill.modulate.a+dt*.64,1.0) if chilled else 0.0
-	if chilled and not player.narrator.is_speaking() and player.inspection < 0:
-		player.narrator.play_line("cold", player.hud)
-
-
-func stage() -> String:
-	if selected != "":
-		return ""
-	if player.inventory.has_item("revival_poultice"):
-		return "choice"
-	if player.inventory.has_item("mineral_brine"):
-		return "heat" if harvested else "resin"
-	if player.cave_clue_inspected and player.first_tool_crafted and not player.inventory.has_item("wood_vessel"):
-		return "brine"
-	return ""
-
-
-func thought() -> String:
-	if chilled:
-		return "I need to get close to fire or shelter."
-	if haven_founded:
-		return "Mira is gathering food near camp." if selected == "mira" else "Kael can help me build a timber rack."
-	if stage() == "choice":
-		for id: String in actors:
-			if actors[id].position.distance_to(player.position) < 4.0:
-				return "One dose. Wake the forager?" if id == "mira" else "One dose. Wake the carpenter?"
-		return "One dose. The forager by the roots, or the carpenter across the fallen oak?"
-	if stage() == "heat":
-		return "Heat the brine and resin beside a lit campfire."
-	if stage() == "resin":
-		return "Take a hatchet to the golden roots across the river, right of the falls."
-	if player.inventory.has_item("wood_vessel"):
-		return "Catch the cave drip in my vessel."
-	if stage() == "brine" and (player.statue_inspected or harvested):
-		return "Carve a vessel from one log with a flint."
-	if player.statue_inspected and not player.cave_clue_inspected:
-		return ("A forager's pouch." if inspecting == "mira" else "A carpenter's tool.") + " I should check the cave where I woke up."
-	return ""
 
 
 func refresh_targets() -> void:

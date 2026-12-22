@@ -58,6 +58,37 @@ static func get_primitive_recipes() -> Array[RecipeDef]:
 	return _primitive_recipes
 
 
+static func match_experiment(stacks: Dictionary, carpenter: bool) -> RecipeDef:
+	for recipe: RecipeDef in get_primitive_recipes():
+		if recipe.id == "build_rack" and not carpenter:
+			continue
+		if recipe.ingredients == stacks:
+			return recipe
+	return null
+
+
+static func experiment_feedback(stacks: Dictionary, lit: bool) -> String:
+	if stacks.has_all(["mineral_brine","ancient_resin"]) and stacks.size() == 2 and not lit:
+		return "The resin is too solid to dissolve in cold brine. It needs heat."
+	if stacks.has_all(["flint","dry_stick"]) and stacks.size() == 2:
+		if stacks.dry_stick > 1:
+			return "The sparks catch, but there's too little fuel." if stacks.dry_stick < 4 else "The bundle is too dense for a spark to catch."
+		return "The sharp stone won't hold to the shaft. It needs something to bind it."
+	if stacks.has_all(["wood_log","dry_stick"]) and stacks.size() == 2:
+		return "The timber won't stay together without something to lash it."
+	if stacks.has("wood_log") and stacks.size() == 1:
+		return "I can't hollow this out with my bare hands. I need a sharp edge."
+	if stacks.has_all(["wood_log","dry_stick","vine"]):
+		if stacks.wood_log < 4:
+			return "There isn't enough timber to support the weight."
+		if stacks.dry_stick < 2:
+			return "The frame needs another crosspiece."
+		if stacks.vine < 2:
+			return "The last joint still hangs loose."
+		return "There's too much weight on the frame."
+	return "These don't seem to work together."
+
+
 static func can_craft(r: RecipeDef, inv: InventoryComponent, near_workbench: bool, lit_fire: bool = false, carpenter: bool = false) -> bool:
 	if not r or not inv:
 		return false

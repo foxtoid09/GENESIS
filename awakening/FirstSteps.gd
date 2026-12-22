@@ -38,7 +38,6 @@ var craft_closing: bool = false
 var crafting: bool:
 	get: return hud.craft_panel.visible and not craft_closing
 var control_time: float = 0.0
-var grass_time: float = -1.0
 var inspection: float = -1
 
 var is_wading: bool = false
@@ -66,7 +65,6 @@ var _ghost_pos: Vector3 = Vector3.ZERO
 var _ghost_valid: bool = false
 var _looking_at_tree: bool = false
 var _looking_at_water: bool = false
-var _statue_voice_played: bool = false
 var _is_resting: bool = false
 
 var _chop_query := PhysicsRayQueryParameters3D.new()
@@ -231,6 +229,7 @@ func suspend() -> void:
 	hud.hide()
 	hud.reset()
 	narrator.reset()
+	hud.craft_panel.discovered_recipes.clear()
 	footstep_player.stop()
 	score.reset()
 	breath.stop()
@@ -240,7 +239,6 @@ func suspend() -> void:
 	trail.visible = false
 	inspection = -1
 	control_time = 0
-	grass_time = -1
 	hud.clear_hints()
 	feedback.reset()
 	statue_inspected = false
@@ -249,7 +247,6 @@ func suspend() -> void:
 	first_tool_crafted = false
 	shelter_built = false
 	first_night_survived = false
-	_statue_voice_played = false
 	_is_resting = false
 	day_count = 1
 	clock.reset(false)
@@ -378,6 +375,7 @@ func _on_new_awakening() -> void:
 func _open_crafting() -> void:
 	if _placing_kind != "":
 		_cancel_placement()
+	crafting_unlocked = true
 	hud.refresh_crafting(inventory, haven.near_fire(), haven.selected == "kael")
 	craft_closing = false
 	Motion.fade(hud.craft_panel,true)
@@ -419,33 +417,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	if event.is_action_pressed("remember") and not is_ui_open() and inspection < 0:
-		if inventory.has_item("revival_poultice"):
-			hud.equipment("Revival Poultice")
-		elif inventory.has_item("wood_vessel"):
-			hud.equipment("Wood Vessel")
-		elif tool_rig.is_equipped():
-			hud.equipment("Stone Hatchet",true)
+		if hud.thought_time > 0:
+			return
 		hud.complete("recall")
 		hud.remember(_goal())
 		return
 
-	if explored and crafting_unlocked and inspection < 0:
+	if explored and inspection < 0:
 		var craft_toggle: bool = event.is_action_pressed("inventory") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C)
 		if craft_toggle:
 			if crafting:
 				_close_crafting()
-			elif is_on_floor() or is_wading:
+			elif (is_on_floor() or is_wading) and (crafting_unlocked or not hud.craft_panel.available_materials(inventory).is_empty()):
 				_open_crafting()
 			return
 
 	if crafting:
-		if event is InputEventKey and event.pressed and not event.echo:
-			var recipes: Array[RecipeDef] = CraftingDatabase.get_primitive_recipes()
-			var index: int = event.keycode - KEY_1
-			if index >= 0 and index < recipes.size():
-				_on_craft_requested(recipes[index])
 		return
-
 	if inspection >= 0:
 		return
 
@@ -554,11 +542,11 @@ func inspect(id: String = "mira") -> void:
 		return
 	haven.inspecting = id
 	if haven.seen.has(id):
+		if narrator.is_speaking() or not "trapped" in narrator.played_voices:
+			return
 		hud.remember("A plant collector with a woven pouch." if id == "mira" else "A carpenter with a well-worn tool.")
 		return
 	inspection = 0
-	_statue_voice_played = false
-	hud.thought.text = FieldHudScript.THOUGHT_STATUE
 	sprinting = false
 	_is_sprint_toggled = false
 	hud.notice_time = 0
@@ -569,6 +557,8 @@ func inspect_cave_clue() -> void:
 	if not active or inspection >= 0 or haven.busy():
 		return
 	drip_sfx.play()
+	if not cave_clue_inspected:
+		narrator.observe("dissolved")
 	if inventory.exchange({"wood_vessel":1},{"mineral_brine":1}):
 		haven.receipt("+ Mineral Brine")
 		haven.sound(preload("res://awakening/pour.wav"))
@@ -577,11 +567,14 @@ func inspect_cave_clue() -> void:
 		haven.autosave()
 	elif not cave_clue_inspected:
 		cave_clue_inspected = true
-		narrator.play_line("cave", hud)
 		_check_crafting_unlock(true)
 		GenesisSave.save_game(get_parent(), "autosave")
-	else:
-		hud.remember(_goal())
+
+
+func _discover(recipe: RecipeDef) -> void:
+	if not hud.craft_panel.discovered_recipes.has(recipe.id):
+		hud.craft_panel.discovered_recipes.append(recipe.id)
+		hud.receipt.text = "Discovered: " + recipe.display_name
 
 
 func _on_craft_requested(recipe: RecipeDef) -> void:
@@ -601,8 +594,8 @@ func _on_craft_requested(recipe: RecipeDef) -> void:
 			hud.equipment(recipe.display_name)
 			_close_crafting()
 			haven.receipt("+ " + recipe.display_name)
+			_discover(recipe)
 			if recipe.output_item_id == "revival_poultice":
-				narrator.play_line("choice",hud)
 				haven.sound(preload("res://awakening/spark.wav"))
 			haven.autosave()
 			return
@@ -613,6 +606,7 @@ func _on_craft_requested(recipe: RecipeDef) -> void:
 		hud.thought_time = 0
 		hud.suggest("hatchet")
 		hud.receipt.text = "+ Stone Hatchet"
+		_discover(recipe)
 		hud.notice_time = 4.6
 		hud.receipt.modulate.a = 0
 		GenesisSave.save_game(get_parent(), "autosave")
@@ -676,6 +670,7 @@ func _confirm_placement() -> void:
 	if not inventory.exchange(_pending_place_recipe.ingredients, {}):
 		_cancel_placement()
 		return
+	var design: RecipeDef = _pending_place_recipe
 	var kind: String = _placing_kind
 	var pos: Vector3 = _ghost_pos
 	var yaw: float = rotation.y
@@ -688,11 +683,11 @@ func _confirm_placement() -> void:
 	elif kind == "lean_to_shelter":
 		spawn_shelter_at(pos, yaw)
 		shelter_built = true
-		narrator.play_line("shelter", hud)
 		hud.receipt.text = "+ Lean-To Shelter built"
 	else:
 		spawn_campfire_at(pos, yaw)
 		hud.receipt.text = "+ Campfire placed"
+	_discover(design)
 	hud.notice_time = 4.2
 	hud.receipt.modulate.a = 0
 	if crafting:
@@ -706,7 +701,6 @@ func spawn_campfire_at(pos: Vector3, yaw: float = 0.0) -> Node3D:
 	cf.rotation.y = yaw
 	cf.setup(self)
 	cf.lit_changed.connect(func(_c: Node3D) -> void:
-		narrator.play_line("campfire", hud)
 		GenesisSave.save_game(get_parent(), "autosave")
 	)
 	get_parent().add_child(cf)
@@ -735,7 +729,7 @@ func _on_shelter_rest(_shelter: Node3D) -> void:
 	if _is_resting or not active:
 		return
 	if dusk_progress < 0.38 and not _has_lit_campfire():
-		hud.receipt.text = "Rest when dusk falls or a campfire is lit"
+		hud.receipt.text = "I'm not ready to rest."
 		hud.notice_time = 3.2
 		hud.receipt.modulate.a = 0
 		return
@@ -767,7 +761,6 @@ func _rest_until_morning() -> void:
 	tw2.tween_property(hud.fade_overlay, "color:a", 0.0, 0.95)
 	await tw2.finished
 	_is_resting = false
-	narrator.play_line("morning", hud)
 	GenesisSave.save_game(get_parent(), "autosave")
 
 
@@ -795,9 +788,6 @@ func _on_hatchet_strike() -> void:
 
 func _study(dt: float) -> void:
 	inspection += dt
-	if not _statue_voice_played and inspection >= 0.85:
-		_statue_voice_played = true
-		narrator.play_line("botany" if haven.inspecting == "mira" else "timber", hud)
 	var aim: Vector3 = haven.actors[haven.inspecting].global_position + Vector3.UP * (1.02 if haven.inspecting == "mira" else 1.32) - camera.global_position
 	var weight: float = 1 - exp(-dt * 3.1)
 	rotation.y = lerp_angle(rotation.y, atan2(-aim.x, -aim.z), weight)
@@ -811,6 +801,8 @@ func _study(dt: float) -> void:
 	move_and_slide()
 	if inspection >= 6:
 		inspection = -1
+		if not statue_inspected:
+			narrator.observe("trapped")
 		statue_inspected = true
 		hud.suggest("recall")
 		haven.seen.append(haven.inspecting)
@@ -941,42 +933,26 @@ func _check_water_look() -> void:
 		_looking_at_water = true
 
 
-func _stage() -> String:
-	if haven.haven_founded:
-		return ""
-	if haven.stage() in ["choice","resin","heat"]:
-		return haven.stage()
-	if dusk_progress >= 0.55 and not shelter_built:
-		return "nudge_dusk"
-	if cave_clue_inspected and not first_tool_crafted:
-		return "nudge_tools"
-	if haven.stage() == "brine" and statue_inspected:
-		return "brine"
-	if not statue_inspected:
-		return "nudge_bend"
-	if not cave_clue_inspected:
-		return "nudge_return"
-	return ""
+func _exposed() -> bool:
+	return dusk_progress >= .55 and not shelter_built and not _has_lit_campfire()
 
 
 func _goal() -> String:
-	var next: String = haven.thought()
-	if not next.is_empty():
-		return next
-	match _stage():
-		"nudge_bend": return "Something down by the river bend caught my eye."
-		"nudge_return": return "How did I break free? I should check the cave where I woke up."
-		"nudge_tools": return "I need a stone hatchet and a campfire."
-		"nudge_dusk": return "I need a lean-to before nightfall."
-	if first_night_survived:
-		return "Could the cave water free the person under the roots?"
-	if campfires.is_empty():
-		return "I should build a campfire."
-	if not _has_lit_campfire():
-		return "I should light the campfire."
-	if not shelter_built:
-		return "I need a lean-to before nightfall."
-	return "I can rest in the shelter until morning."
+	if haven.chilled or _exposed():
+		return "The cold is getting into my bones."
+	if haven.haven_founded:
+		return "For once, I'm not alone."
+	if inventory.has_item("revival_poultice"):
+		return "Only enough for one of them."
+	if inventory.has_item("mineral_brine"):
+		return "Will it work on someone else?"
+	if inventory.has_item("wood_vessel") and cave_clue_inspected:
+		return "That trickle is still falling."
+	if cave_clue_inspected:
+		return "How can I take the water with me?"
+	if statue_inspected:
+		return "Why was I the only one to wake?"
+	return "Is anyone else out there?"
 
 
 func _physics_process(dt: float) -> void:
@@ -1004,8 +980,8 @@ func _physics_process(dt: float) -> void:
 	if position.y < -80:
 		_respawn()
 
-	if inspection < 0 and _placing_kind == "" and not haven.chilled:
-		narrator.guide(_stage(), dt, hud)
+	if inspection < 0 and _placing_kind.is_empty():
+		narrator.tick(dt, hud, _goal(), explored, _exposed())
 	_update_water_state(dt)
 	_looking_at_tree = false
 	_looking_at_water = false
@@ -1025,18 +1001,11 @@ func _physics_process(dt: float) -> void:
 			elapsed_walk += dt
 		if not explored and (_on_grass() or elapsed_walk >= 7.5):
 			explored = true
-			grass_time = 0
 			score.cue("sun")
 			hud.complete("move")
 			hud.suggest("stride")
 		if sprinting or (not is_on_floor() and velocity.y > 0 and Input.is_action_just_pressed("jump")):
 			hud.complete("stride")
-		if grass_time >= 0:
-			grass_time += dt
-			if grass_time >= 6 and not _current_target and not narrator.is_speaking():
-				grass_time = -1
-				if not statue_inspected and not cave_clue_inspected and not crafting_unlocked:
-					narrator.play_line("awakening", hud)
 		var old: Interactable = _current_target
 		if explored:
 			interaction_ray.force_raycast_update()
@@ -1091,7 +1060,7 @@ func _physics_process(dt: float) -> void:
 		context = "Left Click — Chop Sapling"
 	elif focus and _looking_at_water:
 		context = "E — Drink River Water"
-	var speaking: bool = hud.thought_time > 0 or (inspection > .86 and inspection < 5.24)
+	var speaking: bool = hud.thought_time > 0
 	hud.fade(hud.thought, speaking, dt, 2.8)
 	var blocked: bool = inspection >= 0 or speaking or hud.thought.modulate.a > 0 or hud.memory_time > 0 or hud.memory.modulate.a > 0
 	hud.present_hint(dt, context, _placing_kind, blocked)

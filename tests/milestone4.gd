@@ -38,6 +38,9 @@ func _aim(at: Vector3, from: Vector3) -> void:
 	await _wait(0.32)
 
 
+const Bench := preload("res://tests/bench.gd")
+
+
 func _press(code: Key) -> void:
 	var key := InputEventKey.new()
 	key.keycode = code
@@ -119,38 +122,18 @@ func _run() -> void:
 	await _wait(0.2)
 	assert(player.active)
 
-	# Exercise the real timer without waiting minutes between beats.
 	var voice: Node = player.narrator
-	player.statue_inspected = true
-	assert(player._stage() == "nudge_return")
-	player.cave_clue_inspected = true
-	assert(player._stage() == "nudge_tools")
-	player.clock.seconds = 1016.25
-	assert(player._stage() == "nudge_dusk")
-	player.clock.reset(false)
-	player.cave_clue_inspected = false
-	player.statue_inspected = false
-	voice.guide(player._stage(), 164.0, player.hud)
-	assert(not voice.played_voices.has("nudge_bend"))
-	voice.guide(player._stage(), 1.1, player.hud)
-	assert(voice.played_voices.has("nudge_bend"))
-	voice.guide(player._stage(), 75.0, player.hud)
-	assert(voice.played_voices.count("nudge_bend") == 1)
-	assert(player.hud.thought.text.contains("river bend"))
+	player.position = player.trail._floor(0.0, -17.0) + Vector3.UP * 0.065
+	await _wait(0.35)
+	assert(player.explored and player.hud.pending.has("stride"))
+	voice.tick(18,player.hud,"",true,false)
+	assert(voice.played_voices.is_empty())
+	voice.tick(2.1,player.hud,"",true,false)
+	assert(voice.played_voices.has("horizon"))
+	assert(player.hud.thought.text.contains("Everything is gone"))
 	if "--polish" in OS.get_cmdline_user_args():
 		await _wait(.75)
 		await _shot("nudge")
-
-	# 1. Step into valley -> awakening voice line
-	player.position = player.trail._floor(0.0, -17.0) + Vector3.UP * 0.065
-	await _wait(0.35)
-	assert(player.explored)
-	assert(player.hud.pending.has("stride"))
-	voice.silence()
-	player.grass_time = 6.0
-	await _wait(.16)
-	assert(player.narrator.played_voices.has("awakening"))
-	print("CHECK voice_awakening OK")
 
 	if "--polish" in OS.get_cmdline_user_args():
 		await _aim(player.trail.statue.global_position + Vector3.UP, Vector3(10.85, 0, -23.18))
@@ -161,7 +144,12 @@ func _run() -> void:
 	await _aim(clue_pos, clue_pos + Vector3(0.0, 0.0, -1.55))
 	await _press(KEY_E)
 	await _wait(0.35)
-	assert(player.cave_clue_inspected and player.narrator.played_voices.has("cave"))
+	assert(player.cave_clue_inspected and voice.pending == "dissolved")
+	assert(not voice.played_voices.has("dissolved"))
+	voice.silence()
+	player.hud.thought_time = 0
+	voice.tick(33,player.hud,"",true,false)
+	assert(voice.played_voices.has("dissolved") and player.hud.thought.text.contains("carry"))
 	print("CHECK voice_cave OK")
 
 	# 3. Water Physics: Wading, Swimming, Underwater & Thirst drinking
@@ -230,7 +218,7 @@ func _run() -> void:
 	assert(player.stats.hunger > 72.0)
 	print("CHECK hunger_and_berries OK")
 
-	assert(player._stage() == "nudge_tools")
+	assert(player._goal().contains("water"))
 	# 5. Gather materials, craft Stone Hatchet, chop 2 trees for 4+ Wood Logs
 	for idx: int in [0, 1, 3, 4, 5, 7, 9, 11, 12, 16, 20, 21, 22, 23, 24, 25]:
 		var area: Interactable = player.trail.pickups[idx]
@@ -243,7 +231,7 @@ func _run() -> void:
 	await _press(KEY_C)
 	await _wait(0.2)
 	assert(player.hud.craft_panel.visible)
-	await _press(KEY_1) # Craft Stone Hatchet
+	Bench.experiment(player.hud, {"flint":1,"dry_stick":1,"vine":1}) # Craft Stone Hatchet
 	await _wait(0.25)
 	assert(player.tool_rig.is_equipped())
 
@@ -272,7 +260,7 @@ func _run() -> void:
 	await _press(KEY_C)
 	await _wait(0.2)
 	await _shot("m4_02_crafting_shelter")
-	await _press(KEY_2)
+	Bench.experiment(player.hud, {"flint":1,"dry_stick":4})
 	await _wait(0.25)
 	assert(player._placing_kind == "campfire" and player._ghost_valid)
 	await _press(KEY_E)
@@ -281,18 +269,18 @@ func _run() -> void:
 	await _aim(cf.global_position + Vector3.UP * 0.25, cf.global_position + Vector3(0.0, 0.0, 1.5))
 	await _press(KEY_E)
 	await _wait(0.25)
-	assert(cf.is_lit and player.narrator.played_voices.has("campfire"))
+	assert(cf.is_lit)
 
 	await _aim(player.trail._floor(-0.8, -19.8), Vector3(-0.8, 0.0, -16.6))
 	await _press(KEY_C)
 	await _wait(0.2)
-	await _press(KEY_3)
+	Bench.experiment(player.hud, {"wood_log":4,"dry_stick":2,"vine":2})
 	await _wait(0.25)
 	assert(player._placing_kind == "lean_to_shelter" and player._ghost_valid)
 	await _shot("m4_03_shelter_ghost")
 	await _press(KEY_E)
 	await _wait(0.25)
-	assert(player.shelters.size() == 1 and player.shelter_built and player.narrator.played_voices.has("shelter"))
+	assert(player.shelters.size() == 1 and player.shelter_built)
 	player.clock.seconds = 1046.25
 	await _wait(0.25)
 	await _shot("m4_04_camp_dusk")
@@ -307,11 +295,11 @@ func _run() -> void:
 	assert(player.day_count == 2 and player.first_night_survived)
 	assert(player.dusk_progress == 0.0 and player.morning_tint == 1.0)
 	assert(player.stats.health == 100.0 and player.stats.stamina == 100.0)
-	assert(player.narrator.played_voices.has("morning"))
+	assert(not player.narrator.played_voices.has("morning"))
 	await _shot("m4_05_morning_shelter")
 	await _press(KEY_H)
 	await _wait(0.4)
-	assert(not player.is_ui_open() and player.hud.memory.text.contains("river bend"))
+	assert(not player.is_ui_open() and player.hud.memory.text == player._goal())
 	await _shot("m4_06_remember")
 	print("CHECK sleep_dawn_and_remember OK")
 
@@ -357,8 +345,13 @@ func _run() -> void:
 	assert(player.global_position.distance_to(saved_pos) < 0.05)
 	assert(absf(player.stats.health - 100.0) < 0.1)
 	assert(player.day_count == 2 and player.shelters.size() == 1 and player.campfires.size() == 1 and player.campfires[0].is_lit)
-	assert(player.narrator.played_voices.has("nudge_bend"))
+	assert(player.narrator.played_voices.has("horizon"))
 	assert("stride" in player.hud.learned and absf(player.clock.seconds - saved_time) < .5)
+	assert(player.hud.craft_panel.discovered_recipes.size() == 3)
+	assert(player.hud.thought_time <= 0 and voice.load_wait > 2)
+	await _wait(2.65)
+	assert(player.hud.thought.text == player._goal() and player.hud.thought_time > 0)
+	assert(voice.load_wait < 0 and not voice.is_speaking())
 	print("CHECK pause_menu_and_save_load OK")
 
 	# 9. Performance check

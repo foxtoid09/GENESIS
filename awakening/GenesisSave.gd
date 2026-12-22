@@ -3,7 +3,7 @@ extends RefCounted
 ## Isolated JSON save/load system for Awakening Milestone 4.
 ## Player saves live in user://saves/player/; QA test runners strictly use user://saves/qa_test/.
 
-const SAVE_VERSION := 6
+const SAVE_VERSION := 7
 const SLOTS: Array[String] = ["autosave", "slot_0", "slot_1", "slot_2"]
 
 static var _profile_override: String = ""
@@ -145,6 +145,7 @@ static func save_game(root: Node, slot_name: String = "autosave") -> bool:
 
 	var payload: Dictionary = {
 		"version": SAVE_VERSION,
+		"discovered_recipes": player.hud.craft_panel.discovered_recipes.duplicate(),
 		"timestamp": Time.get_unix_time_from_system(),
 		"player": {
 			"pos": [player.global_position.x, player.global_position.y, player.global_position.z],
@@ -254,7 +255,8 @@ static func apply_loaded_state(root: Node, data: Dictionary) -> bool:
 	player._cancel_placement()
 	player.feedback.reset()
 	player.head.position = Vector3.UP * player.eye_height
-	player.grass_time = -1
+	player.narrator.load_wait = 2.5
+	player.hud.craft_panel.discovered_recipes.assign(data.get("discovered_recipes", []))
 	player.inspection = -1
 	player.camera.fov = SettingsManager.fov
 	player.hud.reset()

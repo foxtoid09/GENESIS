@@ -224,6 +224,8 @@ func _run() -> void:
 		assert(player.feedback.gather_time > 0 and "gather" in player.hud.learned)
 		await _wait(.52)
 		if i == 2:
+			if player.hud.thought_time > 0 or player.hud.thought.modulate.a > 0:
+				await _wait(maxf(player.hud.thought_time,0) + .9)
 			assert(player.hud.active_hint == "berries")
 			await _shot("berries")
 		assert(not area.enabled)
@@ -268,7 +270,7 @@ func _run() -> void:
 	assert(player.statue_inspected and player.hud.active_hint == "recall")
 	await _press(KEY_H)
 	await _wait(.4)
-	assert(player.hud.memory.text.contains("cave") and not player.is_ui_open())
+	assert(player.hud.memory.text.contains("wake") and not player.is_ui_open())
 	await _shot("remember")
 	assert("recall" in player.hud.learned)
 	game.queue_free()

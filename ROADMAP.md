@@ -1,5 +1,9 @@
 # GENESIS scientific survival roadmap
 
+## Before Milestone 6
+
+- [x] Match the menu lettering to the opening stone inscription, space out observations and replace the recipe list with a three-slot experiment bench and saved designs.
+
 ## Release polish
 
 - [x] Use a live valley title screen and share settings and save slots with pause.

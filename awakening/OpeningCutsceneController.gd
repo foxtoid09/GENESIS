@@ -13,14 +13,15 @@ var black := ColorRect.new()
 var cutscene_layer := CanvasLayer.new()
 var bounce_light: OmniLight3D = null
 var low := AudioEffectLowPassFilter.new()
-var title := VBoxContainer.new()
+@onready var title: Control = $TitleCard
+@onready var swell: AudioStreamPlayer = $TitleSwell
 var elapsed: float = 0
 var world_time: float = 0
 var playing: bool = true
 var sounds: Array[AudioStreamPlayer] = []
 var cues: Array[float] = [7.64,10.7,13.2,15.85,17.66,43.28]
 var qa: bool = false
-var captures: Array[float] = [4.,10.,13.,16.4,17.5,17.82,17.95,20.,26.,30.,37.,38.65,39.98,43.3,44.95,52.,58.4]
+var captures: Array[float] = [4.,10.,13.,16.4,17.5,17.82,17.95,20.,26.,30.,37.,38.65,39.98,43.3,44.95,49.,50.4,52.,54.,56.8,58.4]
 var _lod_accum: float = 0.0
 
 
@@ -63,20 +64,7 @@ func _ready() -> void:
 	black.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	black.color = Color.BLACK
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cutscene_layer.add_child(title)
-	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	title.alignment = BoxContainer.ALIGNMENT_CENTER
-	for text: String in ["G E N E S I S","What remains of humanity is in your hands."]:
-		var label := Label.new()
-		title.add_child(label)
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.text = text
-		label.add_theme_font_override("font",preload("res://assets/fonts/IBMPlexSans.ttf"))
-		label.add_theme_font_size_override("font_size",105 if text.begins_with("G") else 31)
-		label.add_theme_color_override("font_shadow_color",Color(0,0,0,.87))
-		label.add_theme_constant_override("shadow_outline_size",8)
-		label.add_theme_constant_override("outline_size",3)
-		label.add_theme_color_override("font_outline_color",Color(0,0,0,.65))
+	title.reparent(cutscene_layer,false)
 	AudioServer.add_bus()
 	var idx: int = AudioServer.bus_count-1
 	AudioServer.set_bus_name(idx,BUS)
@@ -108,6 +96,7 @@ func _resume_slot(slot: String) -> void:
 
 
 func replay() -> void:
+	swell.stop()
 	_ensure_cutscene_nodes()
 	cutscene_layer.visible = true
 	body.suspend()
@@ -162,10 +151,12 @@ func _pose(t: float) -> void:
 		bounce_light.visible = t>33 and t<48
 	right.pose(t,1)
 	left.pose(t,-1)
-	title.modulate.a = smoothstep(48,50.7,t)*(1-smoothstep(55,57.97,t))
+	title.pose(t-48.)
 
 
 func finish() -> void:
+	if elapsed < DURATION:
+		swell.stop()
 	playing = false
 	elapsed = DURATION
 	for i: int in range(3,6):
@@ -190,6 +181,8 @@ func _process(dt: float) -> void:
 	if playing:
 		var previous: float = elapsed
 		elapsed += dt
+		if previous < 48 and elapsed >= 48:
+			swell.play()
 		for i: int in cues.size():
 			if previous<cues[i] and elapsed>=cues[i]:
 				sounds[3+maxi(i-3,0)].play()
@@ -202,11 +195,15 @@ func _process(dt: float) -> void:
 		low.cutoff_hz = move_toward(low.cutoff_hz, target_cutoff, dt * 42000.0)
 	if qa and not captures.is_empty() and world_time>=captures.front():
 		var stamp: float = captures.pop_front()
+		if is_equal_approx(stamp,54.0):
+			assert(title.visible and title.subtitle.modulate.a > .99)
+			assert(title.word.material.get_shader_parameter("reveal") > .99)
+			assert(title.word.material.get_shader_parameter("dissolve") == 0.0)
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("user://qa%d.png"%roundi(stamp*10))
 		print("Captured ",stamp)
 		if captures.is_empty():
-			assert(not playing and not shell.visible and title.modulate.a==0)
+			assert(not playing and not shell.visible and not title.visible)
 			var start: Vector3 = body.position
 			Input.action_press("move_forward")
 			await get_tree().create_timer(.65).timeout

@@ -1,9 +1,10 @@
-"""Generate natural first-person voice narration WAV clips for GENESIS Milestone 4.
+"""Generate Awakening reflections and the two survivor lines.
 
 Uses edge-tts neural voices at build time and normalizes to 24 kHz mono PCM WAV
 via ffmpeg so runtime remains 100% offline with zero network calls.
 Includes an offline Windows System.Speech fallback if edge-tts cannot connect.
 """
+import argparse
 import asyncio
 import subprocess
 from pathlib import Path
@@ -19,27 +20,12 @@ PITCH = "-2Hz"
 SPECIALISTS = {'voice_mira': 'en-US-AvaMultilingualNeural', 'voice_kael': 'en-US-BrianMultilingualNeural'}
 
 LINES = {
-    "voice_cold": "The temperature is dropping fast... I need fire or shelter.",
-    "voice_botany": "A woven pouch full of leaves. She was collecting plants when it happened.",
-    "voice_timber": "A carpenter's tool, worn smooth at the grip. He knew how to build.",
-    "voice_brine": "I could catch that drip in a hollowed log.",
-    "voice_resin": "Across the river, I saw gold on the roots of an old tree. Resin might bind this.",
-    "voice_heat": "A little heat from the fire might bring the resin and brine together.",
-    "voice_choice": "Just enough for one person. I need to choose carefully.",
     "voice_mira": "How long have I been asleep?",
     "voice_kael": "How long have I been asleep?",
-
-    "voice_nudge_bend": "There's something unusual down by the river bend...",
-    "voice_nudge_return": "How did I break free? Maybe the cave where I woke up holds a clue.",
-    "voice_nudge_tools": "I'll need basic tools and fire before night settles in.",
-    "voice_nudge_dusk": "It's getting dark fast... I should build a shelter to make it through the night.",
-
-    "voice_awakening": "Everything is so quiet. How long was I in there?",
-    "voice_statue": "It isn't a carving... it's a person. Frozen in stone.",
-    "voice_cave": "This water... it's been dripping on me for centuries. It's what dissolved the stone.",
-    "voice_campfire": "A fire at last. That should keep the chill off through the night.",
-    "voice_shelter": "Timber, vine, and pine boughs... enough to keep the night wind out.",
-    "voice_morning": "Made it through the first night. With fire and shelter, I can finally test that cave water on the statue.",
+    "voice_horizon": "Everything is gone... I need to see what's out here.",
+    "voice_trapped": "They're still trapped in stone... somehow I broke free.",
+    "voice_dissolved": "This water dissolved the stone. If I can carry it... maybe it works again.",
+    "voice_exposed": "It's getting cold. I won't last the night out in the open.",
 }
 
 
@@ -91,8 +77,14 @@ def _synth_sapi_fallback(text: str, dst: Path) -> None:
 
 
 async def main() -> None:
-    edge_ok = True
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--reflections-only", action="store_true")
+    parser.add_argument("--sapi", action="store_true")
+    args = parser.parse_args()
+    edge_ok = not args.sapi
     for key, text in LINES.items():
+        if args.reflections_only and key in SPECIALISTS:
+            continue
         wav_path = OUT_DIR / f"{key}.wav"
         mp3_path = OUT_DIR / f"{key}.mp3"
         used_edge = False

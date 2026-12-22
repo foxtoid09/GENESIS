@@ -1,6 +1,12 @@
 # ASSET_MANIFEST.md — GENESIS Original Assets
 
-All assets are original and generated reproducibly from scripts in `tools/`.
+Generated assets have source scripts in `tools/`. External assets and licenses are documented below.
+
+## Awakening inscription and observations
+
+- Cinzel variable font from [Google Fonts](https://github.com/google/fonts/tree/main/ofl/cinzel), SIL Open Font License 1.1. The font and Cinzel-OFL.txt are in assets/fonts.
+- tools/title_swell.py creates the ten-second 24 kHz original bowed tone and shimmer in awakening/score/title.ogg. The lettering shader samples the existing mineral texture. TitleCard generates seeded dust.
+- `python tools/generate_voice.py --sapi --reflections-only` supplies the horizon, trapped, dissolved and exposed scripts. These four WAVs use its Windows System.Speech fallback and FFmpeg. Mira and Kael retain their existing recordings.
 
 ## Sculta + Blender Hybrid Character & Weapon Benchmark (Batch A/B)
 All benchmark assets combine pure-Rust **Sculta `0.4.7`** hard-surface CAD (`tools/sculta/*.sculta`) with **Blender `5.3.0`** anatomical modeling, UV atlasing, skeletal skinning, and NLA animation baking (`tools/generate_benchmark_models.py`), paired with **Pillow/NumPy** `1024×1024` PBR texture sets (`tools/generate_benchmark_textures.py` -> `assets/textures/benchmark/`):
