@@ -17,7 +17,7 @@ var playing: bool = true
 var sounds: Array[AudioStreamPlayer] = []
 var cues: Array[float] = [7.64,10.7,13.2,15.85,17.66,43.28]
 var qa: bool = false
-var captures: Array[float] = [4.,10.,13.,17.5,17.95,26.,37.,39.98,43.3,44.95,52.,58.4]
+var captures: Array[float] = [4.,10.,13.,16.4,17.5,17.82,17.95,20.,26.,30.,37.,38.65,39.98,43.3,44.95,52.,58.4]
 
 
 func _ready() -> void:
@@ -107,15 +107,27 @@ func _pose(t: float) -> void:
 	black.color.a = 1-smoothstep(8,8.32,t)
 	low.cutoff_hz = 460+19540*pow(smoothstep(8,19,t),3)
 	var flash: float = 1-smoothstep(18.05,22.6,t)
-	valley.env.tonemap_exposure = 1+flash*6*smoothstep(17.62,17.94,t)
+	valley.env.tonemap_exposure = 1+flash*(1.24*smoothstep(8,14,t)+4.76*smoothstep(17.62,17.94,t))
 	valley.env.glow_intensity = .34+flash*1.23
 	var sway: float = smoothstep(19,24,t)*(1-smoothstep(30,34,t))
-	var shake: float = .016*exp(-absf(t-17.84)*5)+.002*smoothstep(8,14,t)*(1-smoothstep(17,18,t))
+	var shake: float = .006*exp(-absf(t-15.91)*8)+.016*exp(-absf(t-17.84)*5)+.002*smoothstep(8,14,t)*(1-smoothstep(17,18,t))
 	if SettingsManager.reduced_motion:
 		shake = 0
 		sway = 0
-	eyes.rotation = Vector3(-.128+.074*sway*cos(t*.49)-.13*smoothstep(33,37,t)*(1-smoothstep(45,48,t))+shake*sin(t*76),sway*.172*sin(t*.55)+shake*cos(86*t),shake*sin(49*t))
-	eyes.position.y = 1.65+.03*smoothstep(43,44.5,t)*(1-smoothstep(44.7,47,t))
+	var first: float = smoothstep(20.4,22.55,t)
+	var second: float = smoothstep(23.1,25.52,t)
+	var steps: float = first+second
+	var motion: float = 0 if SettingsManager.reduced_motion else 1
+	var advance: float = -steps*.72*motion
+	var weight: float = sin(first*PI)-sin(second*PI)
+	var drift: float = motion*(weight*.087+.024*sin(t*1.34)*sway)
+	body.position = Vector3(drift,valley.ground(drift,advance)+.035,advance)
+	var lift: float = smoothstep(18.12,26.9,t)
+	var settle: float = smoothstep(28.4,35.5,t)
+	var pitch: float = -.209+.321*lift-.207*settle
+	eyes.fov = 61+9*lift-5*settle
+	eyes.rotation = Vector3(pitch+.032*sway*cos(t*.49)-.116*smoothstep(33,37,t)*(1-smoothstep(45,48,t))+shake*sin(t*76),sway*.103*sin(t*.38)+shake*cos(86*t),shake*sin(49*t)+motion*weight*.014)
+	eyes.position.y = 1.65+.03*smoothstep(43,44.5,t)*(1-smoothstep(44.7,47,t))+.057*absf(weight)*motion
 	eyes.get_node("Bounce").visible = t>33 and t<48
 	right.pose(t,1)
 	left.pose(t,-1)
@@ -131,7 +143,7 @@ func finish() -> void:
 
 
 func _process(dt: float) -> void:
-	if OS.has_feature("editor") and "--sample" in OS.get_cmdline_user_args() and not captures.is_empty():
+	if qa and OS.has_feature("editor") and "--sample" in OS.get_cmdline_user_args() and not captures.is_empty():
 		dt = captures.front()-world_time
 	world_time += dt
 	valley.animate(world_time)
@@ -162,7 +174,7 @@ func _process(dt: float) -> void:
 			assert(playing and shell.visible)
 			finish()
 			assert(not playing and not right.visible)
-			if body.position.z < -.99 or playing or right.visible:
+			if absf(body.position.z-(-1.44 if not SettingsManager.reduced_motion else 0.)) > .02 or playing or right.visible:
 				push_error("Replay reset failed")
 			print("AWAKENING PASS")
 			if "--sample" in OS.get_cmdline_user_args():

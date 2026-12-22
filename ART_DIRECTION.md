@@ -21,3 +21,7 @@ Measured over 45 continuous uninterrupted outdoor frames in The Overgrowth (`Ren
 ## Awakening visual pass
 
 Use the opening valley as the current reference for the nature pivot. Keep the cave cool and shadowed, with a warm edge on the stone and soft blue distance haze. Reserve high bloom for the fracture and first exposure to daylight. Keep the water muted, the deer tawny and the foreground vegetation low enough to see the bank from the standing camera. Review the fracture at 13 and 17.5 seconds, both palms around 43 seconds, and the handoff at 58 seconds. Preserve the existing beat times.
+
+## Cinematic reveal
+
+Keep the cool cave, warm grazing sun, scanned stones and tawny deer. The first fault should read as a dark rock surface parting to show daylight through an uneven seam. The first detached piece gives a brief view onto the valley. Preserve the pause between that movement and the collapse. At the reveal the camera follows two steps and rises toward the layered ridges before settling on the hands. Mineral coverage should break up the skin along the palms and wrist and retreat during flexion.

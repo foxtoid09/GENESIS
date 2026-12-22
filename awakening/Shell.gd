@@ -3,10 +3,9 @@ var chunks: Array[MeshInstance3D] = []
 var rest: Array[Vector3] = []
 var chips: Array[MeshInstance3D] = []
 var light := OmniLight3D.new()
-var sun := StandardMaterial3D.new()
 var basalt := StandardMaterial3D.new()
-var rays := ShaderMaterial.new()
-var blaze := MeshInstance3D.new()
+var dust := CPUParticles3D.new()
+var burst: bool = false
 
 
 static func grit(parent: Node3D,count: int) -> Array[MeshInstance3D]:
@@ -16,8 +15,7 @@ static func grit(parent: Node3D,count: int) -> Array[MeshInstance3D]:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color("b3a48b")
 	mat.albedo_texture = preload("res://awakening/rock_face_diff_1k.jpg")
-	mat.emission_enabled = true
-	mat.emission = Color("897963")
+	mat.emission_enabled = false
 	mat.roughness = 1
 	var bits: Array[MeshInstance3D] = []
 	for i: int in count:
@@ -25,7 +23,7 @@ static func grit(parent: Node3D,count: int) -> Array[MeshInstance3D]:
 		obj.mesh = source if i%4==0 else preload("res://awakening/basalt_chip.tres")
 		obj.material_override = mat
 		obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		obj.scale = Vector3.ONE*(.0075 if i%4==0 else .00088)/obj.mesh.get_aabb().size.length()
+		obj.scale = Vector3.ONE*(.0042 if i%4==0 else .00071)/obj.mesh.get_aabb().size.length()
 		parent.add_child(obj)
 		bits.append(obj)
 	return bits
@@ -44,70 +42,74 @@ func _ready() -> void:
 		rest.append(obj.position)
 		obj.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		obj.material_override = basalt
-	var plane := QuadMesh.new()
-	plane.size = Vector2(1.7,.8)
-	blaze.mesh = plane
-	blaze.position.z = -.24
-	blaze.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sun.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sun.emission_enabled = true
-	sun.emission = Color("ffebbc")
-	blaze.material_override = sun
-	add_child(blaze)
 	light.position = Vector3(-.033,.052,-.048)
-	light.light_color = Color("ffe1b2")
+	light.light_color = Color("ede2d0")
 	light.omni_range = .22
 	add_child(light)
-	chips = grit(self,144)
-	var field := MeshInstance3D.new()
-	var plane_mesh := QuadMesh.new()
-	plane_mesh.size = Vector2(.44,.24)
-	field.mesh = plane_mesh
-	field.position.z = -.039
-	field.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	rays.shader = Shader.new()
-	rays.shader.code = """shader_type spatial;
-	render_mode unshaded, blend_add, depth_draw_never, fog_disabled;
-	uniform sampler2D scene: hint_screen_texture, filter_linear_mipmap;
-	uniform float power;
-	void fragment(){
-		vec2 ray = (vec2(.16,-.46)-SCREEN_UV)*.006;
-		vec3 shafts=vec3(0.);
-		for(int i=1;i<=30;i++){
-			float step_index=float(i);
-			vec2 q=SCREEN_UV+ray*step_index;
-			vec3 lit=textureLod(scene,q,1.+step_index*.062).rgb;
-			shafts+=max(lit-.2,vec3(0.))*(1.-step_index/31.);
-		}
-		ALBEDO=vec3(shafts.r)*vec3(.65,.39,.125)*power;
-		ALPHA=1.;
-	}"""
-	field.material_override = rays
-	add_child(field)
+	chips = grit(self,125)
+	dust.emitting = false
+	dust.one_shot = true
+	dust.amount = 68
+	dust.lifetime = .82
+	dust.explosiveness = .86
+	dust.direction = Vector3.UP
+	dust.spread = 155
+	dust.gravity = Vector3(0,-.36,0)
+	dust.initial_velocity_min = .035
+	dust.initial_velocity_max = .16
+	dust.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	dust.emission_box_extents = Vector3(.08,.045,.012)
+	dust.position.z = -.113
+	dust.local_coords = true
+	var puff := QuadMesh.new()
+	puff.size = Vector2.ONE*.051
+	var mat := StandardMaterial3D.new()
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	var texture := GradientTexture2D.new()
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(.5,.5)
+	texture.fill_to = Vector2(.99,.5)
+	texture.gradient = Gradient.new()
+	texture.gradient.colors = PackedColorArray([Color(.61,.58,.55,.31),Color(.55,.53,.51,0)])
+	mat.albedo_texture = texture
+	puff.material = mat
+	dust.mesh = puff
+	dust.color_ramp = Gradient.new()
+	dust.color_ramp.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0)])
+	add_child(dust)
 
 
 func show_time(t: float) -> void:
 	visible = t<19.22
+	if t<8:
+		burst = false
+		dust.emitting = false
 	if not visible:
 		return
-	var open: float = smoothstep(8,17.85,t)
-	rays.set_shader_parameter("power",.061*open*(1-smoothstep(17.69,17.88,t)))
+	if t>=17.66 and not burst:
+		dust.restart()
+		dust.emitting = true
+		burst = true
 	var split: float = smoothstep(17.68,18.04,t)
-	sun.emission_energy_multiplier = 4+open*17
-	sun.albedo_color = Color(1,.56,.19)*smoothstep(8,8.55,t)
-	blaze.visible = t>=8 and t<17.78
-	light.light_energy = (.013+.116*open)*smoothstep(8,11,t)*(1-split)
-	basalt.albedo_color = Color("c4b7a8")*smoothstep(8,14,t)
-	for i: int in chunks.size():
-		var h: float = maxf(0,t-17.67-.011*(i%7))
-		var part: MeshInstance3D = chunks[i]
-		var dir := Vector3(rest[i].x,rest[i].y,0).normalized()
-		var gap: float = .00049*smoothstep(8+i*.47,10+i*.56,t)+open*open*.0057
-		part.position = rest[i]+dir*(gap+.69*h)+Vector3(0,-4.9*h*h,.014*sin(i)*h)
-		part.rotation = Vector3(cos(i)*h*6,sin(i)*h*7,h*(i%5-2))
+	light.light_energy = (.009+.033*smoothstep(8,16,t))*(1-split)
+	basalt.albedo_color = Color("bfb9ab")*smoothstep(8,11,t)
+	for part: MeshInstance3D in chunks:
+		var i: int = int(str(part.name).right(2))
+		var age: float = maxf(0,t-(15.84 if i==5 else 17.56+.031*((i*7)%10)))
+		var origin: Vector3 = rest[chunks.find(part)]
+		var side: float = -1 if i<5 else 1
+		var gap: float = .00102*smoothstep(8.04,13.85,t)
+		var peel: float = smoothstep(13.36+i*.14,17.69,t)
+		var drift := Vector3(side*gap,0,0)+origin.normalized()*(.005*peel)
+		var rock: float = .052*smoothstep(14.44,15.92,t) if i==5 else .011*peel
+		part.position = origin+drift+Vector3(.21*side*age,-4.9*age*age,.09*age)
+		part.rotation = Vector3(rock+age*(3.1+cos(i)*1.6),rock*side+age*sin(i)*4,age*(i%5-2))
 	for i: int in chips.size():
-		var age: float = t-(11+fmod(i*1.341,6.75) if i<67 else 17.69+fmod(i*.213,.38))
+		var age: float = t-(12.6+fmod(i*1.341,5.14) if i<62 else 17.58+fmod(i*.213,.41))
 		chips[i].visible = age>0 and age<.59
 		if chips[i].visible:
-			chips[i].position = Vector3(.102*sin(i*13.)+.09*age*cos(i),.052*cos(i*3.)-(4.9 if i%4==0 else .94)*age*age,-.081+.023*sin(i*4.))
+			var x: float = -.026+.016*sin(i) if i<62 else .093*sin(i)
+			chips[i].position = Vector3(x+.065*age*cos(i),.052*cos(i*3.)-(4.9 if i%4==0 else .94)*age*age,-.084+.023*sin(i*4.))
 			chips[i].rotation = Vector3(i,age*9,i+13*age)

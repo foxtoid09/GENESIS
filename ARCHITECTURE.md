@@ -56,3 +56,9 @@ Discovery resources form the dependency graph. The Science tab reads requirement
 Version 2 saves include the clock, discoveries, attempts, Nara consultation, stable building counter and modified cells. Each cell stores spent site timers and structure records with transforms, jobs and cooldowns. Version 1 loads with empty field state. Keep the seed and site order stable until a migration is provided. Respawning the whole generated landscape from serialized meshes is unnecessary.
 
 Run tests/TestRunner.tscn, tests/AtlasRunner.tscn and tests/ScienceRunner.tscn separately in a windowed debug build with an isolated user data directory. Require explicit PASS output and inspect errors. The science fixture uses the real gameplay scene, supplies a fuse, moves between field sites, invokes interactions and advances time. It tests the production chain independently of travel time and combat.
+
+## Awakening camera and test captures
+
+OpeningCutsceneController sets body position from two independent eased strides during the shot. Reduced motion keeps the body at the cave entrance. Skip and normal completion both evaluate the same final pose before allowing input. The existing player camera stays active throughout. Wind and birds run on world time so movement continues after control unlocks.
+
+Run the project with -- --opening-qa to exercise menu, reveal, movement, replay, skip and menu return. For a fast pose review, start awakening/Awakening.tscn with -- --opening-qa --sample in an editor build. This jumps between timestamps and does not verify audio or simulation over time. Use a full run to judge debris, spray and ambient motion.

@@ -9,6 +9,8 @@ var water := ShaderMaterial.new()
 var stones: Array[Mesh] = []
 var sky_light := DirectionalLight3D.new()
 var env := Environment.new()
+var trees: Array[Node3D] = []
+var vines: Array[Node3D] = []
 var wings: Array[Node3D] = []
 var wind := ShaderMaterial.new()
 
@@ -64,6 +66,8 @@ func plant(model: PackedScene, p: Vector3, size: float) -> void:
 	node.position = p
 	node.scale = Vector3.ONE*size
 	node.rotation.y = rng.randf_range(0,TAU)
+	if model.resource_path.contains("/tree_") and p.z< -26:
+		trees.append(node)
 	add_child(node)
 
 
@@ -198,49 +202,23 @@ func _ready() -> void:
 	for j: int in 9:
 		stone(Vector3(j*1.98-3,28.8+sin(j)*.84,-66.6),Vector3(3.4,1.67,2.44),j%2==0)
 	_life()
+	_horizon()
 
 
 func _river() -> void:
-	water.shader = Shader.new()
-	water.shader.code = """shader_type spatial;
-	render_mode cull_disabled;
-	uniform sampler2D waves: repeat_enable;
-	void fragment(){
-	vec3 n=texture(waves,UV*22.+vec2(TIME*.045,TIME*.016)).rgb;
-	vec2 p=UV*vec2(110.,240.);
-	float d=sin(p.y+sin(p.x*.62+TIME)*1.5+TIME*1.65)+sin(p.y*1.24+sin(p.x*1.8-TIME));
-	d+=.42*sin(5.*p.x+TIME*.4+cos(.4*p.x+p.y*.13));
-	float streak=smoothstep(1.43,2.,d)*(.16+.13*sin(p.x+TIME));
-	EMISSION=vec3(.65,1.,.91)*(.044+streak*.46);
-	ALBEDO=mix(vec3(.006,.03,.038),vec3(.024,.14,.12),n.r+d*.14)+vec3(1.,.81,.52)*streak*.69;
-
-	NORMAL_MAP=n; NORMAL_MAP_DEPTH=.45; ROUGHNESS=.4; SPECULAR=.092;
-	}"""
-	water.set_shader_parameter("waves",preload("res://assets/textures/water_normal.png"))
+	water.shader = preload("res://awakening/River.gdshader")
+	water.set_shader_parameter("wave_a",preload("res://assets/textures/water_normal.png"))
+	water.set_shader_parameter("wave_b",preload("res://assets/textures/detail_noise_n.png"))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(127,26)
 	item(self,plane,Vector3(0,0,-33),water)
 	var foam := ShaderMaterial.new()
-	foam.shader = Shader.new()
-	foam.shader.code = """shader_type spatial;
-	render_mode cull_disabled;
-	uniform sampler2D waves: repeat_enable;
-	uniform sampler2D strata: repeat_enable;
-	void vertex(){VERTEX.z+=.18*sin(VERTEX.y*2.+TIME*6.);}
-	void fragment(){
-	float f=texture(waves,vec2(UV.x*2.,UV.y*.93-TIME*.84)).r;
-	float turbulence=texture(strata,vec2(UV.x*.4,UV.y*.81-TIME*.43)).r;
-	f+=.45*(turbulence-.44)+.17*sin(14.*UV.x+4.*turbulence+sin(9.*UV.y-TIME*5.));
-
-	ALBEDO=mix(vec3(.084,.18,.19),vec3(.86,.98,.99),f*f);
-	EMISSION=ALBEDO*.12; ALPHA=smoothstep(.03,.52,f)*smoothstep(0.,.085,min(UV.y,1.-UV.y))*smoothstep(0.,.2,min(UV.x,1.-UV.x));
-	}"""
-	foam.set_shader_parameter("strata",preload("res://awakening/rock_face_diff_1k.jpg"))
-	foam.set_shader_parameter("waves",preload("res://assets/textures/water_normal.png"))
+	foam.shader = preload("res://awakening/Falls.gdshader")
+	foam.set_shader_parameter("noise_map",preload("res://awakening/mineral.png"))
 	for i: int in 8:
 		var falls := QuadMesh.new()
-		falls.size = Vector2(rng.randf_range(1.5,3.1),29)
-		falls.subdivide_depth = 25
+		falls.size = Vector2(rng.randf_range(2.65,4.9),29)
+		falls.subdivide_depth = 45
 		item(self,falls,Vector3(1.2+i*.94,16.7+sin(i)*.23,-61+rng.randf_range(-.36,.36)),foam).rotation.x = -.19
 	for i: int in 25:
 		var pool := PlaneMesh.new()
@@ -255,22 +233,43 @@ func _river() -> void:
 		var z: float = -58+i*1.2
 		var x: float = 4.6+sin(i*.51)*1.18
 		item(self,riffle,Vector3(x,maxf(.1,ground(x,z)+.43),z),foam).rotation.x = -1.09
+	_mist(Vector3(4.4,7,-57.7),Vector3(3.8,.28,.86),114,1.2,3.1,5.6,.29)
+	_mist(Vector3(4.7,7.2,-57.4),Vector3(3.2,.56,.61),63,3.4,5.1,2.7,.215)
+	_mist(Vector3(4.5,18,-60.2),Vector3(4.35,9.8,1.03),98,1.8,3.4,-2.4,.195)
+	_mist(Vector3(4.7,.55,-42),Vector3(2.15,.22,.68),55,1.75,1.72,1.36,.158)
+	for i: int in 74:
+		var x: float = rng.randf_range(-26,26)
+		var z: float = -33-3*sin(x*.145)+rng.randf_range(-10,10)
+		stone(Vector3(x,ground(x,z),z),Vector3.ONE*rng.randf_range(.31,1.06),i%4==0)
+
+
+func _mist(at: Vector3,extents: Vector3,count: int,life: float,width: float,speed: float,opacity: float) -> void:
 	var spray := CPUParticles3D.new()
-	spray.position = Vector3(4,7,-58)
-	spray.amount = 175
-	spray.lifetime = 1.65
-	spray.direction = Vector3.UP
-	spray.spread = 74
-	spray.initial_velocity_min = 1.5
-	spray.initial_velocity_max = 4.8
-	spray.gravity = Vector3.DOWN*5
+	spray.position = at
+	spray.amount = count
+	spray.lifetime = life
+	spray.preprocess = life
+	spray.direction = Vector3.UP*signf(speed)
+	spray.spread = 54
+	spray.initial_velocity_min = absf(speed)*.52
+	spray.initial_velocity_max = absf(speed)
+	spray.gravity = Vector3(.46,-absf(speed)*.62,.17)
 	spray.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	spray.emission_box_extents = Vector3(3.7,.3,1.2)
+	spray.emission_box_extents = extents
+	spray.scale_amount_min = .62
+	spray.scale_amount_max = 1.36
+	spray.scale_amount_curve = Curve.new()
+	spray.scale_amount_curve.add_point(Vector2(0,.22))
+	spray.scale_amount_curve.add_point(Vector2(1,1))
+	spray.color_ramp = Gradient.new()
+	spray.color_ramp.offsets = PackedFloat32Array([0,.18,.55,1])
+	spray.color_ramp.colors = PackedColorArray([Color.TRANSPARENT,Color.WHITE,Color(1,1,1,.61),Color.TRANSPARENT])
 	var mist := QuadMesh.new()
 	var vapor := StandardMaterial3D.new()
 	vapor.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	vapor.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	vapor.albedo_color = Color(.91,1,1,.18)
+	vapor.vertex_color_use_as_albedo = true
+	vapor.albedo_color = Color(.91,1,1,opacity)
 	var fade := GradientTexture2D.new()
 	fade.fill = GradientTexture2D.FILL_RADIAL
 	fade.fill_from = Vector2(.5,.5)
@@ -279,13 +278,9 @@ func _river() -> void:
 	fade.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0)])
 	vapor.albedo_texture = fade
 	mist.material = vapor
-	mist.size = Vector2.ONE*3.94
+	mist.size = Vector2.ONE*width
 	spray.mesh = mist
 	add_child(spray)
-	for i: int in 74:
-		var x: float = rng.randf_range(-26,26)
-		var z: float = -33-3*sin(x*.145)+rng.randf_range(-10,10)
-		stone(Vector3(x,ground(x,z),z),Vector3.ONE*rng.randf_range(.31,1.06),i%4==0)
 
 
 func _growth() -> void:
@@ -326,15 +321,22 @@ func _growth() -> void:
 		var length: float = rng.randf_range(.45,1.24)+absf(x)*.39
 		var z: float = rng.randf_range(-4.6,-2.6)
 		var top: float = ground(0,0)+4.05
+		if absf(x)<1.65:
+			length *= .26
+			top += .38
+		var stem := Node3D.new()
+		add_child(stem)
+		stem.position = Vector3(x,top,z)
+		vines.append(stem)
 		var vine := CylinderMesh.new()
 		vine.height = length
 		vine.top_radius = .017
 		vine.bottom_radius = .009
-		item(self,vine,Vector3(x,top-length*.5,z),moss)
+		item(stem,vine,Vector3(0,-length*.5,0),moss)
 		for j: int in int(length*5):
 			var leaf := QuadMesh.new()
 			leaf.size = Vector2(.45,.52)
-			item(self,leaf,Vector3(x,top-j*.2,z),ivy).rotation.z = j*2.1
+			item(stem,leaf,Vector3(0,-j*.2,0),ivy).rotation.z = j*2.1
 
 
 func form(parent: Node3D,p: Vector3,s: Vector3,c: Color,angle: float=0) -> MeshInstance3D:
@@ -376,12 +378,61 @@ func _life() -> void:
 			root.scale = Vector3(.119,.125,.28)
 
 
+func _horizon() -> void:
+	var relief := FastNoiseLite.new()
+	relief.seed = 429
+	relief.frequency = .036
+	relief.fractal_octaves = 5
+	for layer: int in 3:
+		var mesh := SurfaceTool.new()
+		mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var distance: float = 119+layer*69
+		for j: int in 12:
+			for i: int in 201:
+				var x: float = (i-100)*distance*.015
+				var f: float = j/11.0
+				var ridge: float = .496+layer*.083+.066*sin(x*.041+layer*4)+.111*relief.get_noise_2d(x*.59,layer*43)
+				var y: float = distance*(ridge*f+.081*relief.get_noise_2d(x,j*4))
+				mesh.add_vertex(Vector3(x,y,-distance*(.78+.36*f+.08*relief.get_noise_2d(x,j))))
+				if i<200 and j<11:
+					var k: int = j*201+i
+					for idx: int in [k,k+201,k+1,k+1,k+201,k+202]:
+						mesh.add_index(idx)
+		mesh.generate_normals()
+		var mat := ShaderMaterial.new()
+		mat.shader = Shader.new()
+		mat.shader.code = """shader_type spatial;
+		render_mode unshaded,cull_disabled,fog_disabled;
+		uniform float tier;
+		varying float altitude;
+		void vertex(){altitude=VERTEX.y/(-VERTEX.z);}
+		void fragment(){
+			float veil=1.-smoothstep(.25,.7,altitude);
+			float sun=clamp(dot(NORMAL,normalize(vec3(-.7,.31,.5))),0.,1.);
+			vec3 ridge=mix(vec3(.16,.231,.29),vec3(.47,.56,.61),tier);
+			ALBEDO=mix(ridge+sun*.068,vec3(.586,.665,.713),veil*.43);
+		}"""
+		mat.set_shader_parameter("tier",layer*.42)
+		var mountain: MeshInstance3D = item(self,mesh.commit(),Vector3.ZERO,mat)
+		mountain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for i: int in 45:
+		var x: float = rng.randf_range(-69,69)
+		var z: float = rng.randf_range(-105,-88)
+		plant(preload("res://assets/models/tree_spruce_mature.glb"),Vector3(x,ground(x,z)-.8,z),rng.randf_range(2.25,3.65))
+
+
 func animate(t: float) -> void:
+	for stem: Node3D in vines:
+		stem.rotation.z = .043*sin(t*1.25+stem.position.x*.61)+.012*cos(t*2.8+stem.position.z)
+	for tree: Node3D in trees:
+		tree.rotation.z = .012*sin(t*.83+tree.position.x*.21+tree.position.z*.061)
+
 	for i: int in wings.size():
 		var node: Node3D = wings[i]
 		if i<9:
-			node.position = Vector3(fposmod((t-24)*4+i*1.9+55,120)-60,14+i%3+sin(i+t*.64),-35-i*1.65)
+			node.position = Vector3(fposmod((t-26)*4+i*2.41+47,120)-60,24+i%3+sin(i+t*.64),-35-i*1.65)
+			node.scale = Vector3.ONE*1.81
 		else:
 			node.position = Vector3(5*sin(t*.33+i*4),8.75+.66*sin(t*1.77+i),-5+2*sin(i+t*.71))
 		for j: int in 2:
-			node.get_child(j).rotation.z = (1-2*j)*(.22+.78*sin(t*(6 if i<9 else 25)+i))
+			node.get_child(j).rotation.z = (1-2*j)*(.22+(.39*maxf(0,sin(t*1.15+i)) if i<9 else .78)*sin(t*(6 if i<9 else 25)+i))

@@ -1,4 +1,5 @@
 extends Node3D
+var material := ShaderMaterial.new()
 var rig: Skeleton3D
 var debris: Array[MeshInstance3D] = []
 var digits: Array[int] = []
@@ -10,24 +11,20 @@ func _ready() -> void:
 	add_child(arm)
 	arm.rotation.x = PI*.5
 	rig = arm.find_children("*","Skeleton3D",true,false)[0]
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = preload("res://assets/textures/forest_soil.png")
-	mat.albedo_color = Color("f5eae2")
-	mat.uv1_scale = Vector3(2.4,2.4,1)
-	mat.roughness = .88
-	mat.rim_enabled = true
-	mat.rim = .23
-	mat.rim_tint = .67
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.shader = preload("res://awakening/Crust.gdshader")
+	material.set_shader_parameter("skin_tex",preload("res://assets/textures/forest_soil.png"))
+	material.set_shader_parameter("stone_tex",preload("res://awakening/rock_face_diff_1k.jpg"))
+	material.set_shader_parameter("stone_n",preload("res://awakening/rock_face_nor_gl_1k.jpg"))
+	material.set_shader_parameter("flake",preload("res://awakening/mineral.png"))
 	for obj: MeshInstance3D in arm.find_children("*","MeshInstance3D",true,false):
-		obj.material_override = mat
+		obj.material_override = material
 	for finger: String in ["Index","Middle","Ring","Little","Thumb"]:
-		digits.append(rig.find_bone(finger+"_Distal_R"))
+		digits.append(rig.find_bone(finger+"_Proximal_R"))
 	debris = preload("res://awakening/Shell.gd").grit(self,80)
 	origins.resize(debris.size())
 	for i: int in debris.size():
 		if i%4==0:
-			debris[i].scale *= Vector3(3.1,4.1,1.2)
+			debris[i].scale *= Vector3.ONE*.57
 
 
 func pose(t: float,side: int) -> void:
@@ -44,17 +41,24 @@ func pose(t: float,side: int) -> void:
 	for i: int in digits.size():
 		var f: float = t-.084*(4-i)
 		var bend: float = .11+i*.047+.32*(1-rise)+.83*smoothstep(38.5,39.8,f)*(1-smoothstep(40.18,41.62,f))+.043*sin(f*4)
-		var bone: int = digits[i]
+		var bone: int = rig.get_bone_children(rig.get_bone_children(digits[i])[0])[0] if i<4 else rig.get_bone_children(digits[i])[0]
 		for k: int in (2 if i==4 else 3):
 			rig.set_bone_pose_rotation(bone,rig.get_bone_rest(bone).basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,bend*(.4 if i==4 else .77+.19*k)))
 			bone = rig.get_bone_parent(bone)
+	var phase: float = (t-37.0)/4.54 if right else (t-42.58)/2.38
+	material.set_shader_parameter("shed",smoothstep(0,1,phase))
 	for i: int in debris.size():
-		var age: float = t-(36.6 if right else 42.13)-fmod(i*.763,3.56 if right else 1.66)
+		var age: float = (phase-.08-.79*fmod(i*.618,1.))*(4.54 if right else 2.38)
 		var obj: MeshInstance3D = debris[i]
-		obj.visible = age<.52 and (age>=0 or i%4==0)
-		if age<=0 or origins[i]==Vector3.ZERO:
-			origins[i] = rig.to_global(rig.get_bone_global_pose(digits[i%5])*Vector3(.009*cos(i),.009+.011*sin(i),.009*sin(i*3)))
-		if obj.visible:
-			var a: float = maxf(0,age)
-			obj.global_position = origins[i]+Vector3(.14*a*sin(i),-(4.9 if i%4==0 else 1.55)*a*a,.11*a*cos(i))
-			obj.rotation = Vector3(i,10*a,i+17*a)
+		obj.visible = age>=0 and age<.47
+		if age<0:
+			origins[i] = Vector3.ZERO
+		if not obj.visible:
+			continue
+		if origins[i]==Vector3.ZERO:
+			var local: Vector3 = Vector3(.008*cos(i),.022*sin(i),.011*cos(5*i))
+			if i%3==0:
+				local.y -= .041
+			origins[i] = rig.to_global(rig.get_bone_global_pose(digits[i%5])*local)
+		obj.global_position = origins[i]+Vector3(.092*age*sin(i),-(4.9 if i%4==0 else 1.65)*age*age,.085*age*cos(i))
+		obj.rotation = Vector3(i,10*age,i+17*age)

@@ -32,6 +32,13 @@ pos[:,:2]*=(1+f[:,None]*.72)
 pos[:,2]+=f*.285
 d['accessors'][0]['max']=pos.max(axis=0).tolist()
 d['accessors'][0]['min']=pos.min(axis=0).tolist()
+# A second UV set follows bind-space length, independent of the stretched wrist cuff.
+uv=np.column_stack((pos[:,0]+.39*pos[:,1],pos[:,2]+.23*pos[:,1]))*2.45+1
+del pos
+d['meshes'][0]['primitives'][0]['attributes']['TEXCOORD_1']=len(d['accessors'])
+d['accessors'].append(dict(bufferView=len(d['bufferViews']),componentType=5126,count=len(uv),type='VEC2'))
+d['bufferViews'].append(dict(buffer=0,byteOffset=len(b),byteLength=uv.nbytes))
+b.extend(uv.astype('<f4').tobytes())
 pack('Forearm.glb',d,b)
 
 b=fetch('deer.glb','https://static.poly.pizza/4b6c2a41-43c7-404c-ae37-e8c4645ff93b.glb','fabf360b22eaccccd056ee99d698a9562d15aa245821f96e4fbad6db3751604e')
@@ -70,44 +77,61 @@ def attr(a):
     d['bufferViews'].append(dict(buffer=0,byteOffset=len(b),byteLength=a.nbytes))
     b.extend(a.tobytes())
     return i
-paths=[]
-for i in range(10):
-    angle=i*np.pi/5+rng.uniform(-.18,.18)
-    u=np.array([np.cos(angle),np.sin(angle)])
-    v=np.array([-u[1],u[0]])
-    paths.append([u*r+v*min(r*.22,.012)*rng.uniform(-1,1) for r in np.geomspace(.003,.31,35)])
+# Two independently clipped Voronoi partitions meet along one sinuous fault.
+sites=np.array([[-.16,.052],[-.085,.013],[-.052,.084],[-.137,-.077],[-.047,-.055],
+                [-.017,.013],[-.001,.061],[.008,-.033],[.072,.022],[.166,-.087]])
+def clip(poly,n,d):
+    result=[]
+    for a,b in zip(poly,poly[1:]+poly[:1]):
+        fa,fb=a@n-d,b@n-d
+        if fa<=0: result.append(a)
+        if fa*fb<0: result.append(a+(b-a)*fa/(fa-fb))
+    return result
+
+fault=-.026
+cells=[]
+for i,a in enumerate(sites):
+    x0,x1=(-.32,fault) if i<5 else (fault,.32)
+    poly=list(np.array([[x0,-.14],[x1,-.14],[x1,.14],[x0,.14]]))
+    for other in sites[:5] if i<5 else sites[5:]:
+        poly=clip(poly,other-a,(other@other-a@a)*.5)
+    cells.append(poly)
+knots=sorted({round(float(x[1]),9) for poly in cells for x in poly if abs(x[0]-fault)<1e-7})
 def point(p,back=0):
     x,y=p
-    z=.135-.012*np.cos(37*x+16*y)+.003*np.sin(255*x)*np.sin(172*y)+back
+    x+=.249*y+.009*np.sin(52*y)+.004*np.sin(144*y+2)+.0018*np.sin(427*y)+.00081*np.sin(1160*y)
+    y+=.004*np.sin(84*x)+.0012*np.sin(285*x)+.0006*np.cos(813*x)
+    z=.135-.008*np.cos(41*x+19*y)+.0017*np.sin(176*x)*np.sin(154*y)+back
     return np.array([x*z/.135,y*z/.135,-z])
-for i in range(10):
-    a,border=paths[i],paths[(i+1)%10]
+for i,poly in enumerate(cells):
     triangles=[]
     def tri(a,b,c):
         triangles.append([a,b,c])
     def quad(a,b,c,d):
         tri(a,b,c)
         tri(a,c,d)
-    prev=None
-    for j,(p,q) in enumerate(zip(a,border)):
-        row=[point(p*(1-t)+q*t) for t in np.linspace(0,1,9)]
-        if prev is None:
-            for k in range(8):tri(point((0,0)),row[k],row[k+1])
-        else:
-            for k in range(8):quad(prev[k],row[k],row[k+1],prev[k+1])
-        prev=row
-        for side,path in enumerate([a,border]):
-            r=path[j-1] if j else np.zeros(2)
-            s=path[j]
-            if side:r,s=s,r
-            quad(point(r),point(r,.023),point(s,.023),point(s))
-        if j:quad(point(a[j-1],.023),point(border[j-1],.023),point(q,.023),point(p,.023))
-        else:tri(point((0,0),.023),point(q,.023),point(p,.023))
-    quad(point(p),point(p,.023),point(q,.023),point(q))
+    center=sites[i]
+    for a,q in zip(poly,poly[1:]+poly[:1]):
+        line=[a,q]
+        if max(abs(a[0]-fault),abs(q[0]-fault))<1e-7:
+            ys=[y for y in knots if min(a[1],q[1])+1e-7<y<max(a[1],q[1])-1e-7]
+            line[1:1]=[np.array([fault,y]) for y in sorted(ys,reverse=a[1]>q[1])]
+        for u,v in zip(line,line[1:]):
+            steps=int(np.ceil(np.linalg.norm(v-u)/.0026))
+            seq=np.linspace(u,v,steps+1)
+            for l,r in zip(seq,seq[1:]):
+                last=None
+                for ratio in [.25,.5,.75,1.]:
+                    row=[point(center+(x-center)*ratio) for x in [l,r]]
+                    if last is None: tri(point(center),*row)
+                    else: quad(last[0],row[0],row[1],last[1])
+                    last=row
+                quad(point(l),point(l,.014),point(r,.014),point(r))
+                tri(point(center,.014),point(r,.014),point(l,.014))
     t=np.array(triangles)
     n=np.cross(t[:,1]-t[:,0],t[:,2]-t[:,0])
     n/=np.linalg.norm(n,axis=1)[:,None]
-    center=(a[-1]+border[-1])*.18
+    center=point(center)[:2]
     origin=np.r_[center,-.14]
     verts=t.reshape(-1,3)
     uv=(verts[:,:2]+verts[:,2:]*.57)*6
@@ -119,3 +143,25 @@ pack('Carapace.glb',d,b)
 for key,digest in [('diff','220c637db6056b45e7c0a17e6ed8514e'),('nor_gl','0d244b69a346db78f06c7b76510bb640')]:
     name='rock_face_'+key+'_1k.jpg'
     (out/name).write_bytes(fetch(name,'https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rock_face/'+name,digest))
+
+# Tileable material channels, broad mineral coverage and distance to a fracture.
+from PIL import Image
+rng=np.random.default_rng(531)
+n=512
+grid=np.fft.fftfreq(n)
+r=grid[:,None]**2+grid[None,:]**2
+def cloud(freq):
+    a=np.fft.ifft2(np.fft.fft2(rng.normal(size=(n,n)))*np.exp(-r*(n/freq)**2)).real
+    return a/a.std()
+density=cloud(7)+.57*cloud(19)+.39*cloud(41)+.26*cloud(76)+.1*cloud(134)
+y,x=np.mgrid[:n,:n]/n
+x=x+.006*cloud(21)+.002*cloud(100)
+y=y+.006*cloud(24)+.002*cloud(96)
+closest=np.ones((n,n))
+second=closest.copy()
+for a,b0 in rng.random((118,2)):
+    d=np.hypot((x-a+.5)%1-.5,(y-b0+.5)%1-.5)
+    second=np.minimum(second,np.maximum(closest,d))
+    closest=np.minimum(closest,d)
+image=np.stack([.5+.145*density,(second-closest)*19,.5+cloud(14)*.2],axis=-1)
+Image.fromarray(np.uint8(np.clip(image,0,1)*255)).save(out/'mineral.png')
