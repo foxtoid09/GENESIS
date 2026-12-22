@@ -108,3 +108,11 @@ Run tools/awakening_sound.py with NumPy and SciPy to regenerate the three footst
 Run `blender --background --python tools/generate_primitive_tools.py` to generate `assets/models/stone_hatchet.glb` and `assets/models/wood_log.glb` using `bark_hardwood.png`, `cliff_rock.png`, `forest_soil.png`, and `moss_ground.png`.
 
 Run `python tools/awakening_sound.py` to regenerate `awakening/drip.wav`, `awakening/chop.wav`, `awakening/tree_fall.wav`, `awakening/spark.wav`, and `awakening/fire_loop.wav`.
+
+## Milestone 4 — Lean-To Shelter, Voice Narration & Water/Night Audio
+
+Run `blender --background --python tools/generate_primitive_tools.py` to regenerate `assets/models/lean_to_shelter.glb` alongside `stone_hatchet.glb` and `wood_log.glb`.
+
+Run `python tools/generate_voice.py` to regenerate the six pre-rendered 24 kHz mono `.wav` lines (`voice_awakening.wav`, `voice_statue.wav`, `voice_cave.wav`, `voice_campfire.wav`, `voice_shelter.wav`, `voice_morning.wav`) in `awakening/voice/` (neural `edge-tts` build-time synthesis with offline Windows SAPI fallback; runtime stays 100% offline).
+
+Run `python tools/awakening_sound.py` to regenerate `awakening/swim_stroke.wav`, `awakening/submerge.wav`, `awakening/resurface.wav`, `awakening/water_drink.wav`, and `awakening/night_dawn.wav`.

@@ -26,6 +26,11 @@ var _grass_chunks: Array[MultiMeshInstance3D] = []
 var _foliage_shader: Shader = preload("res://shaders/foliage_cutout.gdshader")
 var _butterflies_active: bool = true
 var _last_dusk_t: float = -1.0
+var _last_morning_t: float = -1.0
+var _underwater: bool = false
+var _saved_fog_color: Color = Color("bad2df")
+var _saved_fog_density: float = 0.0022
+var _saved_fog_sky: float = 0.22
 
 
 func item(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material, cast_shadow: bool = true) -> MeshInstance3D:
@@ -42,6 +47,8 @@ func ground(x: float,z: float) -> float:
 	var bank: float = absf(z+33+3*sin(x*.145))
 	var rise: float = clampf((bank-6.0)/22.0,0,1)
 	var h: float = -1.15+rise*(8.25+sin(x*.24)*sin(z*.27)+.6*cos(x*.31))
+	if absf(x) < 58.0:
+		h -= 0.72 * (1.0 - smoothstep(1.2, 3.6, bank))
 	if z> -30:
 		var slope: float = -1.32+maxf(0,bank-6.7)*.365
 		h = lerpf(h,slope,(1-smoothstep(4,17,absf(x)))*smoothstep(-32,-19,z))
@@ -664,7 +671,7 @@ func update_lod(player_pos: Vector3) -> void:
 	for shaft: SpotLight3D in shafts:
 		if shaft.visible != near_cave:
 			shaft.visible = near_cave
-	env.volumetric_fog_enabled = (SettingsManager.fog_quality >= 2) or (SettingsManager.fog_quality >= 1 and near_cave)
+	env.volumetric_fog_enabled = (SettingsManager.fog_quality >= 2) or (SettingsManager.fog_quality >= 1 and near_cave and not _underwater)
 	var show_bfly: bool = player_pos.z > -28.0
 	if _butterflies_active != show_bfly:
 		_butterflies_active = show_bfly
@@ -672,20 +679,47 @@ func update_lod(player_pos: Vector3) -> void:
 			wings[i].visible = show_bfly
 
 
-func update_atmosphere(dusk_t: float) -> void:
+func set_underwater(submerged: bool) -> void:
+	if _underwater == submerged:
+		return
+	_underwater = submerged
+	if submerged:
+		_saved_fog_color = env.fog_light_color
+		_saved_fog_density = env.fog_density
+		_saved_fog_sky = env.fog_sky_affect
+		env.fog_light_color = Color("194f54")
+		env.fog_density = 0.088
+		env.fog_sky_affect = 0.78
+	else:
+		env.fog_light_color = _saved_fog_color
+		env.fog_density = _saved_fog_density
+		env.fog_sky_affect = _saved_fog_sky
+
+
+func update_atmosphere(dusk_t: float, morning_t: float = 0.0) -> void:
 	var t: float = clampf(dusk_t, 0.0, 1.0)
-	if absf(t - _last_dusk_t) < 0.002:
+	var m: float = clampf(morning_t, 0.0, 1.0)
+	if absf(t - _last_dusk_t) < 0.002 and absf(m - _last_morning_t) < 0.002:
 		return
 	_last_dusk_t = t
-	sky_light.rotation_degrees = Vector3(lerpf(-28.0, -10.5, t), lerpf(-143.0, -152.0, t), 0.0)
-	sky_light.light_color = Color("ffda98").lerp(Color("ff9248"), t)
+	_last_morning_t = m
+	var day_pitch: float = lerpf(-28.0, -34.0, m)
+	var day_yaw: float = lerpf(-143.0, -132.0, m)
+	var day_sun := Color("ffda98").lerp(Color("ffe8c2"), m)
+	var day_top := Color("4987b5").lerp(Color("5b9ed1"), m)
+	var day_hor := Color("ffefc6").lerp(Color("fff4db"), m)
+	var day_fog := Color("bad2df").lerp(Color("cde2ec"), m)
+	sky_light.rotation_degrees = Vector3(lerpf(day_pitch, -10.5, t), lerpf(day_yaw, -152.0, t), 0.0)
+	sky_light.light_color = day_sun.lerp(Color("ff9248"), t)
 	sky_light.light_energy = lerpf(3.15, 2.05, t)
 	backlight.light_energy = lerpf(0.23, 0.16, t)
-	sky_mat.sky_top_color = Color("4987b5").lerp(Color("22385c"), t)
-	sky_mat.sky_horizon_color = Color("ffefc6").lerp(Color("e68d58"), t)
+	sky_mat.sky_top_color = day_top.lerp(Color("22385c"), t)
+	sky_mat.sky_horizon_color = day_hor.lerp(Color("e68d58"), t)
 	env.ambient_light_color = Color("aec1d5").lerp(Color("7b83a4"), t)
 	env.ambient_light_energy = lerpf(0.36, 0.24, t)
-	env.fog_light_color = Color("bad2df").lerp(Color("c98b6c"), t)
+	_saved_fog_color = day_fog.lerp(Color("c98b6c"), t)
+	if not _underwater:
+		env.fog_light_color = _saved_fog_color
 	env.fog_sun_scatter = lerpf(0.018, 0.22, t)
 
 

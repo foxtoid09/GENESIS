@@ -12,9 +12,13 @@ const INK_MUTED := Color("5c4b37")
 signal craft_requested(recipe: RecipeDef)
 
 var root := Control.new()
+var underwater_overlay := ColorRect.new()
+var fade_overlay := ColorRect.new()
 var dot := Panel.new()
 var stamina := Control.new()
 var health := Control.new()
+var hunger := Control.new()
+var thirst := Control.new()
 var book := Panel.new()
 var craft_panel := Panel.new()
 var thought: Label
@@ -24,8 +28,11 @@ var action: Label
 var place_hint: Label
 var hp_time: float = 0
 var energy_time: float = 0
+var hunger_time: float = 0
+var thirst_time: float = 0
 var notice_time: float = 0
 var thought_time: float = 0
+var placement_label: String = "Campfire"
 
 var _book_page_lbl: Label
 var _book_title_lbl: Label
@@ -51,6 +58,12 @@ const JOURNAL_DATA := {
 		"title": "Mineral reaction on petrified stone",
 		"body": "The water seeping from the cave ceiling slowly reacts with the petrified mineral shell, dissolving the stone over centuries.",
 		"note": "To test what this water really does—or survive out here in the valley—I will need basic tools and a fire first.",
+	},
+	"night": {
+		"tag": "03    /    First Night  ·  Survival",
+		"title": "Shelter and fire",
+		"body": "With a timber lean-to shelter and a steady fire secured, the valley's chill is no longer fatal.",
+		"note": "Now that basic survival is handled, I am ready to test the cave's mineral water on the petrified statue.",
 	},
 }
 
@@ -98,6 +111,11 @@ func _ready() -> void:
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	underwater_overlay.color = Color(0.06, 0.25, 0.27, 0.0)
+	underwater_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	underwater_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(underwater_overlay)
+
 	var style := StyleBoxFlat.new()
 	style.bg_color = PAPER
 	style.set_corner_radius_all(5)
@@ -108,15 +126,24 @@ func _ready() -> void:
 
 	strip(stamina, -75, Color("bec9a3"))
 	strip(health, -96, Color("bc7965"))
+	strip(hunger, -117, Color("c49a5c"))
+	strip(thirst, -138, Color("6fa3ad"))
+
 	hint = label(root, "", 32, Vector2(.5, 1), Vector2(-450, -136), 900)
-	thought = label(root, THOUGHT_STATUE, 33, Vector2(.5, 1), Vector2(-620, -158), 1240, true, PAPER, 84.0)
-	receipt = label(root, "", 29, Vector2(0, 1), Vector2(82, -226), 680, false)
+	thought = label(root, THOUGHT_STATUE, 30, Vector2(.5, 1), Vector2(-600, -168), 1200, true, PAPER, 88.0)
+	receipt = label(root, "", 28, Vector2(0, 1), Vector2(82, -236), 680, false)
 	action = label(root, "", 26, Vector2(.5, .5), Vector2(-350, 31), 700)
-	place_hint = label(root, "E / Left Click  ·  Place Campfire       |       Esc / Right Click  ·  Cancel", 26, Vector2(.5, 1), Vector2(-480, -136), 960)
+	place_hint = label(root, "E / Left Click  ·  Place       |       Esc / Right Click  ·  Cancel", 26, Vector2(.5, 1), Vector2(-480, -136), 960)
 	place_hint.hide()
 
 	_build_journal()
 	_build_crafting_menu()
+
+	fade_overlay.color = Color(0, 0, 0, 0.0)
+	fade_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(fade_overlay)
+
 	reset()
 
 
@@ -167,6 +194,8 @@ func _make_book_btn(txt: String, pos: Vector2, ext: Vector2) -> Button:
 
 
 func _build_crafting_menu() -> void:
+	var recipes: Array[RecipeDef] = CraftingDatabase.get_primitive_recipes()
+	var panel_h: float = 210.0 + float(recipes.size()) * 120.0
 	var panel := StyleBoxFlat.new()
 	panel.bg_color = PARCHMENT_BG
 	panel.border_color = PARCHMENT_BORDER
@@ -175,7 +204,7 @@ func _build_crafting_menu() -> void:
 	panel.shadow_size = 24
 	panel.shadow_color = Color(0, 0, 0, .42)
 	craft_panel.add_theme_stylebox_override("panel", panel)
-	place(root, craft_panel, Vector2(.5, .5), Vector2(-390, -230), Vector2(780, 460))
+	place(root, craft_panel, Vector2(.5, .5), Vector2(-390, -panel_h * 0.5), Vector2(780, panel_h))
 	craft_panel.mouse_filter = Control.MOUSE_FILTER_STOP
 
 	label(craft_panel, "P R I M I T I V E   C R A F T I N G", 22, Vector2.ZERO, Vector2(46, 32), 688, false, INK_MUTED)
@@ -185,10 +214,9 @@ func _build_crafting_menu() -> void:
 
 	_craft_supplies_lbl = label(craft_panel, "", 20, Vector2.ZERO, Vector2(46, 86), 688, false, INK_MUTED, 36.0)
 
-	var recipes: Array[RecipeDef] = CraftingDatabase.get_primitive_recipes()
 	for idx: int in recipes.size():
 		var r: RecipeDef = recipes[idx]
-		var y_off: float = 138.0 + float(idx) * 124.0
+		var y_off: float = 138.0 + float(idx) * 120.0
 		var card := Panel.new()
 		var cstyle := StyleBoxFlat.new()
 		cstyle.bg_color = Color("e2d4b0cc")
@@ -196,14 +224,14 @@ func _build_crafting_menu() -> void:
 		cstyle.set_border_width_all(1)
 		cstyle.set_corner_radius_all(2)
 		card.add_theme_stylebox_override("panel", cstyle)
-		place(craft_panel, card, Vector2.ZERO, Vector2(46, y_off), Vector2(688, 106))
+		place(craft_panel, card, Vector2.ZERO, Vector2(46, y_off), Vector2(688, 104))
 
-		label(card, r.display_name, 28, Vector2.ZERO, Vector2(22, 14), 420, false, INK, 38.0)
-		var ing_lbl := label(card, "", 20, Vector2.ZERO, Vector2(22, 56), 470, false, INK_MUTED, 34.0)
+		label(card, r.display_name, 27, Vector2.ZERO, Vector2(22, 13), 420, false, INK, 38.0)
+		var ing_lbl := label(card, "", 19, Vector2.ZERO, Vector2(22, 55), 480, false, INK_MUTED, 34.0)
 
 		var btn := Button.new()
 		btn.text = "Place" if r.is_placeable else "Craft"
-		btn.position = Vector2(526, 26)
+		btn.position = Vector2(526, 25)
 		btn.size = Vector2(140, 52)
 		btn.add_theme_font_override("font", preload("res://assets/fonts/IBMPlexSans.ttf"))
 		btn.add_theme_font_size_override("font_size", 22)
@@ -212,13 +240,13 @@ func _build_crafting_menu() -> void:
 
 		_craft_rows.append({"recipe": r, "ing_lbl": ing_lbl, "btn": btn})
 
-	label(craft_panel, "C / Tab / Esc  ·  Close", 19, Vector2.ZERO, Vector2(46, 404), 400, false, INK_MUTED)
+	label(craft_panel, "C / Tab / Esc  ·  Close", 19, Vector2.ZERO, Vector2(46, panel_h - 52.0), 400, false, INK_MUTED)
 
 
 func refresh_crafting(inv: InventoryComponent) -> void:
 	if not inv:
 		return
-	_craft_supplies_lbl.text = "Flint Stone: %d    ·    Dry Stick: %d    ·    Vine: %d    ·    Wood Log: %d" % [
+	_craft_supplies_lbl.text = "Flint: %d   ·   Stick: %d   ·   Vine: %d   ·   Wood Log: %d" % [
 		inv.get_count("flint"),
 		inv.get_count("dry_stick"),
 		inv.get_count("vine"),
@@ -259,6 +287,10 @@ func unlock_journal_entry(entry_id: String) -> void:
 	_refresh_journal_page()
 
 
+func get_unlocked_entries() -> Array[String]:
+	return _unlocked_entries.duplicate()
+
+
 func turn_page(delta: int) -> void:
 	if _unlocked_entries.size() <= 1:
 		return
@@ -286,35 +318,55 @@ func show_thought(text: String, duration: float = 5.2) -> void:
 	thought_time = duration
 
 
+func set_place_hint_name(item_title: String) -> void:
+	placement_label = item_title
+	place_hint.text = "E / Left Click  ·  Place %s       |       Esc / Right Click  ·  Cancel" % item_title
+
+
 func reset() -> void:
 	book.hide()
 	craft_panel.hide()
 	place_hint.hide()
+	underwater_overlay.color.a = 0.0
+	fade_overlay.color.a = 0.0
 	_unlocked_entries.clear()
 	_page_idx = 0
-	for elem: Control in [health, stamina, thought, hint, dot, receipt, action]:
+	for elem: Control in [health, stamina, hunger, thirst, thought, hint, dot, receipt, action]:
 		elem.modulate.a = 0
 	notice_time = 0
 	thought_time = 0
 	hp_time = 0
 	energy_time = 0
+	hunger_time = 0
+	thirst_time = 0
 
 
 func fade(node: Control, show_now: bool, dt: float, speed: float = 2.4) -> void:
 	node.modulate.a = move_toward(node.modulate.a, 1.0 if show_now else 0.0, dt * speed)
 
 
-func tick(stats: PlayerStats, dt: float) -> void:
+func tick(stats: PlayerStats, dt: float, underwater: bool = false) -> void:
 	hp_time -= dt
 	energy_time -= dt
+	hunger_time -= dt
+	thirst_time -= dt
 	notice_time -= dt
 	thought_time -= dt
 	if stats.health < stats.max_health:
 		hp_time = 4
 	if stats.stamina < stats.max_stamina:
 		energy_time = 3
-	stamina.get_child(1).size.x = stamina.size.x * stats.stamina / stats.max_stamina
-	health.get_child(1).size.x = health.size.x * stats.health / stats.max_health
+
+	var h_pct: float = stats.hunger / maxf(1.0, stats.config.max_hunger)
+	var t_pct: float = stats.hydration / maxf(1.0, stats.config.max_hydration)
+	stamina.get_child(1).size.x = stamina.size.x * clampf(stats.stamina / stats.max_stamina, 0.0, 1.0)
+	health.get_child(1).size.x = health.size.x * clampf(stats.health / stats.max_health, 0.0, 1.0)
+	hunger.get_child(1).size.x = hunger.size.x * clampf(h_pct, 0.0, 1.0)
+	thirst.get_child(1).size.x = thirst.size.x * clampf(t_pct, 0.0, 1.0)
+
 	fade(stamina, energy_time > 0, dt, 1.75)
 	fade(health, hp_time > 0, dt, 1.75)
+	fade(hunger, stats.hunger < 70.0 or hunger_time > 0.0, dt, 1.4)
+	fade(thirst, stats.hydration < 70.0 or thirst_time > 0.0, dt, 1.4)
 	fade(receipt, notice_time > 0, dt)
+	underwater_overlay.color.a = move_toward(underwater_overlay.color.a, 0.40 if underwater else 0.0, dt * 6.0)

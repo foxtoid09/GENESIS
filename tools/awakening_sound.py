@@ -88,3 +88,35 @@ for delay in rng.uniform(.08,4.85,34):
     x = np.maximum(t-delay,0)
     pops += (.45*noise(t,1800,7600)+.35*np.sin(x*rng.uniform(1100,3200)))*np.exp(-x*135)*(t>=delay)*rng.uniform(.35,1.0)
 save("fire_loop",fire_bed+pops*.68)
+
+# Milestone 4: Water swimming/submersion/drinking and night-to-dawn shelter rest.
+t = time(.48)
+stroke = noise(t,180,1400)*np.sin(np.pi*t/.48)**1.2*.65 + noise(t,1400,4800)*np.exp(-((t-.18)/.08)**2)*.35
+save("swim_stroke",stroke)
+
+t = time(.55)
+sub_low = np.sin(2*np.pi*(160*np.exp(-t*8)+55)*t)*np.exp(-t*6)*.65
+bubbles = t*0
+for delay in rng.uniform(.04,.38,14):
+    x = np.maximum(t-delay,0)
+    bubbles += np.sin(2*np.pi*(rng.uniform(420,980)+680*x)*x)*np.exp(-x*28)*(t>=delay)*.22
+save("submerge",sub_low+bubbles+noise(t,220,1100)*np.exp(-t*9)*.35)
+
+t = time(.52)
+resurf = noise(t,600,5200)*np.exp(-t*10)*.58 + noise(t,120,700)*np.exp(-((t-.14)/.09)**2)*.42
+save("resurface",resurf)
+
+t = time(.42)
+gulps = np.exp(-((t-.09)/.045)**2)*.55 + np.exp(-((t-.23)/.045)**2)*.48
+drink = (noise(t,420,2600)*np.exp(-t*9)*.4 + np.sin(2*np.pi*(320+180*t)*t)*gulps*.45)
+save("water_drink",drink)
+
+t = time(2.8)
+crickets = np.sin(2*np.pi*4100*t)*(0.5+0.5*np.sin(2*np.pi*16*t))*np.exp(-t*1.6)*.10
+night_wind = noise(t,90,380)*np.exp(-t*.7)*.22
+dawn_bird = t*0
+for start_s,f0 in [(1.45,2150),(1.82,2580),(2.18,1940)]:
+    x = np.maximum(t-start_s,0)
+    mask = (t>=start_s) & (t<start_s+.24)
+    dawn_bird += np.sin(2*np.pi*(f0+280*np.sin(x*26))*x)*np.sin(np.pi*np.clip((t-start_s)/.24,0,1))*mask*.28
+save("night_dawn",night_wind+crickets+dawn_bird)

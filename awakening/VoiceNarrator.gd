@@ -1,0 +1,90 @@
+extends Node
+## Spoken first-person narration player with subtle ambient ducking, anti-overlap, and subtitles.
+
+const LINES := {
+	"awakening": {
+		"stream": preload("res://awakening/voice/voice_awakening.wav"),
+		"text": "Everything is so quiet. How long was I in there?",
+	},
+	"statue": {
+		"stream": preload("res://awakening/voice/voice_statue.wav"),
+		"text": "It isn't a carving... it's a person. Frozen in stone.",
+	},
+	"cave": {
+		"stream": preload("res://awakening/voice/voice_cave.wav"),
+		"text": "This water... it's been dripping on me for centuries. It's what dissolved the stone.",
+	},
+	"campfire": {
+		"stream": preload("res://awakening/voice/voice_campfire.wav"),
+		"text": "A fire at last. That should keep the chill off through the night.",
+	},
+	"shelter": {
+		"stream": preload("res://awakening/voice/voice_shelter.wav"),
+		"text": "Timber, vine, and pine boughs... enough to keep the night wind out.",
+	},
+	"morning": {
+		"stream": preload("res://awakening/voice/voice_morning.wav"),
+		"text": "Made it through the first night. With fire and shelter, I can finally test that cave water on the statue.",
+	},
+}
+
+const NATURE_BUS := "AwakeningNature"
+
+var played_voices: Array[String] = []
+var _player := AudioStreamPlayer.new()
+var _ducking: float = 0.0
+var _hud_ref: Node = null
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	_player.volume_db = -2.0
+	if AudioServer.get_bus_index("Dialogue") >= 0:
+		_player.bus = "Dialogue"
+	add_child(_player)
+
+
+func reset() -> void:
+	played_voices.clear()
+	_player.stop()
+	_ducking = 0.0
+	_apply_duck(0.0)
+
+
+func is_speaking() -> bool:
+	return _player.playing
+
+
+func play_line(line_id: String, hud: Node, force: bool = false, subtitle_override: String = "") -> bool:
+	if not LINES.has(line_id):
+		return false
+	if not force and played_voices.has(line_id):
+		return false
+	if not played_voices.has(line_id):
+		played_voices.append(line_id)
+
+	var spec: Dictionary = LINES[line_id]
+	var clip: AudioStream = spec["stream"]
+	var text: String = subtitle_override if subtitle_override != "" else str(spec["text"])
+
+	_player.stop()
+	_player.stream = clip
+	_player.play()
+	_hud_ref = hud
+	if _hud_ref and _hud_ref.has_method("show_thought"):
+		var dur: float = maxf(3.8, clip.get_length() + 0.5) if clip else 4.8
+		_hud_ref.show_thought(text, dur)
+	return true
+
+
+func _process(dt: float) -> void:
+	var target: float = 1.0 if _player.playing else 0.0
+	if not is_equal_approx(_ducking, target):
+		_ducking = move_toward(_ducking, target, dt * 3.5)
+		_apply_duck(_ducking)
+
+
+func _apply_duck(amount: float) -> void:
+	var idx: int = AudioServer.get_bus_index(NATURE_BUS)
+	if idx >= 0:
+		AudioServer.set_bus_volume_db(idx, lerpf(0.0, -4.8, amount))

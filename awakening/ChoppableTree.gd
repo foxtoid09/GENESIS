@@ -113,3 +113,13 @@ func apply_chop(attacker_pos: Vector3) -> void:
 		]
 		felled.emit(self, drops)
 	)
+
+
+func set_felled_immediately() -> void:
+	is_felled = true
+	hits_remaining = 0
+	if is_instance_valid(_trunk_body):
+		_trunk_body.collision_layer = 0
+	if is_instance_valid(_visual):
+		_visual.quaternion = Quaternion(Vector3.RIGHT, deg_to_rad(86.0))
+		_visual.position.y = -0.14

@@ -3,10 +3,18 @@ extends PlayerController
 const FieldHudScript := preload("res://awakening/FieldHud.gd")
 const ToolRigScript := preload("res://awakening/ToolRig.gd")
 const PrimitiveCampfireScript := preload("res://awakening/PrimitiveCampfire.gd")
+const LeanToShelterScript := preload("res://awakening/LeanToShelter.gd")
+const VoiceNarratorScript := preload("res://awakening/VoiceNarrator.gd")
+const PauseMenuScript := preload("res://awakening/AwakeningPauseMenu.gd")
+
+const WATER_Y := 0.0
 
 var hud := FieldHudScript.new()
 var trail := preload("res://awakening/DiscoveryTrail.gd").new()
+var narrator := VoiceNarratorScript.new()
+var pause_menu := PauseMenuScript.new()
 var tool_rig: Node3D = null
+
 var active: bool = false
 var explored: bool = false
 var exhausted: bool = false
@@ -15,49 +23,86 @@ var statue_inspected: bool = false
 var cave_clue_inspected: bool = false
 var crafting_unlocked: bool = false
 var first_tool_crafted: bool = false
+var shelter_built: bool = false
+var first_night_survived: bool = false
+var day_count: int = 1
 var dusk_progress: float = 0.0
+var dusk_target_override: float = -1.0
+var morning_tint: float = 0.0
 var elapsed_walk: float = 0
 var move_hint: float = 0
 var inspection: float = -1
 var journal_hint: float = 0
 var craft_hint: float = 0
+
+var is_wading: bool = false
+var is_swimming: bool = false
+var is_underwater: bool = false
+var water_depth: float = 0.0
+
 var breath := AudioStreamPlayer.new()
 var chord := AudioStreamPlayer.new()
 var drip_sfx := AudioStreamPlayer.new()
+var water_sfx := AudioStreamPlayer.new()
+var sleep_sfx := AudioStreamPlayer.new()
+
 var focus_delay: float = 0
 var surface: String = ""
 var campfires: Array[Node3D] = []
+var shelters: Array[Node3D] = []
 
-var _placing_campfire: bool = false
+var _placing_kind: String = ""
 var _pending_place_recipe: RecipeDef = null
-var _ghost_campfire: Node3D = null
+var _ghost_node: Node3D = null
 var _ghost_mat := StandardMaterial3D.new()
 var _ghost_pos: Vector3 = Vector3.ZERO
 var _ghost_valid: bool = false
 var _looking_at_tree: bool = false
+var _looking_at_water: bool = false
+var _statue_voice_played: bool = false
+var _is_resting: bool = false
 
 var _chop_query := PhysicsRayQueryParameters3D.new()
 var _ground_query := PhysicsRayQueryParameters3D.new()
+var _ripple_pool: Array[Dictionary] = []
+var _ripple_idx: int = 0
+var _ripple_cd: float = 0.0
+var _swim_sfx_cd: float = 0.0
+var _swim_bob_t: float = 0.0
 
 var tracks := {
 	"stone": preload("res://awakening/step_stone.wav"),
 	"grass": preload("res://awakening/step_grass.wav"),
 	"water": preload("res://awakening/step_water.wav"),
 }
+var _sfx_swim: AudioStream = preload("res://awakening/swim_stroke.wav")
+var _sfx_submerge: AudioStream = preload("res://awakening/submerge.wav")
+var _sfx_resurface: AudioStream = preload("res://awakening/resurface.wav")
+var _sfx_drink: AudioStream = preload("res://awakening/water_drink.wav")
+var _sfx_night_dawn: AudioStream = preload("res://awakening/night_dawn.wav")
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_to_group("player")
 	add_child(hud)
+	add_child(narrator)
+	add_child(pause_menu)
 	add_child(breath)
 	add_child(chord)
 	add_child(drip_sfx)
+	add_child(water_sfx)
+	add_child(sleep_sfx)
+
 	breath.stream = preload("res://awakening/breath.wav")
 	breath.volume_db = -12
 	chord.stream = preload("res://awakening/remembrance.wav")
 	chord.volume_db = -10
 	drip_sfx.stream = preload("res://awakening/drip.wav")
 	drip_sfx.volume_db = -6
+	water_sfx.volume_db = -6
+	sleep_sfx.stream = _sfx_night_dawn
+	sleep_sfx.volume_db = -5
 
 	tool_rig = ToolRigScript.new()
 	camera.add_child(tool_rig)
@@ -67,6 +112,15 @@ func _ready() -> void:
 		tool_rig.set_equipped(wid == "stone_hatchet")
 	)
 	hud.craft_requested.connect(_on_craft_requested)
+
+	pause_menu.resumed.connect(func() -> void: toggle_pause(false))
+	pause_menu.save_slot_selected.connect(_on_pause_save)
+	pause_menu.load_slot_selected.connect(_on_pause_load)
+	pause_menu.new_awakening_requested.connect(_on_new_awakening)
+	pause_menu.quit_requested.connect(func() -> void:
+		get_tree().paused = false
+		GameState.return_to_main_menu()
+	)
 
 	interaction_ray.add_exception(self)
 	_chop_query.collision_mask = 1
@@ -79,8 +133,8 @@ func _ready() -> void:
 
 	jump_cost = 19
 	sprint_speed = 6.1
-	stats.config.hunger_decay_per_sec = 0
-	stats.config.hydration_decay_per_sec = 0
+	stats.config.hunger_decay_per_sec = 0.14
+	stats.config.hydration_decay_per_sec = 0.19
 	stats.config.stamina_regen_delay = 1.1
 	stats.config.stamina_regen_per_sec = 15
 	stats.config.sprint_stamina_cost_per_sec = 18
@@ -95,6 +149,57 @@ func _ready() -> void:
 	get_parent().add_child.call_deferred(trail)
 	trail.player = self
 	trail.valley = get_node("../Valley")
+	_init_ripple_pool.call_deferred()
+
+
+func _init_ripple_pool() -> void:
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.24
+	torus.outer_radius = 0.29
+	torus.rings = 14
+	torus.ring_segments = 4
+	for _i: int in 4:
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.76, 0.88, 0.85, 0.0)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var ring := MeshInstance3D.new()
+		ring.mesh = torus
+		ring.material_override = mat
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ring.visible = false
+		get_parent().add_child(ring)
+		_ripple_pool.append({"node": ring, "mat": mat, "age": 99.0})
+
+
+func _spawn_ripple(pos: Vector3) -> void:
+	if _ripple_pool.is_empty():
+		return
+	var entry: Dictionary = _ripple_pool[_ripple_idx]
+	_ripple_idx = (_ripple_idx + 1) % _ripple_pool.size()
+	var ring: MeshInstance3D = entry["node"]
+	ring.global_position = Vector3(pos.x, WATER_Y + 0.025, pos.z)
+	ring.scale = Vector3(0.45, 0.25, 0.45)
+	ring.visible = true
+	entry["age"] = 0.0
+
+
+func _update_ripples(dt: float) -> void:
+	for entry: Dictionary in _ripple_pool:
+		var age: float = float(entry["age"])
+		var ring: MeshInstance3D = entry["node"]
+		if not ring.visible:
+			continue
+		age += dt
+		entry["age"] = age
+		if age >= 0.85:
+			ring.visible = false
+			continue
+		var t: float = age / 0.85
+		var sc: float = lerpf(0.45, 2.35, t)
+		ring.scale = Vector3(sc, 0.25, sc)
+		var mat: StandardMaterial3D = entry["mat"]
+		mat.albedo_color.a = (1.0 - t) * 0.42
 
 
 func _respawn() -> void:
@@ -106,15 +211,20 @@ func _respawn() -> void:
 
 func suspend() -> void:
 	active = false
-	_cancel_campfire_placement()
+	_cancel_placement()
+	get_tree().paused = false
+	pause_menu.hide()
 	head.position = Vector3.ZERO
 	head.rotation = Vector3.ZERO
 	hud.hide()
 	hud.reset()
+	narrator.reset()
 	footstep_player.stop()
 	chord.stop()
 	breath.stop()
 	drip_sfx.stop()
+	water_sfx.stop()
+	sleep_sfx.stop()
 	trail.visible = false
 	inspection = -1
 	move_hint = 0
@@ -125,16 +235,38 @@ func suspend() -> void:
 	journal_unlocked = false
 	crafting_unlocked = false
 	first_tool_crafted = false
+	shelter_built = false
+	first_night_survived = false
+	_statue_voice_played = false
+	_is_resting = false
+	day_count = 1
 	dusk_progress = 0.0
+	dusk_target_override = -1.0
+	morning_tint = 0.0
+	is_wading = false
+	is_swimming = false
+	if is_underwater:
+		is_underwater = false
+		if trail.valley:
+			trail.valley.set_underwater(false)
 	_is_sprint_toggled = false
 	_current_target = null
 	_last_air_vy = 0
+	stats.reset_vitals()
 	inventory.clear_all()
 	tool_rig.set_equipped(false)
+	clear_structures()
+
+
+func clear_structures() -> void:
 	for cf: Node3D in campfires:
 		if is_instance_valid(cf):
 			cf.queue_free()
 	campfires.clear()
+	for sh: Node3D in shelters:
+		if is_instance_valid(sh):
+			sh.queue_free()
+	shelters.clear()
 
 
 func begin_walk() -> void:
@@ -151,7 +283,7 @@ func begin_walk() -> void:
 
 
 func is_ui_open() -> bool:
-	return hud.book.visible or hud.craft_panel.visible
+	return hud.book.visible or hud.craft_panel.visible or pause_menu.visible
 
 
 func close_book() -> bool:
@@ -162,8 +294,11 @@ func close_book() -> bool:
 
 
 func handle_escape() -> bool:
-	if _placing_campfire:
-		_cancel_campfire_placement()
+	if pause_menu.visible:
+		toggle_pause(false)
+		return true
+	if _placing_kind != "":
+		_cancel_placement()
 		return true
 	if hud.craft_panel.visible:
 		_close_crafting()
@@ -171,11 +306,47 @@ func handle_escape() -> bool:
 	return close_book()
 
 
+func toggle_pause(force_state: Variant = null) -> void:
+	if not active or _is_resting:
+		return
+	var next_paused: bool = (not get_tree().paused) if force_state == null else bool(force_state)
+	get_tree().paused = next_paused
+	if next_paused:
+		pause_menu.open_menu()
+		if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	else:
+		pause_menu.hide()
+		if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _on_pause_save(slot_name: String) -> void:
+	if GenesisSave.save_game(get_parent(), slot_name):
+		hud.receipt.text = "Saved"
+		hud.notice_time = 2.6
+		hud.receipt.modulate.a = 0
+
+
+func _on_pause_load(slot_name: String) -> void:
+	var data: Dictionary = GenesisSave.load_data(slot_name)
+	if not data.is_empty() and GenesisSave.apply_loaded_state(get_parent(), data):
+		toggle_pause(false)
+		hud.receipt.text = "Loaded"
+		hud.notice_time = 2.6
+		hud.receipt.modulate.a = 0
+
+
+func _on_new_awakening() -> void:
+	toggle_pause(false)
+	get_parent().replay()
+
+
 func _open_crafting() -> void:
 	if hud.book.visible:
 		hud.book.hide()
-	if _placing_campfire:
-		_cancel_campfire_placement()
+	if _placing_kind != "":
+		_cancel_placement()
 	hud.refresh_crafting(inventory)
 	hud.craft_panel.show()
 	hud.hint.modulate.a = 0
@@ -184,24 +355,43 @@ func _open_crafting() -> void:
 	hud.thought_time = 0
 	hud.thought.modulate.a = 0
 	craft_hint = 0
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _close_crafting() -> void:
 	hud.craft_panel.hide()
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not active:
+	if not active or get_tree().paused or _is_resting:
 		return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_F5 and explored:
+			if GenesisSave.save_game(get_parent(), "slot_0"):
+				hud.receipt.text = "Quick Saved"
+				hud.notice_time = 2.4
+				hud.receipt.modulate.a = 0
+			return
+		elif event.keycode == KEY_F9 and explored:
+			var slot: String = "slot_0" if GenesisSave.has_exact_save("slot_0") else GenesisSave.get_latest_slot()
+			if slot != "":
+				var data: Dictionary = GenesisSave.load_data(slot)
+				if not data.is_empty() and GenesisSave.apply_loaded_state(get_parent(), data):
+					hud.receipt.text = "Quick Loaded"
+					hud.notice_time = 2.4
+					hud.receipt.modulate.a = 0
+			return
 
 	if event.is_action_pressed("journal") and journal_unlocked and (hud.book.visible or (is_on_floor() and not hud.craft_panel.visible)):
 		if hud.book.visible:
 			hud.book.hide()
 		else:
-			if _placing_campfire:
-				_cancel_campfire_placement()
+			if _placing_kind != "":
+				_cancel_placement()
 			hud.book.show()
 			hud.hint.modulate.a = 0
 			hud.action.modulate.a = 0
@@ -224,7 +414,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if craft_toggle:
 			if hud.craft_panel.visible:
 				_close_crafting()
-			elif is_on_floor():
+			elif is_on_floor() or is_wading:
 				_open_crafting()
 			return
 
@@ -235,6 +425,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				_on_craft_requested(recipes[0])
 			elif event.keycode == KEY_2 and recipes.size() >= 2:
 				_on_craft_requested(recipes[1])
+			elif event.keycode == KEY_3 and recipes.size() >= 3:
+				_on_craft_requested(recipes[2])
 		return
 
 	if inspection >= 0:
@@ -245,20 +437,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not explored:
 		return
 
-	if _placing_campfire:
+	if _placing_kind != "":
 		if event.is_action_pressed("interact") or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT):
-			_confirm_campfire_placement()
+			_confirm_placement()
 			return
 		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-			_cancel_campfire_placement()
+			_cancel_placement()
 			return
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_B:
-			if stats.health < stats.max_health and inventory.use_item_by_id("wild_berries", stats):
+			if (stats.health < stats.max_health or stats.hunger < stats.config.max_hunger - 2.0) and inventory.use_item_by_id("wild_berries", stats):
 				hud.hp_time = 4
+				hud.hunger_time = 3.5
 				hud.receipt.text = "Ate wild berries"
-				hud.notice_time = 2
+				hud.notice_time = 2.4
 		elif event.is_action_pressed("hotbar_1"):
 			inventory.activate_hotbar(0, stats)
 
@@ -267,6 +460,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_update_interaction_ray()
 		if _current_target:
 			_current_target.trigger_interact(self)
+		elif _looking_at_water:
+			_drink_river_water()
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		interaction_ray.force_raycast_update()
 		_update_interaction_ray()
@@ -277,6 +472,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				stats.consume_stamina(8.0)
 
 
+func _drink_river_water() -> void:
+	stats.hydration = minf(stats.config.max_hydration, stats.hydration + 32.0)
+	stats.stats_changed.emit()
+	hud.thirst_time = 3.5
+	hud.receipt.text = "+ Drank river water"
+	hud.notice_time = 2.6
+	hud.receipt.modulate.a = 0
+	water_sfx.stream = _sfx_drink
+	water_sfx.play()
+	_spawn_ripple(global_position - global_transform.basis.z * 1.1)
+
+
 func collect(id: String, target: Interactable) -> void:
 	if not inventory.exchange({}, {id: 1}):
 		return
@@ -285,7 +492,7 @@ func collect(id: String, target: Interactable) -> void:
 	target.get_parent().hide()
 	hud.receipt.text = "+ " + ("Flint Stone" if id == "flint" else ItemDatabase.get_item(id).display_name)
 	if id == "wild_berries":
-		hud.receipt.text += "     ·     B  Eat when hurt"
+		hud.receipt.text += "     ·     B  Eat"
 	hud.notice_time = 3.8
 	hud.receipt.modulate.a = 0
 	_check_crafting_unlock()
@@ -310,6 +517,7 @@ func inspect() -> void:
 		hud.book.show()
 		return
 	inspection = 0
+	_statue_voice_played = false
 	hud.thought.text = FieldHudScript.THOUGHT_STATUE
 	sprinting = false
 	_is_sprint_toggled = false
@@ -326,9 +534,10 @@ func inspect_cave_clue() -> void:
 		cave_clue_inspected = true
 		journal_unlocked = true
 		hud.unlock_journal_entry("cave")
-		hud.show_thought(FieldHudScript.THOUGHT_CAVE, 5.4)
+		narrator.play_line("cave", hud)
 		journal_hint = 6.2
 		_check_crafting_unlock(true)
+		GenesisSave.save_game(get_parent(), "autosave")
 	else:
 		hud.unlock_journal_entry("cave")
 		hud.book.show()
@@ -339,7 +548,7 @@ func _on_craft_requested(recipe: RecipeDef) -> void:
 		return
 	if recipe.is_placeable:
 		_close_crafting()
-		_begin_campfire_placement(recipe)
+		_begin_placement(recipe)
 		return
 	if CraftingDatabase.craft(recipe, inventory, stats, false):
 		first_tool_crafted = true
@@ -348,35 +557,44 @@ func _on_craft_requested(recipe: RecipeDef) -> void:
 		hud.receipt.text = "+ Stone Hatchet     ·     1  Equip  ·  LMB  Chop"
 		hud.notice_time = 4.6
 		hud.receipt.modulate.a = 0
+		GenesisSave.save_game(get_parent(), "autosave")
 
 
-func _begin_campfire_placement(recipe: RecipeDef) -> void:
-	_cancel_campfire_placement()
-	_placing_campfire = true
+func _begin_placement(recipe: RecipeDef) -> void:
+	_cancel_placement()
+	_placing_kind = recipe.output_item_id
 	_pending_place_recipe = recipe
-	_ghost_campfire = PrimitiveCampfireScript.new()
-	get_parent().add_child(_ghost_campfire)
-	for m: Node in _ghost_campfire.find_children("*", "MeshInstance3D", true, false):
+	if _placing_kind == "lean_to_shelter":
+		_ghost_node = LeanToShelterScript.new()
+		hud.set_place_hint_name("Lean-To Shelter")
+	else:
+		_ghost_node = PrimitiveCampfireScript.new()
+		hud.set_place_hint_name("Campfire")
+	get_parent().add_child(_ghost_node)
+	for m: Node in _ghost_node.find_children("*", "MeshInstance3D", true, false):
 		(m as MeshInstance3D).material_override = _ghost_mat
-	for a: Node in _ghost_campfire.find_children("*", "Area3D", true, false):
+	for a: Node in _ghost_node.find_children("*", "Area3D", true, false):
 		(a as Area3D).collision_layer = 0
+	for sb: Node in _ghost_node.find_children("*", "StaticBody3D", true, false):
+		(sb as StaticBody3D).collision_layer = 0
 	hud.place_hint.show()
 
 
-func _cancel_campfire_placement() -> void:
-	_placing_campfire = false
+func _cancel_placement() -> void:
+	_placing_kind = ""
 	_pending_place_recipe = null
 	_ghost_valid = false
-	if is_instance_valid(_ghost_campfire):
-		_ghost_campfire.queue_free()
-	_ghost_campfire = null
+	if is_instance_valid(_ghost_node):
+		_ghost_node.queue_free()
+	_ghost_node = null
 	hud.place_hint.hide()
 
 
-func _update_campfire_placement() -> void:
-	if not _placing_campfire or not is_instance_valid(_ghost_campfire):
+func _update_placement() -> void:
+	if _placing_kind == "" or not is_instance_valid(_ghost_node):
 		return
-	var ahead: Vector3 = global_position - global_transform.basis.z * 2.65
+	var dist_ahead: float = 3.25 if _placing_kind == "lean_to_shelter" else 2.65
+	var ahead: Vector3 = global_position - global_transform.basis.z * dist_ahead
 	_ground_query.from = ahead + Vector3.UP * 2.2
 	_ground_query.to = ahead - Vector3.UP * 3.8
 	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_ground_query)
@@ -385,33 +603,116 @@ func _update_campfire_placement() -> void:
 		var hp: Vector3 = hit["position"]
 		var hn: Vector3 = hit["normal"]
 		_ghost_pos = hp
-		_ghost_campfire.position = hp
-		var near_statue: bool = hp.distance_squared_to(trail.statue.global_position) < 3.5
-		if hp.z < -5.2 and hp.y > 0.14 and hn.y > 0.86 and not near_statue:
+		_ghost_node.position = hp
+		_ghost_node.rotation.y = rotation.y
+		var near_statue: bool = hp.distance_squared_to(trail.statue.global_position) < 4.5
+		if hp.z < -5.2 and hp.y > 0.14 and hn.y > 0.78 and not near_statue:
 			_ghost_valid = true
 	else:
-		_ghost_campfire.position = ahead
+		_ghost_node.position = ahead
 	_ghost_mat.albedo_color = Color(0.45, 0.88, 0.62, 0.56) if _ghost_valid else Color(0.95, 0.34, 0.24, 0.56)
 
 
-func _confirm_campfire_placement() -> void:
-	if not _placing_campfire or not _ghost_valid or not _pending_place_recipe:
+func _confirm_placement() -> void:
+	if _placing_kind == "" or not _ghost_valid or not _pending_place_recipe:
 		return
 	if not inventory.exchange(_pending_place_recipe.ingredients, {}):
-		_cancel_campfire_placement()
+		_cancel_placement()
 		return
-	var cf: Node3D = PrimitiveCampfireScript.new()
-	cf.position = _ghost_pos
-	cf.setup(self)
-	get_parent().add_child(cf)
-	campfires.append(cf)
+	var kind: String = _placing_kind
+	var pos: Vector3 = _ghost_pos
+	var yaw: float = rotation.y
+	_cancel_placement()
 	first_tool_crafted = true
-	_cancel_campfire_placement()
-	hud.receipt.text = "+ Campfire placed     ·     E  Light"
-	hud.notice_time = 4.0
+	if kind == "lean_to_shelter":
+		spawn_shelter_at(pos, yaw)
+		shelter_built = true
+		journal_unlocked = true
+		hud.unlock_journal_entry("night")
+		narrator.play_line("shelter", hud)
+		hud.receipt.text = "+ Lean-To Shelter built     ·     E  Rest"
+	else:
+		spawn_campfire_at(pos, yaw)
+		hud.receipt.text = "+ Campfire placed     ·     E  Light"
+	hud.notice_time = 4.2
 	hud.receipt.modulate.a = 0
 	if hud.craft_panel.visible:
 		hud.refresh_crafting(inventory)
+	GenesisSave.save_game(get_parent(), "autosave")
+
+
+func spawn_campfire_at(pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var cf: Node3D = PrimitiveCampfireScript.new()
+	cf.position = pos
+	cf.rotation.y = yaw
+	cf.setup(self)
+	cf.lit_changed.connect(func(_c: Node3D) -> void:
+		narrator.play_line("campfire", hud)
+		GenesisSave.save_game(get_parent(), "autosave")
+	)
+	get_parent().add_child(cf)
+	campfires.append(cf)
+	return cf
+
+
+func spawn_shelter_at(pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var sh: Node3D = LeanToShelterScript.new()
+	sh.position = pos
+	sh.rotation.y = yaw
+	sh.rest_requested.connect(_on_shelter_rest)
+	get_parent().add_child(sh)
+	shelters.append(sh)
+	return sh
+
+
+func _has_lit_campfire() -> bool:
+	for cf: Node3D in campfires:
+		if is_instance_valid(cf) and cf.is_lit:
+			return true
+	return false
+
+
+func _on_shelter_rest(_shelter: Node3D) -> void:
+	if _is_resting or not active:
+		return
+	if dusk_progress < 0.38 and not _has_lit_campfire():
+		hud.receipt.text = "Rest when dusk falls or a campfire is lit"
+		hud.notice_time = 3.2
+		hud.receipt.modulate.a = 0
+		return
+	_rest_until_morning()
+
+
+func _rest_until_morning() -> void:
+	_is_resting = true
+	sprinting = false
+	velocity = Vector3.ZERO
+	sleep_sfx.play()
+	var tw := create_tween()
+	tw.tween_property(hud.fade_overlay, "color:a", 1.0, 0.75)
+	await tw.finished
+
+	stats.health = stats.max_health
+	stats.stamina = stats.max_stamina
+	stats.hunger = maxf(68.0, stats.hunger - 5.0)
+	stats.hydration = maxf(68.0, stats.hydration - 6.0)
+	stats.stats_changed.emit()
+
+	day_count += 1
+	first_night_survived = true
+	journal_unlocked = true
+	hud.unlock_journal_entry("night")
+	dusk_progress = 0.0
+	dusk_target_override = 0.0
+	morning_tint = 1.0
+	trail.valley.update_atmosphere(0.0, morning_tint)
+
+	var tw2 := create_tween()
+	tw2.tween_property(hud.fade_overlay, "color:a", 0.0, 0.95)
+	await tw2.finished
+	_is_resting = false
+	narrator.play_line("morning", hud)
+	GenesisSave.save_game(get_parent(), "autosave")
 
 
 func _on_hatchet_strike() -> void:
@@ -433,6 +734,9 @@ func _on_hatchet_strike() -> void:
 
 func _study(dt: float) -> void:
 	inspection += dt
+	if not _statue_voice_played and inspection >= 0.85:
+		_statue_voice_played = true
+		narrator.play_line("statue", hud, true)
 	var aim: Vector3 = trail.statue.global_position + Vector3.UP * 1.32 - camera.global_position
 	var weight: float = 1 - exp(-dt * 3.1)
 	rotation.y = lerp_angle(rotation.y, atan2(-aim.x, -aim.z), weight)
@@ -450,45 +754,139 @@ func _study(dt: float) -> void:
 		journal_unlocked = true
 		hud.unlock_journal_entry("statue")
 		journal_hint = 5.5
+		GenesisSave.save_game(get_parent(), "autosave")
 
 
 func _play_footstep() -> void:
-	var stream: bool = absf(position.x) < 63 and absf(position.z + 33) < 13 and position.y < .04
-	surface = "water" if stream else ("stone" if position.z > -5.6 and absf(position.x) < 6 else "grass")
+	var in_water: bool = absf(position.x) < 63.0 and absf(position.z + 33.0) < 13.0 and position.y < 0.04
+	surface = "water" if in_water else ("stone" if position.z > -5.6 and absf(position.x) < 6.0 else "grass")
 	footstep_player.stream = tracks[surface]
 	footstep_player.pitch_scale = randf_range(.87, 1.09)
 	footstep_player.volume_db = -10 if sprinting else -14
 	footstep_player.play()
+	if in_water and not is_swimming:
+		_spawn_ripple(position)
+
+
+func _update_water_state(dt: float) -> void:
+	var in_river: bool = absf(position.x) < 62.0 and absf(position.z + 33.0) < 12.5
+	water_depth = maxf(0.0, WATER_Y - position.y) if in_river else 0.0
+	is_wading = water_depth > 0.05 and water_depth < 0.85
+	is_swimming = water_depth >= 0.85
+	var now_underwater: bool = in_river and camera.global_position.y < -0.04
+	if now_underwater != is_underwater:
+		is_underwater = now_underwater
+		trail.valley.set_underwater(is_underwater)
+		water_sfx.stream = _sfx_submerge if is_underwater else _sfx_resurface
+		water_sfx.play()
+		_spawn_ripple(position)
+	if is_wading or is_swimming:
+		surface = "water"
+		_ripple_cd -= dt
+		if _ripple_cd <= 0.0 and Vector2(velocity.x, velocity.z).length() > 0.45 and position.y > -1.35:
+			_ripple_cd = 0.38
+			_spawn_ripple(position)
+
+
+func _handle_swimming(dt: float) -> void:
+	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var forward: Vector3 = -global_transform.basis.z
+	var right: Vector3 = global_transform.basis.x
+	var move_dir: Vector3 = right * input_vec.x + forward * -input_vec.y
+	move_dir.y = 0.0
+	if move_dir.length_squared() > 0.001:
+		move_dir = move_dir.normalized()
+
+	var sprint_want: bool = Input.is_action_pressed("sprint") and input_vec.y < -0.1 and stats.can_sprint() and not exhausted
+	sprinting = sprint_want
+	var spd: float = 4.65 if sprint_want else 3.05
+	var target_vel: Vector3 = move_dir * spd
+	velocity.x = lerpf(velocity.x, target_vel.x, clampf(dt * 5.2, 0.0, 1.0))
+	velocity.z = lerpf(velocity.z, target_vel.z, clampf(dt * 5.2, 0.0, 1.0))
+
+	_swim_bob_t += dt * 2.2
+	var float_y: float = -1.08 + sin(_swim_bob_t) * 0.045
+	var vy_target: float = clampf((float_y - position.y) * 1.45, -1.2, 0.85)
+	if Input.is_action_pressed("jump"):
+		vy_target = 2.65
+	elif Input.is_action_pressed("crouch"):
+		vy_target = -2.45
+	velocity.y = lerpf(velocity.y, vy_target, clampf(dt * 5.0, 0.0, 1.0))
+
+	move_and_slide()
+	var floor_min: float = trail.valley.ground(position.x, position.z) + 0.04
+	if position.y < floor_min:
+		position.y = floor_min
+		if velocity.y < 0.0:
+			velocity.y = 0.0
+
+	var horiz: float = Vector2(velocity.x, velocity.z).length()
+	if horiz > 0.5:
+		_swim_sfx_cd -= dt
+		if _swim_sfx_cd <= 0.0:
+			_swim_sfx_cd = 0.52 if sprint_want else 0.72
+			water_sfx.stream = _sfx_swim
+			water_sfx.pitch_scale = randf_range(0.92, 1.08)
+			water_sfx.play()
+			if sprint_want:
+				stats.consume_stamina(6.5)
+
+
+func _check_water_look() -> void:
+	_looking_at_water = false
+	if _current_target or _looking_at_tree or is_underwater or stats.hydration >= 98.0:
+		return
+	var dir: Vector3 = -camera.global_transform.basis.z
+	if dir.y >= -0.12:
+		return
+	var origin: Vector3 = camera.global_position
+	var t: float = (WATER_Y - origin.y) / dir.y
+	if t <= 0.0 or t > 2.75:
+		return
+	var hit: Vector3 = origin + dir * t
+	if absf(hit.x) < 62.0 and absf(hit.z + 33.0) < 12.5:
+		_looking_at_water = true
 
 
 func _physics_process(dt: float) -> void:
-	if not active:
+	if not active or _is_resting:
 		return
 	trail.react(dt)
+	_update_ripples(dt)
 
-	# Natural slow progression toward golden sunset/dusk after crafting first tool
-	var target_dusk: float = 0.80 if first_tool_crafted else 0.18
-	var dusk_rate: float = 0.032 if first_tool_crafted else 0.0022
+	# Slow natural progression toward dusk after crafting first tool (or clear morning after resting)
+	var target_dusk: float = dusk_target_override if dusk_target_override >= 0.0 else (0.80 if first_tool_crafted else 0.18)
+	var dusk_rate: float = 0.032 if first_tool_crafted and dusk_target_override < 0.0 else 0.0022
 	dusk_progress = move_toward(dusk_progress, target_dusk, dt * dusk_rate)
+	if dusk_target_override >= 0.0 and dusk_progress > 0.15:
+		dusk_target_override = -1.0
 
 	if is_ui_open():
 		return
 	if position.y < -80:
 		_respawn()
 
+	_update_water_state(dt)
 	_looking_at_tree = false
+	_looking_at_water = false
 	if inspection >= 0:
 		_study(dt)
 	else:
 		var before: Vector3 = position
 		mobility_enabled = explored and not exhausted
-		walk_speed = 3.15 if explored else 1.84
-		_handle_movement(dt)
-		if position.distance_to(before) > .005 and is_on_floor():
+		var drag: float = 0.78 if is_wading else 1.0
+		walk_speed = (3.15 if explored else 1.84) * drag
+		sprint_speed = 6.1 * drag
+		if is_swimming:
+			_handle_swimming(dt)
+		else:
+			_handle_movement(dt)
+		if position.distance_to(before) > .005 and (is_on_floor() or is_swimming):
 			elapsed_walk += dt
 		if not explored and position.z < -7 and (position.z <= -16 or elapsed_walk >= 16):
 			explored = true
 			move_hint = 5
+			narrator.play_line("awakening", hud)
 		if sprinting or (not is_on_floor() and velocity.y > 0):
 			move_hint = minf(move_hint, .95)
 		var old: Interactable = _current_target
@@ -502,14 +900,14 @@ func _physics_process(dt: float) -> void:
 				var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_chop_query)
 				if not hit.is_empty() and hit["collider"] and hit["collider"].has_meta("choppable_tree"):
 					_looking_at_tree = true
+			_check_water_look()
 		focus_delay = focus_delay + dt if _current_target and _current_target == old else 0
-		if _placing_campfire:
-			_update_campfire_placement()
+		if _placing_kind != "":
+			_update_placement()
 		tool_rig.update_motion(dt, Vector2(velocity.x, velocity.z).length(), sprinting)
 
-	stats.tick(dt, sprinting and inspection < 0, false)
+	stats.tick(dt, sprinting and inspection < 0 and not is_swimming, false)
 
-	# Warmth recovery near any lit campfire
 	for cf: Node3D in campfires:
 		if is_instance_valid(cf) and cf.is_player_warm(position):
 			if not sprinting and stats.stamina < stats.max_stamina:
@@ -530,15 +928,17 @@ func _physics_process(dt: float) -> void:
 	move_hint -= dt
 	journal_hint -= dt
 	craft_hint -= dt
-	hud.tick(stats, dt)
+	hud.tick(stats, dt, is_underwater)
 
-	var focus: bool = (_current_target != null or _looking_at_tree) and inspection < 0 and journal_hint <= 0 and not _placing_campfire
+	var focus: bool = (_current_target != null or _looking_at_tree or _looking_at_water) and inspection < 0 and journal_hint <= 0 and _placing_kind == ""
 	hud.fade(hud.dot, focus, dt, 7)
 	if _current_target:
 		hud.action.text = _current_target.prompt_text
 	elif _looking_at_tree:
 		hud.action.text = "LMB  ·  Chop Sapling"
-	var show_action: bool = (_current_target != null and focus_delay > .56) or _looking_at_tree
+	elif _looking_at_water:
+		hud.action.text = "E  ·  Drink River Water"
+	var show_action: bool = (_current_target != null and focus_delay > .56) or _looking_at_tree or _looking_at_water
 	hud.fade(hud.action, focus and show_action and move_hint <= 0 and hud.notice_time <= 0 and hud.thought_time <= 0, dt, 4)
 
 	var show_thought: bool = hud.thought_time > 0 or (inspection > .86 and inspection < 5.24)
@@ -550,5 +950,5 @@ func _physics_process(dt: float) -> void:
 		hud.hint.text = "C  —  Craft"
 	else:
 		hud.hint.text = "Shift to sprint  ·  Space to jump"
-	var show_hint: bool = (move_hint > 0 and hud.notice_time <= 0) or (journal_hint > 0 and hud.thought_time <= 0) or (craft_hint > 0 and hud.thought_time <= 0)
-	hud.fade(hud.hint, show_hint and not _placing_campfire, dt, 1.8)
+	var show_hint: bool = (move_hint > 0 and hud.notice_time <= 0) or (journal_hint > 0) or (craft_hint > 0)
+	hud.fade(hud.hint, show_hint and not show_thought and _placing_kind == "", dt, 1.8)

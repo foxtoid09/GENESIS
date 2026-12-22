@@ -164,6 +164,14 @@ func _ready() -> void:
 func ignite() -> void:
 	if is_lit:
 		return
+	ignite_silent()
+	_spark_sfx.play()
+	lit_changed.emit(self)
+
+
+func ignite_silent() -> void:
+	if is_lit:
+		return
 	is_lit = true
 	_interactable.enabled = false
 	_interactable.collision_layer = 0
@@ -174,9 +182,7 @@ func ignite() -> void:
 	_light.visible = true
 	_embers.emitting = true
 	_smoke.emitting = true
-	_spark_sfx.play()
 	_loop_sfx.play()
-	lit_changed.emit(self)
 
 
 func is_player_warm(player_pos: Vector3) -> bool:

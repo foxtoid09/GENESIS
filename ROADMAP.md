@@ -1,5 +1,13 @@
 # GENESIS scientific survival roadmap
 
+## Nature pivot — Milestone 4
+
+- [x] Replace silent internal thoughts with pre-rendered offline spoken first-person narration (`VoiceNarrator.gd`) with ambient ducking and subtitles.
+- [x] Add lightweight river physics (shallow wading drag/ripples, deep-water buoyancy swimming, underwater tint + audio low-pass muffling, and river drinking).
+- [x] Add craftable `Lean-To Shelter` (`4 Wood Logs + 2 Vines + 2 Dry Sticks`), rest-until-morning fade transition, morning narration, and Field Journal Entry 03 (`03 / First Night · Survival`).
+- [x] Add auto-fading minimal Hunger and Thirst bars (< 70% visibility) and wild-berry hunger restoration.
+- [x] Add parchment Pause Menu (`Esc`) and isolated JSON save/load system (`GenesisSave.gd` with 3 manual slots + autosave, `F5`/`F9`, and strict `user://saves/player/` vs `user://saves/qa_test/` separation).
+
 ## Nature pivot — Milestone 3
 
 - [x] Add the cave mineral drip clue on cracked carapace remnants and unlock Field Journal Entry 02.

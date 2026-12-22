@@ -15,6 +15,10 @@ func _wait(seconds: float) -> void:
 
 
 func _shot(id: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		await get_tree().process_frame
+		print("M3_SHOT ", id, " (headless skip)")
+		return
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	if img:
@@ -60,8 +64,14 @@ func _click(btn: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 
 
 func _run() -> void:
+	GenesisSave.set_profile("qa_test")
+	GenesisSave.clear_qa_saves()
+	if "--no-focus" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	game = preload("res://awakening/Awakening.tscn").instantiate()
 	get_tree().root.add_child(game)
+	if DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player = game.get_node("Body")
 	await _wait(0.3)
 	game.finish()
@@ -166,12 +176,12 @@ func _run() -> void:
 	assert(player.hud.craft_panel.visible)
 	await _press(KEY_2)
 	await _wait(0.25)
-	assert(player._placing_campfire and player._ghost_valid)
+	assert(player._placing_kind == "campfire" and player._ghost_valid)
 	await _shot("m3_07_campfire_ghost")
 
 	await _press(KEY_E)
 	await _wait(0.25)
-	assert(not player._placing_campfire and player.campfires.size() == 1)
+	assert(player._placing_kind == "" and player.campfires.size() == 1)
 	var cf: Node3D = player.campfires[0]
 	assert(not cf.is_lit)
 
@@ -212,5 +222,6 @@ func _run() -> void:
 	var dc: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var prims: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
 	print("MILESTONE3_PERF: FPS=%.1f CPU=%.2fms GPU=%.2fms DrawCalls=%d Primitives=%d" % [fps, cpu_sum / frames, gpu_sum / frames, dc, prims])
+	GenesisSave.clear_qa_saves()
 	print("MILESTONE3 PASS")
 	get_tree().quit()

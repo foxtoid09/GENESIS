@@ -3,12 +3,23 @@ extends RefCounted
 ## Versioned, atomic local JSON save/load manager with metadata inspection, multi-slot support, and backup recovery.
 
 const SAVE_DIR := "user://saves/"
+const QA_SAVE_DIR := "user://saves/qa_test/"
 const SAVE_VERSION := 2
 const SLOT_IDS: Array[String] = ["autosave", "slot_0", "slot_1", "slot_2"]
 
 
+static func get_save_dir() -> String:
+	for arg: String in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+		if arg == "--save-profile=qa" or arg == "--save-profile=qa_test":
+			return QA_SAVE_DIR
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree and tree.current_scene and (tree.current_scene.scene_file_path.contains("/tests/") or tree.current_scene.scene_file_path.contains("Runner")):
+		return QA_SAVE_DIR
+	return "user://saves/player/"
+
+
 static func _slot_path(slot_name: String) -> String:
-	return SAVE_DIR.path_join(slot_name + ".json")
+	return get_save_dir().path_join(slot_name + ".json")
 
 
 static func has_save(slot_name: String = "slot_0") -> bool:
@@ -112,7 +123,7 @@ static func save_game(tree: SceneTree, slot_name: String = "slot_0") -> bool:
 		"airlock_open": world.airlock_door.is_open if (world and world.airlock_door) else false,
 	}
 
-	var abs_dir := ProjectSettings.globalize_path(SAVE_DIR)
+	var abs_dir := ProjectSettings.globalize_path(get_save_dir())
 	DirAccess.make_dir_recursive_absolute(abs_dir)
 	var final_path := _slot_path(slot_name)
 	var tmp_path := final_path + ".tmp"

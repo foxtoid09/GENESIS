@@ -47,7 +47,9 @@ func _cleanup_cutscene_nodes() -> void:
 
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not ("--no-focus" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless":
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	body.position.y = valley.ground(0,0)+.04
 	var stream := TerrainStream.new()
 	stream.player = body
@@ -163,6 +165,8 @@ func finish() -> void:
 
 
 func _process(dt: float) -> void:
+	if get_tree().paused:
+		return
 	if qa and OS.has_feature("editor") and "--sample" in OS.get_cmdline_user_args() and not captures.is_empty():
 		dt = captures.front()-world_time
 	world_time += dt
@@ -181,7 +185,9 @@ func _process(dt: float) -> void:
 		if elapsed>=DURATION:
 			finish()
 	else:
-		valley.update_atmosphere(body.dusk_progress)
+		valley.update_atmosphere(body.dusk_progress, body.morning_tint)
+		var target_cutoff: float = 620.0 if body.is_underwater else 20000.0
+		low.cutoff_hz = move_toward(low.cutoff_hz, target_cutoff, dt * 42000.0)
 	if qa and not captures.is_empty() and world_time>=captures.front():
 		var stamp: float = captures.pop_front()
 		await RenderingServer.frame_post_draw
@@ -211,11 +217,12 @@ func _process(dt: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode==KEY_F6:
+		if event.keycode==KEY_F6 and not get_tree().paused:
 			replay()
 		elif playing and event.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			finish()
-		elif event.keycode==KEY_ESCAPE and not body.handle_escape():
-			GameState.return_to_main_menu()
-	if event is InputEventMouseButton and event.pressed and not body.is_ui_open():
+		elif not playing and event.keycode==KEY_ESCAPE:
+			if not body.handle_escape():
+				body.toggle_pause()
+	if event is InputEventMouseButton and event.pressed and not get_tree().paused and not body.is_ui_open() and not ("--no-focus" in OS.get_cmdline_user_args()):
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

@@ -19,6 +19,7 @@ static func _ensure_init() -> void:
 
 	_add_primitive("craft_stone_hatchet", "Stone Hatchet", "stone_hatchet", 1, {"flint": 1, "dry_stick": 1, "vine": 1}, false)
 	_add_primitive("craft_campfire", "Campfire", "campfire", 1, {"dry_stick": 4, "flint": 1}, true)
+	_add_primitive("craft_lean_to", "Lean-To Shelter", "lean_to_shelter", 1, {"wood_log": 4, "vine": 2, "dry_stick": 2}, true)
 
 
 static func _add(id: String, name: String, out_id: String, qty: int, ing: Dictionary, workbench: bool) -> void:

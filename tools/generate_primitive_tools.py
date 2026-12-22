@@ -217,6 +217,114 @@ def build_wood_log() -> None:
     export_glb("wood_log.glb")
 
 
+def build_lean_to_shelter() -> None:
+    reset_scene()
+    rng = random.Random(404)
+    bark_mat = make_mat("ShelterBark", "bark_hardwood.png", (0.82, 0.68, 0.52), roughness=0.92)
+    bough_mat = make_mat("ShelterBoughs", "bough_pine.png", (0.76, 0.84, 0.68), roughness=0.90)
+    bough_mat.blend_method = "CLIP" if hasattr(bough_mat, "blend_method") else "OPAQUE"
+    bough_mat.alpha_threshold = 0.45 if hasattr(bough_mat, "alpha_threshold") else 0.5
+    # Connect Alpha from image texture on bough_mat
+    for node in bough_mat.node_tree.nodes:
+        if node.type == "TEX_IMAGE":
+            bsdf = bough_mat.node_tree.nodes.get("Principled BSDF")
+            bough_mat.node_tree.links.new(node.outputs["Alpha"], bsdf.inputs["Alpha"])
+            break
+    bed_mat = make_mat("ShelterBed", "moss_ground.png", (0.78, 0.72, 0.54), roughness=0.95)
+
+    def add_pole(name: str, a: Vector, b: Vector, r_a: float, r_b: float) -> None:
+        mesh = bpy.data.meshes.new(name)
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.scene.collection.objects.link(obj)
+        bm = bmesh.new()
+        tang = (b - a).normalized()
+        up_ref = Vector((0, 0, 1)) if abs(tang.x) > 0.8 else Vector((1, 0, 0))
+        sa = tang.cross(up_ref).normalized()
+        sb = tang.cross(sa).normalized()
+        sides = 7
+        r0, r1 = [], []
+        for s in range(sides):
+            ang = (s / sides) * math.tau
+            off = sa * math.cos(ang) + sb * math.sin(ang)
+            r0.append(bm.verts.new(a + off * (r_a * (1.0 + rng.uniform(-0.06, 0.06)))))
+            r1.append(bm.verts.new(b + off * (r_b * (1.0 + rng.uniform(-0.06, 0.06)))))
+        for s in range(sides):
+            sn = (s + 1) % sides
+            bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
+        bm.faces.new(r0[::-1])
+        bm.faces.new(r1)
+        bm.to_mesh(mesh)
+        bm.free()
+        obj.data.materials.append(bark_mat)
+        cube_uv(obj, 0.8)
+
+    # Note: Blender Z is up; Godot Y is up (glTF exporter converts Z-up -> Y-up automatically).
+    # Front opening faces -Y in Blender (+Z in Godot? Wait: Blender -Y -> Godot +Z!).
+    # Front upright A-frame posts at y = -0.78, x = +/-1.10, ridge height z = 1.48
+    add_pole("PostFL", Vector((-1.15, -0.78, -0.05)), Vector((-1.05, -0.78, 1.52)), 0.065, 0.048)
+    add_pole("PostFR", Vector((1.15, -0.78, -0.05)), Vector((1.05, -0.78, 1.52)), 0.065, 0.048)
+    # Angled side support braces
+    add_pole("BraceL", Vector((-1.18, 0.88, -0.05)), Vector((-1.05, -0.74, 1.48)), 0.055, 0.044)
+    add_pole("BraceR", Vector((1.18, 0.88, -0.05)), Vector((1.05, -0.74, 1.48)), 0.055, 0.044)
+    # Ridge pole across the top
+    add_pole("Ridge", Vector((-1.26, -0.76, 1.48)), Vector((1.26, -0.76, 1.48)), 0.058, 0.056)
+    # Sloping roof rafters from ridge (y=-0.76, z=1.48) down to rear ground (y=0.96, z=0.04)
+    for i in range(6):
+        rx = -1.04 + i * (2.08 / 5.0)
+        add_pole(f"Rafter{i}", Vector((rx, -0.82, 1.52)), Vector((rx, 1.02, 0.02)), 0.038, 0.032)
+    # Cross purlins for tying thatch
+    for t in (0.28, 0.56, 0.82):
+        py = -0.78 + t * 1.76
+        pz = 1.48 - t * 1.42
+        add_pole(f"Purlin{int(t*10)}", Vector((-1.14, py, pz + 0.04)), Vector((1.14, py, pz + 0.04)), 0.028, 0.026)
+
+    # Pine bough roof thatch cards layered over the sloping rafters
+    roof_mesh = bpy.data.meshes.new("RoofThatch")
+    roof_obj = bpy.data.objects.new("RoofThatch", roof_mesh)
+    bpy.context.scene.collection.objects.link(roof_obj)
+    bm = bmesh.new()
+    uv_layer = bm.loops.layers.uv.new("UVMap")
+    for row in range(4):
+        t0 = row * 0.23
+        t1 = t0 + 0.34
+        y0 = -0.84 + t0 * 1.82
+        y1 = -0.84 + t1 * 1.82
+        z0 = 1.56 - t0 * 1.46
+        z1 = 1.56 - t1 * 1.46
+        for col in range(4):
+            x0 = -1.16 + col * 0.58 + rng.uniform(-0.04, 0.04)
+            x1 = x0 + 0.64
+            jitter_z = rng.uniform(0.01, 0.05)
+            v0 = bm.verts.new(Vector((x0, y0, z0 + jitter_z)))
+            v1 = bm.verts.new(Vector((x1, y0, z0 + jitter_z)))
+            v2 = bm.verts.new(Vector((x1, y1, z1 + jitter_z)))
+            v3 = bm.verts.new(Vector((x0, y1, z1 + jitter_z)))
+            face = bm.faces.new((v0, v1, v2, v3))
+            for loop, uv in zip(face.loops, [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)]):
+                loop[uv_layer].uv = uv
+    bm.to_mesh(roof_mesh)
+    bm.free()
+    roof_obj.data.materials.append(bough_mat)
+
+    # Low dry moss & fern sleeping mat inside
+    bed_mesh = bpy.data.meshes.new("SleepMat")
+    bed_obj = bpy.data.objects.new("SleepMat", bed_mesh)
+    bpy.context.scene.collection.objects.link(bed_obj)
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= 1.55
+        v.co.y = v.co.y * 1.05 + 0.02
+        v.co.z = max(0.0, (v.co.z + 0.5) * 0.08)
+    bm.to_mesh(bed_mesh)
+    bm.free()
+    bed_obj.data.materials.append(bed_mat)
+    cube_uv(bed_obj, 1.0)
+
+    export_glb("lean_to_shelter.glb")
+
+
 if __name__ == "__main__":
     build_stone_hatchet()
     build_wood_log()
+    build_lean_to_shelter()
