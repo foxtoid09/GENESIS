@@ -2,7 +2,7 @@
 
 ## Awakening entry path
 
-GameState.start_new_game opens awakening/Awakening.tscn. OpeningCutsceneController owns the timeline, input gate and temporary low-pass bus. Valley builds the central cell and wildlife. TerrainStream accepts a CharacterBody3D and keeps the existing outer atlas. The original MainGame scene, save data and survival systems stay separate. Continue and Load are hidden. Use F6 to replay, Space or Esc to skip and Esc in free movement to return. The --opening-qa user argument drives a single pass from the menu and records frames in user data. Use isolated APPDATA for tests.
+GameState.start_new_game opens awakening/Awakening.tscn. OpeningCutsceneController owns the timeline, input gate and temporary low-pass bus. Valley builds the central cell and wildlife. TerrainStream accepts a CharacterBody3D and keeps the existing outer atlas. The original MainGame scene, save data and survival systems stay separate. Use F6 to replay, Space or Esc to skip and Esc in free movement to pause. The menu releases the pointer and handles Esc even while the tree is paused. The player checks menu visibility before capturing on focus. The --opening-qa user argument drives a single pass from the menu and records frames in user data. Use isolated APPDATA for tests.
 
 
 ## 1. Architectural Principles
@@ -67,8 +67,10 @@ Run the project with -- --opening-qa to exercise menu, reveal, movement, replay,
 
 Awakening keeps one CharacterBody3D and Camera3D. FirstSteps extends PlayerController, uses the inherited movement, fall damage, bob, footstep distance and interaction ray, and supplies its own input allowlist. At handoff the camera's rotation and height move into the head pivot without replacing the camera. Only the legacy chapter instantiates the weapon, suit light and mantle sensors.
 
-FirstSteps gates mobility on leaving the mouth and crossing Z −16 or walking for 16 seconds outside the starting area. Walking starts at 1.84 m/s. Later walking and sprint speeds are 3.15 and 6.1 m/s. Jump costs 19 stamina. Draining the last four points locks exertion until 24 points return. Hunger and thirst decay are off for this slice.
+FirstSteps gates mobility on leaving the mouth and crossing Z −16 or walking for 16 seconds outside the starting area. Walking starts at 1.84 m/s. Later walking and sprint speeds are 3.15 and 6.1 m/s. Jump costs 19 stamina. Draining the last four points locks exertion until 24 points return. Hunger and thirst strips fade in when low. Water state has separate entry and exit depths. Collision handles bank contact while a damped spring supports swimming.
 
-DiscoveryTrail creates 20 pickup targets, watches deer and poses one petrified figure. FieldHud owns the transient prompts, strips and journal. The ray includes solid geometry for occlusion. InventoryComponent.exchange publishes a pickup before its target is disabled. Field Journal access is session-local. The old save and quest interfaces remain hidden.
+DiscoveryTrail manages natural pickups, slope-aligned deer and one petrified figure. FirstSteps derives guidance from discovery, tool, dusk and shelter state. FieldHud displays short H reminders separately from voice subtitles. VoiceNarrator tracks eligible time and persists spoken IDs through GenesisSave. Existing saves can still load because unknown fields are ignored. The archived chapter retains its unbound quest action.
+
+Run tests/Milestone3Runner.tscn and tests/Milestone4Runner.tscn with -- --save-profile=qa --polish to redirect screenshots to user://polish. Append --check-fullscreen to the windowed Milestone 4 run to exercise both display modes with focus. Use a separate APPDATA directory or run fixtures serially because they clear the same QA slots.
 
 Run tests/FirstStepsRunner.tscn in a windowed debug build in addition to the chapter and opening tests. The fixture uses movement inputs to reach the bank, then moves to known camera positions for ray, fall and statue checks. It briefly sets stamina low to exercise exhaustion. Check for FIRST STEPS PASS and inspect user data captures prefixed steps_.

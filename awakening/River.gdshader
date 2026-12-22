@@ -4,6 +4,7 @@ uniform sampler2D wave_a : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D wave_b : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform sampler2D scene : hint_screen_texture, filter_linear_mipmap;
+uniform bool cascade = false;
 varying vec3 world;
 void vertex(){
 	world = (MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -50,5 +51,13 @@ void fragment(){
 	NORMAL = mat3(VIEW_MATRIX)*n;
 	ROUGHNESS = .37;
 	SPECULAR = .08;
-	ALPHA = .98;
+	float cover = 1.;
+	if (cascade) {
+		vec2 border = min(UV, 1. - UV);
+		float breakup = clamp(.055 * (a.y + b.x), -.05, .07);
+		cover = smoothstep(0., .18 + breakup, border.x) * smoothstep(0., .19 - breakup, border.y);
+		cover *= smoothstep(.0, .24, thickness);
+		cover *= smoothstep(-.02, .28, world.y);
+	}
+	ALPHA = .98 * cover;
 }

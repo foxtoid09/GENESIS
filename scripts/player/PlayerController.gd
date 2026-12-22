@@ -79,8 +79,12 @@ func _ready() -> void:
 		)
 
 
+func _can_capture_mouse() -> bool:
+	return not GameState.is_paused and not get_tree().paused
+
+
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN and not GameState.is_paused:
+	if what == NOTIFICATION_WM_WINDOW_FOCUS_IN and is_inside_tree() and _can_capture_mouse():
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

@@ -2,6 +2,23 @@ extends Node
 ## Spoken first-person narration player with subtle ambient ducking, anti-overlap, and subtitles.
 
 const LINES := {
+	"nudge_bend": {
+		"stream": preload("res://awakening/voice/voice_nudge_bend.wav"),
+		"text": "There's something unusual down by the river bend...",
+	},
+	"nudge_return": {
+		"stream": preload("res://awakening/voice/voice_nudge_return.wav"),
+		"text": "How did I break free? Maybe the cave where I woke up holds a clue.",
+	},
+	"nudge_tools": {
+		"stream": preload("res://awakening/voice/voice_nudge_tools.wav"),
+		"text": "I'll need basic tools and fire before night settles in.",
+	},
+	"nudge_dusk": {
+		"stream": preload("res://awakening/voice/voice_nudge_dusk.wav"),
+		"text": "It's getting dark fast... I should build a shelter to make it through the night.",
+	},
+
 	"awakening": {
 		"stream": preload("res://awakening/voice/voice_awakening.wav"),
 		"text": "Everything is so quiet. How long was I in there?",
@@ -30,6 +47,9 @@ const LINES := {
 
 const NATURE_BUS := "AwakeningNature"
 
+const NUDGE_DELAY := 65.0
+var stage: String = ""
+var elapsed: float = 0.0
 var played_voices: Array[String] = []
 var _player := AudioStreamPlayer.new()
 var _ducking: float = 0.0
@@ -45,10 +65,23 @@ func _ready() -> void:
 
 
 func reset() -> void:
+	stage = ""
+	elapsed = 0.0
 	played_voices.clear()
 	_player.stop()
 	_ducking = 0.0
 	_apply_duck(0.0)
+
+
+func guide(next: String, dt: float, hud: Node) -> void:
+	if next != stage:
+		stage = next
+		elapsed = 0.0
+	if stage.is_empty() or played_voices.has(stage):
+		return
+	elapsed += dt
+	if elapsed >= NUDGE_DELAY and not is_speaking() and hud.thought_time <= 0 and hud.memory_time <= 0:
+		play_line(stage, hud)
 
 
 func is_speaking() -> bool:
@@ -68,6 +101,7 @@ func play_line(line_id: String, hud: Node, force: bool = false, subtitle_overrid
 	var text: String = subtitle_override if subtitle_override != "" else str(spec["text"])
 
 	_player.stop()
+	_player.volume_db = -6.0 if line_id.begins_with("nudge_") else -2.0
 	_player.stream = clip
 	_player.play()
 	_hud_ref = hud

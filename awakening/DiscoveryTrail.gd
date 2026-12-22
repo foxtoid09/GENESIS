@@ -5,7 +5,8 @@ const ChoppableTreeScript := preload("res://awakening/ChoppableTree.gd")
 var player: PlayerController
 var valley: Node3D
 var statue: Node3D
-var statue_light: OmniLight3D = null
+var statue_light := SpotLight3D.new()
+var drip := AudioStreamPlayer3D.new()
 var cave_clue: Node3D = null
 var cave_clue_target: Interactable = null
 var pickups: Array[Interactable] = []
@@ -42,7 +43,7 @@ func _ready() -> void:
 		var anim: AnimationPlayer = deer.find_children("*", "AnimationPlayer", true, false)[0]
 		for clip: String in ["Idle", "Walk"]:
 			anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-		herd.append({"node": deer, "anim": anim, "state": 0, "timer": 0.0, "sign": signf(deer.position.x)})
+		herd.append({"node": deer, "anim": anim, "state": 0, "timer": 0.0, "speed": 0.0, "tilt": Vector2.ZERO, "sign": signf(deer.position.x)})
 
 	for spot: Vector3 in [
 		Vector3(.46, 0, -6.7), Vector3(-.62, 1, -9), Vector3(1.23, 2, -11.5), Vector3(-1.26, 3, -14),
@@ -172,14 +173,17 @@ func _figure() -> void:
 	var roots: Node3D = preload("res://assets/models/exposed_roots.glb").instantiate()
 	roots.position = Vector3(0, -.1, -.86)
 	statue.add_child(roots)
-	statue_light = OmniLight3D.new()
-	statue_light.position = Vector3(-1.16, 2.48, 1.54)
-	statue_light.light_color = Color("ffe8c5")
-	statue_light.omni_range = 4.1
-	statue_light.light_energy = 2.84
-	statue_light.light_volumetric_fog_energy = 0
-	statue_light.shadow_enabled = false
 	statue.add_child(statue_light)
+	statue_light.position = Vector3(-3.8, 7.3, 4.1)
+	statue_light.look_at(statue.global_position + Vector3.UP * 0.85)
+	statue_light.light_color = Color("ffe5b0")
+	statue_light.spot_range = 13.5
+	statue_light.spot_angle = 11
+	statue_light.spot_angle_attenuation = 2.0
+	statue_light.light_energy = 5.2
+	statue_light.light_volumetric_fog_energy = 165.0
+	statue_light.shadow_enabled = false
+	valley.bend = statue.position
 	var target: Interactable = _area(statue, 1.83, .45, "E  ·  Inspect")
 	target.interacted.connect(func(_actor: Node3D) -> void: player.inspect())
 	_solid(statue, Vector3(0, .85, 0), .31, 1.74)
@@ -192,6 +196,11 @@ func _cave_clue() -> void:
 	cave_clue.position = origin
 	_drip_floor_y = 0.08
 	add_child(cave_clue)
+	cave_clue.add_child(drip)
+	drip.stream = preload("res://awakening/drip.wav")
+	drip.unit_size = 4.5
+	drip.max_distance = 17.0
+	drip.position.y = 0.55
 
 	# Broken remnants of the player's own petrified shell
 	var carapace: Node3D = preload("res://awakening/Carapace.glb").instantiate()
@@ -328,6 +337,9 @@ func _solid(parent: Node3D, pos: Vector3, radius: float, height: float) -> void:
 func react(dt: float) -> void:
 	# Animate mineral drip only when near or inside the cave
 	if _drip_drop and player.position.z > -18.0:
+		if _drip_t < 1.62 and _drip_t + dt >= 1.62 and player.explored:
+			drip.volume_db = -8.0 if player.statue_inspected and not player.cave_clue_inspected else -14.0
+			drip.play()
 		_drip_t = fmod(_drip_t + dt, 2.2)
 		if _drip_t < 0.72:
 			var hang: float = _drip_t / 0.72
@@ -354,45 +366,71 @@ func react(dt: float) -> void:
 			statue_light.visible = player.position.distance_squared_to(statue.position) <= 324.0
 
 	for animal: Dictionary in herd:
-		var deer: Node3D = animal.node
-		var anim: AnimationPlayer = animal.anim
-		if animal.state == 0:
-			if not do_proximity:
-				continue
-			var dist_sq: float = player.position.distance_squared_to(deer.position)
-			if dist_sq < 64.0:
-				animal.state = 1
-				animal.timer = 1.32
-				anim.play("Idle", .28)
-				anim.speed_scale = 1.1
-		elif animal.state == 1:
-			var delta: Vector3 = player.position - deer.position
-			deer.rotation.y = lerp_angle(deer.rotation.y, atan2(delta.x, delta.z), dt * 3)
-			animal.timer -= dt
-			if do_proximity or animal.timer <= 0:
-				var distance: float = delta.length()
-				if animal.timer <= 0 and distance < 5.7:
-					animal.state = 2
-					animal.timer = 4.3
-					animal.sign = -signf(delta.x) if absf(delta.x) > .7 else signf(deer.position.x)
-					if absf(deer.position.x) > 29:
-						animal.sign = -signf(deer.position.x)
-					anim.play("Walk", .22)
-					anim.speed_scale = 1.93
-				elif distance > 10:
-					animal.state = 0
-					anim.play("Eating", .45)
-		elif animal.state == 2:
-			animal.timer -= dt
-			var x: float = deer.position.x + animal.sign * dt * 3.6
-			var bank: float = -20.6 - 3 * sin(x * .145)
-			if x > 10 and x < 20:
-				bank = maxf(bank, -21.7)
-			var z: float = lerpf(deer.position.z, bank, dt * 1.7)
-			var dest: Vector3 = _floor(x, z)
-			deer.rotation.y = lerp_angle(deer.rotation.y, atan2(dest.x - deer.position.x, dest.z - deer.position.z), dt * 6)
-			deer.position = dest
-			if animal.timer <= 0:
-				animal.state = 0
-				anim.play("Idle", .3)
-				anim.speed_scale = .82
+		_step_deer(animal, dt, do_proximity)
+
+
+func _step_deer(animal: Dictionary, dt: float, check: bool) -> void:
+	var deer: Node3D = animal.node
+	var anim: AnimationPlayer = animal.anim
+	var pos: Vector3 = deer.position
+	var offset: Vector3 = player.position - pos
+	if animal.state == 0 and check and offset.length_squared() < 64.0:
+		animal.state = 1
+		animal.timer = 1.32
+		anim.play("Idle", .28)
+		anim.speed_scale = 1.0
+
+	var heading: float = deer.rotation.y
+	var pace: float = 0.0
+	animal.timer -= dt
+	if animal.state == 1:
+		heading = atan2(offset.x, offset.z)
+		if offset.length_squared() > 100.0:
+			animal.state = 0
+		elif animal.timer <= 0.0 and offset.length_squared() < 32.49:
+			animal.state = 2
+			animal.timer = 4.3
+			animal.sign = -signf(offset.x) if absf(offset.x) > .7 else signf(pos.x)
+			if absf(pos.x) > 29:
+				animal.sign = -signf(pos.x)
+		elif absf(angle_difference(deer.rotation.y, heading)) > 0.13:
+			pace = 0.67
+
+	if animal.state == 2:
+		var lead: float = pos.x + animal.sign * 2.35
+		var bank: float = -20.6 - 3.0 * sin(lead * .145)
+		if lead > 10 and lead < 20:
+			bank = maxf(bank, -21.7)
+		heading = atan2(lead - pos.x, bank - pos.z)
+		pace = 3.6 * smoothstep(0.0, 0.65, animal.timer)
+		if animal.timer <= 0.0:
+			animal.state = 0
+
+	var turn: float = angle_difference(deer.rotation.y, heading)
+	pace *= lerpf(1.0, 0.39, smoothstep(0.3, 2.3, absf(turn)))
+	animal.speed = move_toward(animal.speed, pace, dt * 7.8)
+	if animal.speed > 0.025:
+		# Stag faces local +Z. Turn only while stepping and never strafe.
+		var weight: float = minf(1.0 - exp(-6.5 * dt), 2.65 * dt / maxf(.001, absf(turn)))
+		deer.rotation.y = lerp_angle(deer.rotation.y, heading, weight)
+		var ahead: Vector3 = pos + Vector3(sin(deer.rotation.y), 0, cos(deer.rotation.y)) * animal.speed * dt
+		deer.position = _floor(ahead.x, ahead.z) - Vector3.UP * .035
+		if anim.current_animation != "Walk":
+			anim.play("Walk", .17)
+		anim.speed_scale = pos.distance_to(deer.position) / (dt * 1.86)
+	elif anim.current_animation == "Walk":
+		anim.play("Idle", .26)
+		anim.speed_scale = .87
+
+	if check:
+		var fwd := Vector2(sin(deer.rotation.y), cos(deer.rotation.y)) * .5
+		var side := Vector2(fwd.y, -fwd.x)
+		var p := Vector2(deer.position.x, deer.position.z)
+		animal.tilt = Vector2(-_grade(p, fwd), _grade(p, side)) * .72
+	var ease: float = 1.0 - exp(-5.0 * dt)
+	deer.rotation.x = lerpf(deer.rotation.x, animal.tilt.x, ease)
+	deer.rotation.z = lerpf(deer.rotation.z, animal.tilt.y, ease)
+
+
+func _grade(p: Vector2, axis: Vector2) -> float:
+	return clampf(atan(valley.ground(p.x + axis.x, p.y + axis.y) - valley.ground(p.x - axis.x, p.y - axis.y)), -.46, .46)

@@ -2,7 +2,6 @@ extends CanvasLayer
 
 const THOUGHT_STATUE := "It isn't a carving... it's a person. Frozen in stone."
 const THOUGHT_CAVE := "This water... it's been dripping on me for centuries. It's what dissolved the stone."
-const CLUE_STATUE := "How did I break free? Look closely at the cave where I woke up."
 const PAPER := Color("f1e7cd")
 const PARCHMENT_BG := Color("ebe0c3f5")
 const PARCHMENT_BORDER := Color("6e5a3e")
@@ -19,8 +18,9 @@ var stamina := Control.new()
 var health := Control.new()
 var hunger := Control.new()
 var thirst := Control.new()
-var book := Panel.new()
 var craft_panel := Panel.new()
+var memory: Label
+var memory_time: float = 0.0
 var thought: Label
 var hint: Label
 var receipt: Label
@@ -34,39 +34,8 @@ var notice_time: float = 0
 var thought_time: float = 0
 var placement_label: String = "Campfire"
 
-var _book_page_lbl: Label
-var _book_title_lbl: Label
-var _book_body_lbl: Label
-var _book_note_lbl: Label
-var _book_prev_btn: Button
-var _book_next_btn: Button
-var _unlocked_entries: Array[String] = []
-var _page_idx: int = 0
-
 var _craft_supplies_lbl: Label
 var _craft_rows: Array[Dictionary] = []
-
-const JOURNAL_DATA := {
-	"statue": {
-		"tag": "01    /    River bend",
-		"title": "The figure under the roots",
-		"body": "It isn't a carving... it's a person. Frozen in stone.",
-		"note": "How did I break free?\nLook closely at the cave where I woke up.",
-	},
-	"cave": {
-		"tag": "02    /    Starting cave  ·  Observation",
-		"title": "Mineral reaction on petrified stone",
-		"body": "The water seeping from the cave ceiling slowly reacts with the petrified mineral shell, dissolving the stone over centuries.",
-		"note": "To test what this water really does—or survive out here in the valley—I will need basic tools and a fire first.",
-	},
-	"night": {
-		"tag": "03    /    First Night  ·  Survival",
-		"title": "Shelter and fire",
-		"body": "With a timber lean-to shelter and a steady fire secured, the valley's chill is no longer fatal.",
-		"note": "Now that basic survival is handled, I am ready to test the cave's mineral water on the petrified statue.",
-	},
-}
-
 
 func place(parent: Control, node: Control, anchor: Vector2, offset: Vector2, extent: Vector2) -> void:
 	parent.add_child(node)
@@ -130,13 +99,13 @@ func _ready() -> void:
 	strip(thirst, -138, Color("6fa3ad"))
 
 	hint = label(root, "", 32, Vector2(.5, 1), Vector2(-450, -136), 900)
+	memory = label(root, "", 25, Vector2(.5, 1), Vector2(-610, -75), 1220, true, Color("e7dabe"))
 	thought = label(root, THOUGHT_STATUE, 30, Vector2(.5, 1), Vector2(-600, -168), 1200, true, PAPER, 88.0)
 	receipt = label(root, "", 28, Vector2(0, 1), Vector2(82, -236), 680, false)
 	action = label(root, "", 26, Vector2(.5, .5), Vector2(-350, 31), 700)
 	place_hint = label(root, "E / Left Click  ·  Place       |       Esc / Right Click  ·  Cancel", 26, Vector2(.5, 1), Vector2(-480, -136), 960)
 	place_hint.hide()
 
-	_build_journal()
 	_build_crafting_menu()
 
 	fade_overlay.color = Color(0, 0, 0, 0.0)
@@ -145,52 +114,6 @@ func _ready() -> void:
 	root.add_child(fade_overlay)
 
 	reset()
-
-
-func _build_journal() -> void:
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("1c231fee")
-	panel.border_color = Color("b39f76")
-	panel.border_width_top = 3
-	panel.border_width_bottom = 1
-	panel.shadow_size = 25
-	panel.shadow_color = Color(0, 0, 0, .38)
-	book.add_theme_stylebox_override("panel", panel)
-	place(root, book, Vector2(.5, .5), Vector2(-427, -254), Vector2(854, 508))
-	book.mouse_filter = Control.MOUSE_FILTER_STOP
-
-	label(book, "F I E L D    J O U R N A L", 22, Vector2.ZERO, Vector2(58, 42), 505, false, Color("d4bb87"))
-	_book_page_lbl = label(book, "01    /    River bend", 20, Vector2.ZERO, Vector2(460, 42), 338, false, PAPER)
-	_book_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_book_title_lbl = label(book, "", 41, Vector2.ZERO, Vector2(58, 110), 740, false, PAPER, 56.0)
-	_book_body_lbl = label(book, "", 25, Vector2.ZERO, Vector2(58, 186), 740, false, PAPER, 96.0)
-	_book_note_lbl = label(book, "", 27, Vector2.ZERO, Vector2(58, 294), 740, false, Color("d5dcb5"), 108.0)
-
-	label(book, "J  ·  Close", 21, Vector2.ZERO, Vector2(58, 434), 220, false)
-
-	_book_prev_btn = _make_book_btn("<  Prev", Vector2(560, 428), Vector2(105, 36))
-	_book_prev_btn.pressed.connect(func() -> void: turn_page(-1))
-	_book_next_btn = _make_book_btn("Next  >", Vector2(685, 428), Vector2(105, 36))
-	_book_next_btn.pressed.connect(func() -> void: turn_page(1))
-
-
-func _make_book_btn(txt: String, pos: Vector2, ext: Vector2) -> Button:
-	var btn := Button.new()
-	btn.text = txt
-	btn.position = pos
-	btn.size = ext
-	btn.add_theme_font_override("font", preload("res://assets/fonts/IBMPlexSans.ttf"))
-	btn.add_theme_font_size_override("font_size", 18)
-	btn.add_theme_color_override("font_color", Color("d4bb87"))
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("2a332dd8")
-	sb.border_color = Color("8c7b58")
-	sb.set_border_width_all(1)
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_stylebox_override("hover", sb)
-	btn.add_theme_stylebox_override("pressed", sb)
-	book.add_child(btn)
-	return btn
 
 
 func _build_crafting_menu() -> void:
@@ -278,39 +201,9 @@ func refresh_crafting(inv: InventoryComponent) -> void:
 		btn.add_theme_color_override("font_disabled_color", Color("75654f"))
 
 
-func unlock_journal_entry(entry_id: String) -> void:
-	if not JOURNAL_DATA.has(entry_id):
-		return
-	if not _unlocked_entries.has(entry_id):
-		_unlocked_entries.append(entry_id)
-	_page_idx = _unlocked_entries.find(entry_id)
-	_refresh_journal_page()
-
-
-func get_unlocked_entries() -> Array[String]:
-	return _unlocked_entries.duplicate()
-
-
-func turn_page(delta: int) -> void:
-	if _unlocked_entries.size() <= 1:
-		return
-	_page_idx = posmod(_page_idx + delta, _unlocked_entries.size())
-	_refresh_journal_page()
-
-
-func _refresh_journal_page() -> void:
-	if _unlocked_entries.is_empty():
-		return
-	_page_idx = clampi(_page_idx, 0, _unlocked_entries.size() - 1)
-	var key: String = _unlocked_entries[_page_idx]
-	var data: Dictionary = JOURNAL_DATA[key]
-	_book_page_lbl.text = data["tag"]
-	_book_title_lbl.text = data["title"]
-	_book_body_lbl.text = data["body"]
-	_book_note_lbl.text = data["note"]
-	var multi: bool = _unlocked_entries.size() > 1
-	_book_prev_btn.visible = multi
-	_book_next_btn.visible = multi
+func remember(text: String) -> void:
+	memory.text = text
+	memory_time = 4.0
 
 
 func show_thought(text: String, duration: float = 5.2) -> void:
@@ -324,16 +217,15 @@ func set_place_hint_name(item_title: String) -> void:
 
 
 func reset() -> void:
-	book.hide()
 	craft_panel.hide()
 	place_hint.hide()
 	underwater_overlay.color.a = 0.0
 	fade_overlay.color.a = 0.0
-	_unlocked_entries.clear()
-	_page_idx = 0
 	for elem: Control in [health, stamina, hunger, thirst, thought, hint, dot, receipt, action]:
 		elem.modulate.a = 0
 	notice_time = 0
+	memory_time = 0.0
+	memory.modulate.a = 0.0
 	thought_time = 0
 	hp_time = 0
 	energy_time = 0
@@ -351,6 +243,8 @@ func tick(stats: PlayerStats, dt: float, underwater: bool = false) -> void:
 	hunger_time -= dt
 	thirst_time -= dt
 	notice_time -= dt
+	memory_time -= dt
+	fade(memory, memory_time > 0.0, dt, 3.2)
 	thought_time -= dt
 	if stats.health < stats.max_health:
 		hp_time = 4

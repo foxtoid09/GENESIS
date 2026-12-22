@@ -6,7 +6,7 @@ var rock := StandardMaterial3D.new()
 var moss := StandardMaterial3D.new()
 var earth := StandardMaterial3D.new()
 var water := ShaderMaterial.new()
-var cascade_mat := StandardMaterial3D.new()
+var cascade_mat: ShaderMaterial
 var stones: Array[Mesh] = []
 var sky_light := DirectionalLight3D.new()
 var backlight := DirectionalLight3D.new()
@@ -24,6 +24,7 @@ var _vine_stems: Array[Transform3D] = []
 var _vine_leaves: Array[Transform3D] = []
 var _grass_chunks: Array[MultiMeshInstance3D] = []
 var _foliage_shader: Shader = preload("res://shaders/foliage_cutout.gdshader")
+var bend: Vector3
 var _butterflies_active: bool = true
 var _last_dusk_t: float = -1.0
 var _last_morning_t: float = -1.0
@@ -370,12 +371,9 @@ func _river() -> void:
 	plane.size = Vector2(127,26)
 	item(self,plane,Vector3(0,0,-33),water,false)
 
-	cascade_mat.albedo_color = Color(0.06, 0.21, 0.18, 0.84)
-	cascade_mat.roughness = 0.18
-	cascade_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	cascade_mat.normal_enabled = true
-	cascade_mat.normal_texture = preload("res://assets/textures/water_normal.png")
-	cascade_mat.uv1_scale = Vector3(2.5, 2.5, 1.0)
+	cascade_mat = water.duplicate() as ShaderMaterial
+	cascade_mat.set_shader_parameter("cascade", true)
+	cascade_mat.render_priority = 1
 
 	var foam := ShaderMaterial.new()
 	foam.shader = preload("res://awakening/Falls.gdshader")
@@ -671,8 +669,9 @@ func update_lod(player_pos: Vector3) -> void:
 	for shaft: SpotLight3D in shafts:
 		if shaft.visible != near_cave:
 			shaft.visible = near_cave
-	env.volumetric_fog_enabled = (SettingsManager.fog_quality >= 2) or (SettingsManager.fog_quality >= 1 and near_cave and not _underwater)
-	var show_bfly: bool = player_pos.z > -28.0
+	var near_bend: bool = player_pos.distance_squared_to(bend) < 100.0
+	env.volumetric_fog_enabled = (SettingsManager.fog_quality >= 2) or (SettingsManager.fog_quality >= 1 and (near_cave or near_bend) and not _underwater)
+	var show_bfly: bool = player_pos.z > -28.0 or near_bend
 	if _butterflies_active != show_bfly:
 		_butterflies_active = show_bfly
 		for i: int in range(9, wings.size()):
@@ -730,6 +729,8 @@ func animate(t: float, _player_pos: Vector3 = Vector3.ZERO) -> void:
 		if i<9:
 			node.position = Vector3(fposmod((t-26)*4+i*2.41+47,120)-60,24+i%3+sin(i+t*.64),-35-i*1.65)
 			node.scale = Vector3.ONE*1.81
+		elif i >= 23:
+			node.position = bend + Vector3(-1.1 + 1.25*sin(t*.62+i*2), 1.38+.57*sin(t*1.4+i), .65+1.05*cos(i*3+t*.74))
 		else:
 			node.position = Vector3(5*sin(t*.33+i*4),8.75+.66*sin(t*1.77+i),-5+2*sin(i+t*.71))
 		for j: int in 2:

@@ -22,7 +22,7 @@ func _shot(id: String) -> void:
 	await RenderingServer.frame_post_draw
 	var img: Image = get_viewport().get_texture().get_image()
 	if img:
-		var abs_dir: String = ProjectSettings.globalize_path(OUT_DIR)
+		var abs_dir: String = ProjectSettings.globalize_path("user://polish/" if "--polish" in OS.get_cmdline_user_args() else OUT_DIR)
 		DirAccess.make_dir_recursive_absolute(abs_dir)
 		img.save_png(abs_dir.path_join(id + ".png"))
 	print("M3_SHOT ", id)
@@ -70,8 +70,6 @@ func _run() -> void:
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	game = preload("res://awakening/Awakening.tscn").instantiate()
 	get_tree().root.add_child(game)
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player = game.get_node("Body")
 	await _wait(0.3)
 	game.finish()
@@ -107,19 +105,18 @@ func _run() -> void:
 	assert(player._current_target == player.trail.cave_clue_target)
 	await _press(KEY_E)
 	await _wait(1.2)
-	assert(player.cave_clue_inspected and player.journal_unlocked)
+	assert(player.cave_clue_inspected and player.crafting_unlocked)
 	assert(player.hud.thought.text.contains("dripping on me for centuries"))
 	await _shot("m3_02_cave_thought")
 
-	await _press(KEY_J)
-	await _wait(0.25)
-	assert(player.hud.book.visible)
-	assert(player.hud._book_title_lbl.text.contains("Mineral reaction"))
-	await _shot("m3_03_journal_cave")
-	await _press(KEY_J)
-	await _wait(0.15)
-	assert(not player.hud.book.visible)
-	print("CHECK cave_clue_and_journal OK")
+	await _press(KEY_H)
+	await _wait(0.4)
+	assert(not player.is_ui_open() and player.hud.memory.visible)
+	assert(player.hud.memory.text.contains("hatchet"))
+	await _shot("m3_03_remember_tools")
+	await _wait(4.1)
+	assert(player.hud.memory.modulate.a < 0.01)
+	print("CHECK cave_clue_and_remember OK")
 
 	# 4. Minimal Primitive Crafting Menu (C) -> Craft Stone Hatchet
 	await _press(KEY_C)

@@ -155,7 +155,6 @@ static func save_game(root: Node, slot_name: String = "autosave") -> bool:
 		},
 		"flags": {
 			"explored": player.explored,
-			"journal_unlocked": player.journal_unlocked,
 			"statue_inspected": player.statue_inspected,
 			"cave_clue_inspected": player.cave_clue_inspected,
 			"crafting_unlocked": player.crafting_unlocked,
@@ -166,7 +165,6 @@ static func save_game(root: Node, slot_name: String = "autosave") -> bool:
 			"dusk_progress": player.dusk_progress,
 			"dusk_target_override": player.dusk_target_override,
 			"played_voices": player.narrator.played_voices.duplicate(),
-			"unlocked_entries": player.hud.get_unlocked_entries(),
 		},
 		"inventory": player.inventory.serialize(),
 		"structures": structures,
@@ -237,7 +235,6 @@ static func apply_loaded_state(root: Node, data: Dictionary) -> bool:
 
 	var flags: Dictionary = data.get("flags", {})
 	player.explored = bool(flags.get("explored", true))
-	player.journal_unlocked = bool(flags.get("journal_unlocked", false))
 	player.statue_inspected = bool(flags.get("statue_inspected", false))
 	player.cave_clue_inspected = bool(flags.get("cave_clue_inspected", false))
 	player.crafting_unlocked = bool(flags.get("crafting_unlocked", false))
@@ -253,9 +250,6 @@ static func apply_loaded_state(root: Node, data: Dictionary) -> bool:
 		player.narrator.played_voices.append(str(v_id))
 
 	player.hud.reset()
-	for entry_id: Variant in flags.get("unlocked_entries", []):
-		player.hud.unlock_journal_entry(str(entry_id))
-
 	player.inventory.deserialize(data.get("inventory", {}))
 
 	# Restore pickups & choppable trees & loose logs

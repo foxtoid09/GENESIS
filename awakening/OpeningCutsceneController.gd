@@ -48,8 +48,7 @@ func _cleanup_cutscene_nodes() -> void:
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	if not ("--no-focus" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	body.sync_cursor()
 	body.position.y = valley.ground(0,0)+.04
 	var stream := TerrainStream.new()
 	stream.player = body
@@ -216,6 +215,8 @@ func _process(dt: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if get_tree().paused or body.pause_menu.visible:
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F6 and not get_tree().paused:
 			replay()
@@ -225,4 +226,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not body.handle_escape():
 				body.toggle_pause()
 	if event is InputEventMouseButton and event.pressed and not get_tree().paused and not body.is_ui_open() and not ("--no-focus" in OS.get_cmdline_user_args()):
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		body.sync_cursor()

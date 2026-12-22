@@ -113,6 +113,6 @@ Run `python tools/awakening_sound.py` to regenerate `awakening/drip.wav`, `awake
 
 Run `blender --background --python tools/generate_primitive_tools.py` to regenerate `assets/models/lean_to_shelter.glb` alongside `stone_hatchet.glb` and `wood_log.glb`.
 
-Run `python tools/generate_voice.py` to regenerate the six pre-rendered 24 kHz mono `.wav` lines (`voice_awakening.wav`, `voice_statue.wav`, `voice_cave.wav`, `voice_campfire.wav`, `voice_shelter.wav`, `voice_morning.wav`) in `awakening/voice/` (neural `edge-tts` build-time synthesis with offline Windows SAPI fallback; runtime stays 100% offline).
+Run `python tools/generate_voice.py` to regenerate ten pre-rendered 24 kHz mono WAV lines in `awakening/voice/`. The four new files are `voice_nudge_bend.wav`, `voice_nudge_return.wav`, `voice_nudge_tools.wav` and `voice_nudge_dusk.wav`. They use the original Andrew Multilingual Neural voice at −10% rate and −2 Hz pitch. The generator uses edge-tts at build time with a Windows speech fallback. Playback is entirely offline. The cave reuses `drip.wav` on a spatial player.
 
 Run `python tools/awakening_sound.py` to regenerate `awakening/swim_stroke.wav`, `awakening/submerge.wav`, `awakening/resurface.wav`, `awakening/water_drink.wav`, and `awakening/night_dawn.wav`.

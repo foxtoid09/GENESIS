@@ -151,7 +151,14 @@ func _make_btn(parent: Control, text: String, pos: Vector2, ext: Vector2) -> But
 	return btn
 
 
+func _input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("pause"):
+		get_viewport().set_input_as_handled()
+		resumed.emit()
+
+
 func open_menu() -> void:
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_show_main()
 	show()
 

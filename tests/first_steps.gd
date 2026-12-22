@@ -52,8 +52,6 @@ func _run() -> void:
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
 	game = preload("res://awakening/Awakening.tscn").instantiate()
 	get_tree().root.add_child(game)
-	if DisplayServer.get_name() != "headless":
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	player = game.get_node("Body")
 	await _wait(.35)
 	assert(not player.active)
@@ -62,7 +60,7 @@ func _run() -> void:
 	await _shot("start")
 	assert(player.active and not player.explored and player.hud.stamina.modulate.a==0 and player.hud.health.modulate.a==0 and player.hud.dot.modulate.a==0)
 	await _press(KEY_J)
-	assert(not player.hud.book.visible)
+	assert(not player.is_ui_open())
 	# Even a direct look at a nearby pickup must leave the first walk clear.
 	var first: Interactable = player.trail.pickups[0]
 	var start_pose: Transform3D = player.transform
@@ -111,6 +109,16 @@ func _run() -> void:
 	await _wait(1.42)
 	assert(herd.state==2 and origin.distance_to(herd.node.position)>1)
 	await _shot("retreat")
+	await get_tree().physics_frame
+	for frame: int in 30:
+		var start: Vector3 = herd.node.position
+		var heading: float = herd.node.rotation.y
+		await get_tree().physics_frame
+		var motion: Vector3 = herd.node.position - start
+		var yaw: float = herd.node.rotation.y
+		assert(absf(angle_difference(heading,yaw)) <= 2.66 / Engine.physics_ticks_per_second)
+		assert(absf(motion.x*cos(yaw) - motion.z*sin(yaw)) < .001)
+		assert(is_equal_approx(herd.anim.speed_scale, motion.length() * Engine.physics_ticks_per_second / 1.86))
 	for i: int in 4:
 		var area: Interactable = player.trail.pickups[i]
 		var p: Vector3 = area.global_position
@@ -153,16 +161,14 @@ func _run() -> void:
 	Input.parse_input_event(release)
 	await _wait(2.35)
 	await _shot("thought")
-	assert(not player.journal_unlocked)
+	assert(not player.statue_inspected)
 	await _wait(4.62)
 	await _shot("hint")
 	assert(player.hud.health.modulate.a==0 and player.hud.stamina.modulate.a==0)
-	assert(player.journal_unlocked)
-	await _press(KEY_J)
-	await _wait(.3)
-	await _shot("journal")
-	assert(player.hud.book.visible)
-	await _press(KEY_ESCAPE)
-	assert(not player.hud.book.visible)
+	assert(player.statue_inspected)
+	await _press(KEY_H)
+	await _wait(.4)
+	assert(player.hud.memory.text.contains("cave") and not player.is_ui_open())
+	await _shot("remember")
 	print("FIRST STEPS PASS")
 	get_tree().quit()

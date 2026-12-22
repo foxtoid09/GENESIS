@@ -1,16 +1,21 @@
 # GENESIS scientific survival roadmap
 
+## Before Milestone 5
+
+- [x] Replace journal pages with timed, subtitled voice guidance and H reminders. Add light and butterflies at the bend and directional drip audio in the cave.
+- [x] Blend cascade edges into the river, smooth swimming transitions, guard pause cursor ownership and align deer movement to their heading and terrain.
+
 ## Nature pivot — Milestone 4
 
 - [x] Replace silent internal thoughts with pre-rendered offline spoken first-person narration (`VoiceNarrator.gd`) with ambient ducking and subtitles.
 - [x] Add lightweight river physics (shallow wading drag/ripples, deep-water buoyancy swimming, underwater tint + audio low-pass muffling, and river drinking).
-- [x] Add craftable `Lean-To Shelter` (`4 Wood Logs + 2 Vines + 2 Dry Sticks`), rest-until-morning fade transition, morning narration, and Field Journal Entry 03 (`03 / First Night · Survival`).
+- [x] Add craftable `Lean-To Shelter` (`4 Wood Logs + 2 Vines + 2 Dry Sticks`), rest-until-morning fade transition, and morning narration.
 - [x] Add auto-fading minimal Hunger and Thirst bars (< 70% visibility) and wild-berry hunger restoration.
 - [x] Add parchment Pause Menu (`Esc`) and isolated JSON save/load system (`GenesisSave.gd` with 3 manual slots + autosave, `F5`/`F9`, and strict `user://saves/player/` vs `user://saves/qa_test/` separation).
 
 ## Nature pivot — Milestone 3
 
-- [x] Add the cave mineral drip clue on cracked carapace remnants and unlock Field Journal Entry 02.
+- [x] Add the cave mineral drip clue on cracked carapace remnants and explain the mineral reaction.
 - [x] Unlock a parchment Primitive Crafting menu (`C` / `Tab`) backed by `CraftingDatabase` & `ItemDatabase` for Stone Hatchet and Campfire.
 - [x] Equip the bare-hand Stone Hatchet (`1` or auto-equip), chop valley saplings to fell them into `Wood Log` pickups, and place/spark Campfires with flickering light, embers, smoke, and warmth recovery.
 - [x] Add natural sun progression toward golden sunset/dusk after crafting the first tool.
@@ -21,9 +26,9 @@
 - [x] Hand off to slow walking with surface-specific steps and no permanent HUD.
 - [x] Gate sprint, jump and the two vital strips by exploration and actual use.
 - [x] Reuse the inventory and interaction ray for four materials and reactive deer.
-- [x] Reveal the first journal entry after inspecting the single stone figure.
+- [x] Guide the player back to the cave after inspecting the stone figure.
 
-Player progress in this slice lasts for the current game session. Playtime depends on exploration. The earlier chapter roadmap remains on hold.
+Playtime depends on exploration. The earlier chapter roadmap remains on hold.
 
 ## Nature pivot — Milestone 1
 

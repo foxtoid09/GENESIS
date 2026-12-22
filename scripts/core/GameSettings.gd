@@ -16,7 +16,7 @@ const RESOLUTIONS: Array[Vector2i] = [
 const REBINDABLE_ACTIONS: Array[String] = [
 	"move_forward", "move_back", "move_left", "move_right",
 	"sprint", "crouch", "jump", "interact", "flashlight",
-	"reload", "echo_pulse", "inventory", "journal"
+	"reload", "echo_pulse", "inventory", "remember"
 ]
 
 # DISPLAY

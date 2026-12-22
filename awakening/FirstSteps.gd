@@ -18,7 +18,6 @@ var tool_rig: Node3D = null
 var active: bool = false
 var explored: bool = false
 var exhausted: bool = false
-var journal_unlocked: bool = false
 var statue_inspected: bool = false
 var cave_clue_inspected: bool = false
 var crafting_unlocked: bool = false
@@ -32,7 +31,6 @@ var morning_tint: float = 0.0
 var elapsed_walk: float = 0
 var move_hint: float = 0
 var inspection: float = -1
-var journal_hint: float = 0
 var craft_hint: float = 0
 
 var is_wading: bool = false
@@ -228,11 +226,9 @@ func suspend() -> void:
 	trail.visible = false
 	inspection = -1
 	move_hint = 0
-	journal_hint = 0
 	craft_hint = 0
 	statue_inspected = false
 	cave_clue_inspected = false
-	journal_unlocked = false
 	crafting_unlocked = false
 	first_tool_crafted = false
 	shelter_built = false
@@ -283,14 +279,7 @@ func begin_walk() -> void:
 
 
 func is_ui_open() -> bool:
-	return hud.book.visible or hud.craft_panel.visible or pause_menu.visible
-
-
-func close_book() -> bool:
-	if not hud.book.visible:
-		return false
-	hud.book.hide()
-	return true
+	return hud.craft_panel.visible or pause_menu.visible
 
 
 func handle_escape() -> bool:
@@ -303,22 +292,33 @@ func handle_escape() -> bool:
 	if hud.craft_panel.visible:
 		_close_crafting()
 		return true
-	return close_book()
+	return false
+
+
+func _can_capture_mouse() -> bool:
+	return not get_tree().paused and not is_ui_open() and not ("--no-focus" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
+
+
+func sync_cursor() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if _can_capture_mouse():
+		Input.set_mouse_mode(Input.MOUSE_MODE_CAPTURED)
+	else:
+		Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
 func toggle_pause(force_state: Variant = null) -> void:
 	if not active or _is_resting:
 		return
 	var next_paused: bool = (not get_tree().paused) if force_state == null else bool(force_state)
-	get_tree().paused = next_paused
 	if next_paused:
 		pause_menu.open_menu()
-		if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		get_tree().paused = true
 	else:
 		pause_menu.hide()
-		if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		get_tree().paused = false
+		sync_cursor()
 
 
 func _on_pause_save(slot_name: String) -> void:
@@ -343,8 +343,6 @@ func _on_new_awakening() -> void:
 
 
 func _open_crafting() -> void:
-	if hud.book.visible:
-		hud.book.hide()
 	if _placing_kind != "":
 		_cancel_placement()
 	hud.refresh_crafting(inventory)
@@ -355,14 +353,12 @@ func _open_crafting() -> void:
 	hud.thought_time = 0
 	hud.thought.modulate.a = 0
 	craft_hint = 0
-	if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	sync_cursor()
 
 
 func _close_crafting() -> void:
 	hud.craft_panel.hide()
-	if DisplayServer.get_name() != "headless" and not ("--no-focus" in OS.get_cmdline_user_args()):
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	sync_cursor()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -386,27 +382,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					hud.receipt.modulate.a = 0
 			return
 
-	if event.is_action_pressed("journal") and journal_unlocked and (hud.book.visible or (is_on_floor() and not hud.craft_panel.visible)):
-		if hud.book.visible:
-			hud.book.hide()
-		else:
-			if _placing_kind != "":
-				_cancel_placement()
-			hud.book.show()
-			hud.hint.modulate.a = 0
-			hud.action.modulate.a = 0
-			hud.dot.modulate.a = 0
-			hud.receipt.modulate.a = 0
-			focus_delay = 0
-			journal_hint = 0
-		return
-
-	if hud.book.visible:
-		if event is InputEventKey and event.pressed and not event.echo:
-			if event.keycode in [KEY_LEFT, KEY_A]:
-				hud.turn_page(-1)
-			elif event.keycode in [KEY_RIGHT, KEY_D]:
-				hud.turn_page(1)
+	if event.is_action_pressed("remember") and not is_ui_open() and inspection < 0:
+		hud.remember(_goal())
 		return
 
 	if explored and crafting_unlocked and inspection < 0:
@@ -513,8 +490,7 @@ func inspect() -> void:
 	if not active or inspection >= 0:
 		return
 	if statue_inspected:
-		hud.unlock_journal_entry("statue")
-		hud.book.show()
+		hud.remember(_goal())
 		return
 	inspection = 0
 	_statue_voice_played = false
@@ -532,15 +508,11 @@ func inspect_cave_clue() -> void:
 	drip_sfx.play()
 	if not cave_clue_inspected:
 		cave_clue_inspected = true
-		journal_unlocked = true
-		hud.unlock_journal_entry("cave")
 		narrator.play_line("cave", hud)
-		journal_hint = 6.2
 		_check_crafting_unlock(true)
 		GenesisSave.save_game(get_parent(), "autosave")
 	else:
-		hud.unlock_journal_entry("cave")
-		hud.book.show()
+		hud.remember(_goal())
 
 
 func _on_craft_requested(recipe: RecipeDef) -> void:
@@ -627,8 +599,6 @@ func _confirm_placement() -> void:
 	if kind == "lean_to_shelter":
 		spawn_shelter_at(pos, yaw)
 		shelter_built = true
-		journal_unlocked = true
-		hud.unlock_journal_entry("night")
 		narrator.play_line("shelter", hud)
 		hud.receipt.text = "+ Lean-To Shelter built     ·     E  Rest"
 	else:
@@ -700,8 +670,6 @@ func _rest_until_morning() -> void:
 
 	day_count += 1
 	first_night_survived = true
-	journal_unlocked = true
-	hud.unlock_journal_entry("night")
 	dusk_progress = 0.0
 	dusk_target_override = 0.0
 	morning_tint = 1.0
@@ -751,14 +719,11 @@ func _study(dt: float) -> void:
 	if inspection >= 6:
 		inspection = -1
 		statue_inspected = true
-		journal_unlocked = true
-		hud.unlock_journal_entry("statue")
-		journal_hint = 5.5
 		GenesisSave.save_game(get_parent(), "autosave")
 
 
 func _play_footstep() -> void:
-	var in_water: bool = absf(position.x) < 63.0 and absf(position.z + 33.0) < 13.0 and position.y < 0.04
+	var in_water: bool = is_wading or is_swimming
 	surface = "water" if in_water else ("stone" if position.z > -5.6 and absf(position.x) < 6.0 else "grass")
 	footstep_player.stream = tracks[surface]
 	footstep_player.pitch_scale = randf_range(.87, 1.09)
@@ -771,9 +736,11 @@ func _play_footstep() -> void:
 func _update_water_state(dt: float) -> void:
 	var in_river: bool = absf(position.x) < 62.0 and absf(position.z + 33.0) < 12.5
 	water_depth = maxf(0.0, WATER_Y - position.y) if in_river else 0.0
-	is_wading = water_depth > 0.05 and water_depth < 0.85
-	is_swimming = water_depth >= 0.85
-	var now_underwater: bool = in_river and camera.global_position.y < -0.04
+	# Separate entry and exit depths prevent ripples and foot bob from toggling modes.
+	is_swimming = water_depth > (0.71 if is_swimming else 0.91)
+	is_wading = not is_swimming and water_depth > (0.025 if is_wading else 0.075)
+	var eye: float = camera.global_position.y - WATER_Y
+	var now_underwater: bool = in_river and eye < (0.055 if is_underwater else -0.065)
 	if now_underwater != is_underwater:
 		is_underwater = now_underwater
 		trail.valley.set_underwater(is_underwater)
@@ -790,35 +757,39 @@ func _update_water_state(dt: float) -> void:
 
 func _handle_swimming(dt: float) -> void:
 	var input_vec: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var forward: Vector3 = -global_transform.basis.z
-	var right: Vector3 = global_transform.basis.x
-	var move_dir: Vector3 = right * input_vec.x + forward * -input_vec.y
-	move_dir.y = 0.0
-	if move_dir.length_squared() > 0.001:
-		move_dir = move_dir.normalized()
-
+	var forward: Vector3 = -camera.global_basis.z if is_underwater else -global_basis.z
+	var direction: Vector3 = global_basis.x * input_vec.x - forward * input_vec.y
 	var sprint_want: bool = Input.is_action_pressed("sprint") and input_vec.y < -0.1 and stats.can_sprint() and not exhausted
 	sprinting = sprint_want
-	var spd: float = 4.65 if sprint_want else 3.05
-	var target_vel: Vector3 = move_dir * spd
-	velocity.x = lerpf(velocity.x, target_vel.x, clampf(dt * 5.2, 0.0, 1.0))
-	velocity.z = lerpf(velocity.z, target_vel.z, clampf(dt * 5.2, 0.0, 1.0))
+	var speed: float = 4.65 if sprint_want else 3.05
+	var target: Vector3 = direction * speed
+	var current: float = (1.0 - smoothstep(1.5, 6.8, absf(position.x - 4.6))) * smoothstep(33.0, 41.0, -position.z)
+	target.z += current * 0.58
+	var response: float = 1.0 - exp(-7.5 * dt)
+	velocity.x = lerpf(velocity.x, target.x, response)
+	velocity.z = lerpf(velocity.z, target.z, response)
 
 	_swim_bob_t += dt * 2.2
-	var float_y: float = -1.08 + sin(_swim_bob_t) * 0.045
-	var vy_target: float = clampf((float_y - position.y) * 1.45, -1.2, 0.85)
-	if Input.is_action_pressed("jump"):
-		vy_target = 2.65
-	elif Input.is_action_pressed("crouch"):
-		vy_target = -2.45
-	velocity.y = lerpf(velocity.y, vy_target, clampf(dt * 5.0, 0.0, 1.0))
-
+	var float_y: float = WATER_Y - 1.12 + sin(_swim_bob_t) * 0.038
+	var stroke: float = Input.get_axis("crouch", "jump")
+	if is_zero_approx(stroke) and is_underwater:
+		stroke = direction.y
+	# A damped spring supports the body. Reduce lift during a deliberate dive.
+	var lift: float = (float_y - position.y) * 15.0
+	if stroke < 0.0:
+		lift *= 1.0 - absf(stroke)
+	elif stroke > 0.0:
+		stroke *= smoothstep(0.96, 1.46, water_depth)
+	velocity.y += (lift + 18.0 * stroke - 7.6 * velocity.y) * dt
+	# Ease up the bank before the capsule contacts it. Collision owns the final height.
+	if input_vec.length_squared() > 0.01 and stroke >= 0.0:
+		var ahead: Vector3 = position + Vector3(direction.x, 0, direction.z) * 0.57
+		var rise: float = trail._floor(ahead.x, ahead.z).y - position.y
+		if rise > 0.0:
+			velocity.y = maxf(velocity.y, minf(rise * 6.0, 1.8))
+	_last_air_vy = 0.0
+	_was_on_floor = false
 	move_and_slide()
-	var floor_min: float = trail.valley.ground(position.x, position.z) + 0.04
-	if position.y < floor_min:
-		position.y = floor_min
-		if velocity.y < 0.0:
-			velocity.y = 0.0
 
 	var horiz: float = Vector2(velocity.x, velocity.z).length()
 	if horiz > 0.5:
@@ -848,6 +819,35 @@ func _check_water_look() -> void:
 		_looking_at_water = true
 
 
+func _stage() -> String:
+	if dusk_progress >= 0.55 and not shelter_built:
+		return "nudge_dusk"
+	if cave_clue_inspected and not first_tool_crafted:
+		return "nudge_tools"
+	if not statue_inspected:
+		return "nudge_bend"
+	if not cave_clue_inspected:
+		return "nudge_return"
+	return ""
+
+
+func _goal() -> String:
+	match _stage():
+		"nudge_bend": return "Something down by the river bend caught my eye."
+		"nudge_return": return "How did I break free? I should check the cave where I woke up."
+		"nudge_tools": return "I need a stone hatchet and a campfire."
+		"nudge_dusk": return "I need a lean-to before nightfall."
+	if first_night_survived:
+		return "Could the cave water free the person under the roots?"
+	if campfires.is_empty():
+		return "I should build a campfire."
+	if not _has_lit_campfire():
+		return "I should light the campfire."
+	if not shelter_built:
+		return "I need a lean-to before nightfall."
+	return "I can rest in the shelter until morning."
+
+
 func _physics_process(dt: float) -> void:
 	if not active or _is_resting:
 		return
@@ -866,6 +866,8 @@ func _physics_process(dt: float) -> void:
 	if position.y < -80:
 		_respawn()
 
+	if inspection < 0 and _placing_kind == "":
+		narrator.guide(_stage(), dt, hud)
 	_update_water_state(dt)
 	_looking_at_tree = false
 	_looking_at_water = false
@@ -926,11 +928,10 @@ func _physics_process(dt: float) -> void:
 		exhausted = false
 
 	move_hint -= dt
-	journal_hint -= dt
 	craft_hint -= dt
 	hud.tick(stats, dt, is_underwater)
 
-	var focus: bool = (_current_target != null or _looking_at_tree or _looking_at_water) and inspection < 0 and journal_hint <= 0 and _placing_kind == ""
+	var focus: bool = (_current_target != null or _looking_at_tree or _looking_at_water) and inspection < 0 and _placing_kind == ""
 	hud.fade(hud.dot, focus, dt, 7)
 	if _current_target:
 		hud.action.text = _current_target.prompt_text
@@ -944,11 +945,9 @@ func _physics_process(dt: float) -> void:
 	var show_thought: bool = hud.thought_time > 0 or (inspection > .86 and inspection < 5.24)
 	hud.fade(hud.thought, show_thought, dt, 1.55)
 
-	if journal_hint > 0 and hud.thought_time <= 0:
-		hud.hint.text = "J  —  Field Journal"
-	elif craft_hint > 0 and hud.thought_time <= 0:
+	if craft_hint > 0 and hud.thought_time <= 0:
 		hud.hint.text = "C  —  Craft"
 	else:
 		hud.hint.text = "Shift to sprint  ·  Space to jump"
-	var show_hint: bool = (move_hint > 0 and hud.notice_time <= 0) or (journal_hint > 0) or (craft_hint > 0)
+	var show_hint: bool = (move_hint > 0 and hud.notice_time <= 0) or (craft_hint > 0)
 	hud.fade(hud.hint, show_hint and not show_thought and _placing_kind == "", dt, 1.8)

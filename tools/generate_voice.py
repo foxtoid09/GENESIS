@@ -17,6 +17,11 @@ RATE = "-10%"
 PITCH = "-2Hz"
 
 LINES = {
+    "voice_nudge_bend": "There's something unusual down by the river bend...",
+    "voice_nudge_return": "How did I break free? Maybe the cave where I woke up holds a clue.",
+    "voice_nudge_tools": "I'll need basic tools and fire before night settles in.",
+    "voice_nudge_dusk": "It's getting dark fast... I should build a shelter to make it through the night.",
+
     "voice_awakening": "Everything is so quiet. How long was I in there?",
     "voice_statue": "It isn't a carving... it's a person. Frozen in stone.",
     "voice_cave": "This water... it's been dripping on me for centuries. It's what dissolved the stone.",
@@ -81,7 +86,7 @@ async def main() -> None:
         used_edge = False
         if edge_ok:
             try:
-                await asyncio.wait_for(_synth_edge(key, text, mp3_path), timeout=7.0)
+                await asyncio.wait_for(_synth_edge(key, text, mp3_path), timeout=25.0)
                 _to_wav(mp3_path, wav_path)
                 mp3_path.unlink(missing_ok=True)
                 print(f"Generated neural voice: {wav_path.name}")
