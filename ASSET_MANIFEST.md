@@ -113,6 +113,12 @@ Run `python tools/awakening_sound.py` to regenerate `awakening/drip.wav`, `awake
 
 Run `blender --background --python tools/generate_primitive_tools.py` to regenerate `assets/models/lean_to_shelter.glb` alongside `stone_hatchet.glb` and `wood_log.glb`.
 
-Run `python tools/generate_voice.py` to regenerate ten pre-rendered 24 kHz mono WAV lines in `awakening/voice/`. The four new files are `voice_nudge_bend.wav`, `voice_nudge_return.wav`, `voice_nudge_tools.wav` and `voice_nudge_dusk.wav`. They use the original Andrew Multilingual Neural voice at −10% rate and −2 Hz pitch. The generator uses edge-tts at build time with a Windows speech fallback. Playback is entirely offline. The cave reuses `drip.wav` on a spatial player.
+Run `python tools/generate_voice.py` to regenerate nineteen pre-rendered 24 kHz mono WAV lines in `awakening/voice/`. The four new files are `voice_nudge_bend.wav`, `voice_nudge_return.wav`, `voice_nudge_tools.wav` and `voice_nudge_dusk.wav`. They use the original Andrew Multilingual Neural voice at −10% rate and −2 Hz pitch. The generator uses edge-tts at build time with a Windows speech fallback. Playback is entirely offline. The cave reuses `drip.wav` on a spatial player.
 
 Run `python tools/awakening_sound.py` to regenerate `awakening/swim_stroke.wav`, `awakening/submerge.wav`, `awakening/resurface.wav`, `awakening/water_drink.wav`, and `awakening/night_dawn.wav`.
+
+## Haven and the first revival
+
+Survivor.gd reuses the CC0-based npc_nara.glb and npc_silas.glb skins, equipment and animations documented above. Runtime bone poses and attachments distinguish Mira and Kael. Petrified.gdshader blends the mineral noise into the original garment textures. The crossing, resin and rack use the existing fallen log, oak, exposed root, bark and stone resources. No online assets are loaded at runtime.
+
+Run `python tools/haven_sound.py` to reproduce pour, fracture, scree, chill and gasp WAV files. `tools/generate_voice.py` adds nine 24 kHz mono speech clips. Andrew voices cold, botany, timber, brine, resin, heat and choice. Ava voices Mira and Brian voices Kael. The game ships the generated clips.

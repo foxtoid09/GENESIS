@@ -16,6 +16,26 @@ static func get_tree_for(npc_id: String) -> Dictionary:
 	return {}
 
 
+static func haven_tree(id: String) -> Dictionary:
+	var mira: bool = id == "mira"
+	var offer: String = "I'm Mira. I know these plants. Let me keep us fed." if mira else "Kael. I used to frame houses. Give me some timber and I'll build us a rack."
+	var answers: Array[Dictionary] = [
+		{"label": "Mineral water freed me. I warmed it with tree resin for you.", "next": "water"},
+		{"label": "You were stone. I only had enough to bring one person back.", "next": "alone"},
+	]
+	return {"nodes": {
+		"start": {"text": "That oak was a sapling yesterday. How long has it been?", "choices": [
+			{"label": "Centuries, I think. The forest grew over everything.", "next": "years"},
+			{"label": "I don't know. I only just woke up myself.", "next": "recent"},
+		]},
+		"years": {"text": "Centuries... All those people. How did we survive?", "choices": answers},
+		"recent": {"text": "Your hands are shaking too. What did you do to wake me?", "choices": answers},
+		"water": {"text": "I can still smell the resin. We should remember that tree.", "choices": [{"label": "We can search for more together.", "next": "camp"}]},
+		"alone": {"text": "Then someone else is still waiting. We can't forget them.", "choices": [{"label": "We won't. First we need a safe place.", "next": "camp"}]},
+		"camp": {"text": offer, "choices": [{"label": "Let's make a home here. We'll call it Haven.", "next": ""}]},
+	}}
+
+
 static func _elias_tree() -> Dictionary:
 	return {
 		"root": "start",

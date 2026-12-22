@@ -4,6 +4,7 @@ const ChoppableTreeScript := preload("res://awakening/ChoppableTree.gd")
 
 var player: PlayerController
 var valley: Node3D
+var haven := preload("res://awakening/Haven.gd").new()
 var statue: Node3D
 var statue_light := SpotLight3D.new()
 var drip := AudioStreamPlayer3D.new()
@@ -59,6 +60,8 @@ func _ready() -> void:
 
 	_figure()
 	_cave_clue()
+	add_child(haven)
+	haven.setup(self)
 	_spawn_choppables()
 
 
@@ -127,6 +130,10 @@ func _pickup(p: Vector3, id: String) -> void:
 			for i: int in 4:
 				valley.form(root, tip + Vector3(.044 * cos(i * 2.5), i * .022, .048 * sin(i * 2.5)), Vector3.ONE * .039, Color("c83946") if i % 2 else Color("852338"))
 
+	for detail: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		detail.visibility_range_end = 14 if id == "wild_berries" else 11
+		detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 
 func _leaves(parent: Node3D, p: Vector3, size: float) -> void:
 	for i: int in 3:
@@ -141,24 +148,6 @@ func _figure() -> void:
 	statue.position = _floor(15.1, -25.4)
 	statue.rotation.y = -1.09
 	add_child(statue)
-	var figure: Node3D = preload("res://assets/models/npc_nara.glb").instantiate()
-	statue.add_child(figure)
-	var rig: Skeleton3D = figure.find_children("*", "Skeleton3D", true, false)[0]
-	var pose: Dictionary = {"upperarm_r": Vector3(-86, -22, -17), "lowerarm_r": Vector3(-39, -17, -8), "hand_r": Vector3(-12, 0, 29), "head": Vector3(-9, -17, 7), "upperarm_l": Vector3(-21, 0, 23), "lowerarm_l": Vector3(-20, 0, 0)}
-	for bone: String in pose:
-		var index: int = rig.find_bone(bone)
-		if index >= 0:
-			rig.set_bone_pose_rotation(index, Quaternion.from_euler(pose[bone] * (PI / 180)))
-	for obj: MeshInstance3D in figure.find_children("*", "MeshInstance3D", true, false):
-		obj.material_override = mineral_mat
-	for j: int in 2:
-		var last := Vector3(.18, .08, .06)
-		for i: int in 22:
-			var p := Vector3(.165 * cos(i * .48 + j), .06 + i * .045, .16 * sin(i * .48 + j))
-			FieldModels.beam(statue, last, p, .013, stem).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if i % 4 == 1:
-				_leaves(statue, p, .19)
-			last = p
 	var tree: Node3D = preload("res://assets/models/tree_oak_ancient.glb").instantiate()
 	tree.position = _floor(16.8, -26.1) - Vector3.UP * .24
 	tree.scale = Vector3.ONE * 2.1
@@ -184,9 +173,6 @@ func _figure() -> void:
 	statue_light.light_volumetric_fog_energy = 165.0
 	statue_light.shadow_enabled = false
 	valley.bend = statue.position
-	var target: Interactable = _area(statue, 1.83, .45, "E  ·  Inspect")
-	target.interacted.connect(func(_actor: Node3D) -> void: player.inspect())
-	_solid(statue, Vector3(0, .85, 0), .31, 1.74)
 	_solid(tree, Vector3(0, 1, 0), .39, 3.8)
 
 
@@ -374,6 +360,13 @@ func _step_deer(animal: Dictionary, dt: float, check: bool) -> void:
 	var anim: AnimationPlayer = animal.anim
 	var pos: Vector3 = deer.position
 	var offset: Vector3 = player.position - pos
+	if check:
+		for fire: Node3D in player.campfires:
+			if fire.is_lit and pos.distance_squared_to(fire.position) < 14 and animal.state != 2:
+				animal.state = 2
+				animal.timer = 3.8
+				animal.sign = 1 if pos.x >= fire.position.x else -1
+				break
 	if animal.state == 0 and check and offset.length_squared() < 64.0:
 		animal.state = 1
 		animal.timer = 1.32

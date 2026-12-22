@@ -12,6 +12,7 @@ var config: SurvivalConfig = SurvivalConfig.new()
 
 var health: float = 100.0
 var max_health: float = 100.0
+var recovery_scale: float = 1.0
 var stamina: float = 100.0
 var max_stamina: float = 100.0
 var hunger: float = 100.0
@@ -74,7 +75,7 @@ func tick(delta: float, is_sprinting: bool, flashlight_on: bool) -> void:
 	elif _stamina_delay_timer > 0.0:
 		_stamina_delay_timer = maxf(0.0, _stamina_delay_timer - delta)
 	else:
-		stamina = minf(max_stamina, stamina + config.stamina_regen_per_sec * delta)
+		stamina = minf(max_stamina, stamina + config.stamina_regen_per_sec * recovery_scale * delta)
 
 	if flashlight_on:
 		var eng_eff := 1.0 - minf(0.4, float(levels.get("engineering", 0)) * 0.12)

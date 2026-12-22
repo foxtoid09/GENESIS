@@ -67,10 +67,10 @@ func setup(kind: String, tree_scale: float, rot_y: float, hits: int) -> void:
 	add_child(_chips)
 
 
-func apply_chop(attacker_pos: Vector3) -> void:
+func apply_chop(attacker_pos: Vector3, force: int = 1) -> void:
 	if is_felled:
 		return
-	hits_remaining -= 1
+	hits_remaining -= force
 	_chop_sfx.pitch_scale = randf_range(0.92, 1.08)
 	_chop_sfx.play()
 	_chips.restart()

@@ -218,7 +218,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if get_tree().paused or body.pause_menu.visible:
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode==KEY_F6 and not get_tree().paused:
+		if event.keycode==KEY_F6 and not get_tree().paused and not body.is_ui_open():
 			replay()
 		elif playing and event.keycode in [KEY_SPACE,KEY_ESCAPE]:
 			finish()

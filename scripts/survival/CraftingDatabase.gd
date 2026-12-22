@@ -20,6 +20,9 @@ static func _ensure_init() -> void:
 	_add_primitive("craft_stone_hatchet", "Stone Hatchet", "stone_hatchet", 1, {"flint": 1, "dry_stick": 1, "vine": 1}, false)
 	_add_primitive("craft_campfire", "Campfire", "campfire", 1, {"dry_stick": 4, "flint": 1}, true)
 	_add_primitive("craft_lean_to", "Lean-To Shelter", "lean_to_shelter", 1, {"wood_log": 4, "vine": 2, "dry_stick": 2}, true)
+	_add_primitive("carve_vessel", "Wood Vessel", "wood_vessel", 1, {"wood_log": 1, "flint": 1}, false)
+	_add_primitive("heat_resin", "Revival Poultice", "revival_poultice", 1, {"mineral_brine": 1, "ancient_resin": 1}, false)
+	_add_primitive("build_rack", "Timber Rack", "timber_rack", 1, {"wood_log": 2, "vine": 1}, true)
 
 
 static func _add(id: String, name: String, out_id: String, qty: int, ing: Dictionary, workbench: bool) -> void:
@@ -55,8 +58,12 @@ static func get_primitive_recipes() -> Array[RecipeDef]:
 	return _primitive_recipes
 
 
-static func can_craft(r: RecipeDef, inv: InventoryComponent, near_workbench: bool) -> bool:
+static func can_craft(r: RecipeDef, inv: InventoryComponent, near_workbench: bool, lit_fire: bool = false, carpenter: bool = false) -> bool:
 	if not r or not inv:
+		return false
+	if r.output_item_id == "revival_poultice" and not lit_fire:
+		return false
+	if r.output_item_id == "timber_rack" and not carpenter:
 		return false
 	if r.requires_workbench and not near_workbench:
 		return false
@@ -66,9 +73,11 @@ static func can_craft(r: RecipeDef, inv: InventoryComponent, near_workbench: boo
 	return true
 
 
-static func craft(r: RecipeDef, inv: InventoryComponent, stats: PlayerStats, near_workbench: bool) -> bool:
-	if not can_craft(r, inv, near_workbench):
+static func craft(r: RecipeDef, inv: InventoryComponent, stats: PlayerStats, near_workbench: bool, lit_fire: bool = false, carpenter: bool = false) -> bool:
+	if not can_craft(r, inv, near_workbench, lit_fire, carpenter):
 		return false
+	if r.is_primitive and r.output_item_id != "stone_hatchet":
+		return inv.exchange(r.ingredients, {r.output_item_id: r.output_qty})
 	for iid in r.ingredients.keys():
 		if not inv.remove_item(str(iid), int(r.ingredients[iid])):
 			return false

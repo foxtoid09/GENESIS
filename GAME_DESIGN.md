@@ -1,5 +1,13 @@
 # GAME_DESIGN.md — GENESIS
 
+## Milestone 5 — Founding Haven
+
+A cold night slows stamina recovery to 38%. A lit fire within four metres or a lean-to within 3.2 metres restores warmth. After sleeping, eight minutes of daylight precede the next sunset.
+
+Carve a wood vessel from a log and flint. Fill it at the cave drip with E. Equip the hatchet and cut the one resin cluster from the old tree across the water, right of the falls. Combine resin and brine beside a burning campfire. The poultice is enough for one person. H recalls the next step. With a dose in hand, right-click to study a figure and press E to apply it.
+
+Mira kneels among the plants on the right bank. After she joins Haven, bushes within ten metres of camp give twice as much fruit. She hands over two berries every 75 seconds at camp. Kael stands at the far end of the fallen tree. He doubles chopping damage and teaches a rack recipe using two logs and a vine. Each rack holds six logs. Press E to store and right-click to retrieve.
+
 ## First Steps & First Discovery
 
 The first playable stretch starts in silence from the interface. Walk downhill and observe. Once the player reaches the sunny slope, sprint and jump become available. Effort, injury, proximity and gathering each reveal only their own feedback. Supplies travel in the existing pack without opening an inventory screen. B eats gathered berries when hurt.

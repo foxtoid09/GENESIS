@@ -19,6 +19,8 @@ var health := Control.new()
 var hunger := Control.new()
 var thirst := Control.new()
 var craft_panel := Panel.new()
+var chill := ColorRect.new()
+var founded: Label
 var memory: Label
 var memory_time: float = 0.0
 var thought: Label
@@ -85,6 +87,15 @@ func _ready() -> void:
 	underwater_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(underwater_overlay)
 
+	chill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(chill)
+	chill.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var edge := ShaderMaterial.new()
+	edge.shader = preload("res://awakening/Chill.gdshader")
+	chill.material = edge
+	chill.hide()
+	founded = label(root, "HAVEN — Founded", 39, Vector2(.5,.28), Vector2(-480,0), 960, true, PAPER, 67)
+	founded.modulate.a = 0.0
 	var style := StyleBoxFlat.new()
 	style.bg_color = PAPER
 	style.set_corner_radius_all(5)
@@ -149,7 +160,7 @@ func _build_crafting_menu() -> void:
 		card.add_theme_stylebox_override("panel", cstyle)
 		place(craft_panel, card, Vector2.ZERO, Vector2(46, y_off), Vector2(688, 104))
 
-		label(card, r.display_name, 27, Vector2.ZERO, Vector2(22, 13), 420, false, INK, 38.0)
+		label(card, str(idx + 1) + "    " + r.display_name, 27, Vector2.ZERO, Vector2(22, 13), 420, false, INK, 38.0)
 		var ing_lbl := label(card, "", 19, Vector2.ZERO, Vector2(22, 55), 480, false, INK_MUTED, 34.0)
 
 		var btn := Button.new()
@@ -161,12 +172,12 @@ func _build_crafting_menu() -> void:
 		card.add_child(btn)
 		btn.pressed.connect(func() -> void: craft_requested.emit(r))
 
-		_craft_rows.append({"recipe": r, "ing_lbl": ing_lbl, "btn": btn})
+		_craft_rows.append({"recipe": r, "card": card, "ing_lbl": ing_lbl, "btn": btn})
 
 	label(craft_panel, "C / Tab / Esc  ·  Close", 19, Vector2.ZERO, Vector2(46, panel_h - 52.0), 400, false, INK_MUTED)
 
 
-func refresh_crafting(inv: InventoryComponent) -> void:
+func refresh_crafting(inv: InventoryComponent, lit_fire: bool = false, carpenter: bool = false) -> void:
 	if not inv:
 		return
 	_craft_supplies_lbl.text = "Flint: %d   ·   Stick: %d   ·   Vine: %d   ·   Wood Log: %d" % [
@@ -187,7 +198,10 @@ func refresh_crafting(inv: InventoryComponent) -> void:
 			parts.append("%d/%d %s" % [have, need, title])
 		ing_lbl.text = "   +   ".join(parts)
 
-		var ok: bool = CraftingDatabase.can_craft(r, inv, false)
+		row.card.visible = carpenter or r.output_item_id != "timber_rack"
+		if r.output_item_id == "revival_poultice" and not lit_fire:
+			ing_lbl.text += "  ·  Needs lit fire"
+		var ok: bool = CraftingDatabase.can_craft(r, inv, false, lit_fire, carpenter)
 		btn.disabled = not ok
 		var bstyle := StyleBoxFlat.new()
 		bstyle.bg_color = Color("5b6e42") if ok else Color("c9bc9d")
@@ -217,6 +231,8 @@ func set_place_hint_name(item_title: String) -> void:
 
 
 func reset() -> void:
+	chill.hide()
+	founded.modulate.a = 0.0
 	craft_panel.hide()
 	place_hint.hide()
 	underwater_overlay.color.a = 0.0

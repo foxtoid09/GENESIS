@@ -1,5 +1,13 @@
 # ARCHITECTURE.md — GENESIS Technical Architecture
 
+## First revival
+
+DiscoveryTrail owns Haven, the two Survivor rigs, the fallen crossing and the single resin cluster. FirstSteps handles movement, warmth and the interaction ray. Haven directs an 18.5-second physics timeline and opens DialogueUI with the Haven tree. A separate parchment presentation bypasses the legacy trading and quest hooks. The final answer starts the walk and saves the route. Arrival saves the idle position. The chosen ID determines both the perk and which rig remains petrified.
+
+GenesisSave version 5 keeps ingredient counts in InventoryComponent. The Haven record contains the harvested flag, inspected figures, companion, camp, path, foraging time and racks. Missing records on older saves start with both figures and an intact cluster. Saving is blocked during the animation and conversation. The last pre-revival save can still be loaded after quitting.
+
+Run tests/Milestone5Runner.tscn with --headless --max-fps 60 -- --save-profile=qa, or --windowed --position -4000,-4000 --resolution 1280x720 followed by the scene and -- --no-focus --save-profile=qa --check-budget. The off-screen check uses the existing 45-frame valley camera and records user://haven5/*.png. QA runners clear only their QA slots.
+
 ## Awakening entry path
 
 GameState.start_new_game opens awakening/Awakening.tscn. OpeningCutsceneController owns the timeline, input gate and temporary low-pass bus. Valley builds the central cell and wildlife. TerrainStream accepts a CharacterBody3D and keeps the existing outer atlas. The original MainGame scene, save data and survival systems stay separate. Use F6 to replay, Space or Esc to skip and Esc in free movement to pause. The menu releases the pointer and handles Esc even while the tree is paused. The player checks menu visibility before capturing on focus. The --opening-qa user argument drives a single pass from the menu and records frames in user data. Use isolated APPDATA for tests.

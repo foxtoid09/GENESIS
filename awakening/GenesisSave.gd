@@ -3,7 +3,7 @@ extends RefCounted
 ## Isolated JSON save/load system for Awakening Milestone 4.
 ## Player saves live in user://saves/player/; QA test runners strictly use user://saves/qa_test/.
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const SLOTS: Array[String] = ["autosave", "slot_0", "slot_1", "slot_2"]
 
 static var _profile_override: String = ""
@@ -76,7 +76,9 @@ static func get_slot_metadata(slot_name: String) -> Dictionary:
 		return {}
 	var flags: Dictionary = data.get("flags", {})
 	var milestone: String = "Awakening"
-	if bool(flags.get("first_night_survived", false)):
+	if bool(flags.get("haven_founded", false)):
+		milestone = "Haven Founded"
+	elif bool(flags.get("first_night_survived", false)):
 		milestone = "Ready for the Statue"
 	elif bool(flags.get("shelter_built", false)):
 		milestone = "Shelter Built"
@@ -105,7 +107,7 @@ static func save_game(root: Node, slot_name: String = "autosave") -> bool:
 	if not root:
 		return false
 	var player: Node = root.get_node_or_null("Body")
-	if not player or not player.active:
+	if not player or not player.active or player.haven.busy():
 		return false
 
 	var structures: Array[Dictionary] = []
@@ -153,7 +155,9 @@ static func save_game(root: Node, slot_name: String = "autosave") -> bool:
 			"hunger": player.stats.hunger,
 			"hydration": player.stats.hydration,
 		},
+		"haven": player.haven.snapshot(),
 		"flags": {
+			"haven_founded": player.haven.haven_founded,
 			"explored": player.explored,
 			"statue_inspected": player.statue_inspected,
 			"cave_clue_inspected": player.cave_clue_inspected,
@@ -162,6 +166,8 @@ static func save_game(root: Node, slot_name: String = "autosave") -> bool:
 			"shelter_built": player.shelter_built,
 			"first_night_survived": player.first_night_survived,
 			"day_count": player.day_count,
+			"daylight_left": player.daylight_left,
+			"morning_tint": player.morning_tint,
 			"dusk_progress": player.dusk_progress,
 			"dusk_target_override": player.dusk_target_override,
 			"played_voices": player.narrator.played_voices.duplicate(),
@@ -245,10 +251,15 @@ static func apply_loaded_state(root: Node, data: Dictionary) -> bool:
 	player.dusk_progress = float(flags.get("dusk_progress", 0.0))
 	player.dusk_target_override = float(flags.get("dusk_target_override", -1.0))
 
+	player.daylight_left = float(flags.get("daylight_left",480.0 if player.first_night_survived and player.dusk_target_override == 0 else 0.0))
+	player.morning_tint = float(flags.get("morning_tint",1.0 if player.daylight_left > 0 else 0.0))
 	player.narrator.reset()
 	for v_id: Variant in flags.get("played_voices", []):
 		player.narrator.played_voices.append(str(v_id))
 
+	player._cancel_placement()
+	player.inspection = -1
+	player.camera.fov = 65
 	player.hud.reset()
 	player.inventory.deserialize(data.get("inventory", {}))
 
@@ -293,6 +304,9 @@ static func apply_loaded_state(root: Node, data: Dictionary) -> bool:
 		elif skind == "shelter":
 			player.spawn_shelter_at(spos, syaw)
 
-	root.valley.update_atmosphere(player.dusk_progress)
+	player.haven.restore(data.get("haven", {}), bool(flags.get("haven_founded", false)))
+	player.haven.cold_tick(0.0)
+	player.sync_cursor()
+	root.valley.update_atmosphere(player.dusk_progress,player.morning_tint)
 	root.valley.update_lod(player.global_position)
 	return true

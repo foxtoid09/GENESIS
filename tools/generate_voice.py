@@ -16,7 +16,19 @@ VOICE = "en-US-AndrewMultilingualNeural"
 RATE = "-10%"
 PITCH = "-2Hz"
 
+SPECIALISTS = {'voice_mira': 'en-US-AvaMultilingualNeural', 'voice_kael': 'en-US-BrianMultilingualNeural'}
+
 LINES = {
+    "voice_cold": "The temperature is dropping fast... I need fire or shelter.",
+    "voice_botany": "A woven pouch full of leaves. She was collecting plants when it happened.",
+    "voice_timber": "A carpenter's tool, worn smooth at the grip. He knew how to build.",
+    "voice_brine": "I could catch that drip in a hollowed log.",
+    "voice_resin": "Across the river, I saw gold on the roots of an old tree. Resin might bind this.",
+    "voice_heat": "A little heat from the fire might bring the resin and brine together.",
+    "voice_choice": "Just enough for one person. I need to choose carefully.",
+    "voice_mira": "How long have I been asleep?",
+    "voice_kael": "How long have I been asleep?",
+
     "voice_nudge_bend": "There's something unusual down by the river bend...",
     "voice_nudge_return": "How did I break free? Maybe the cave where I woke up holds a clue.",
     "voice_nudge_tools": "I'll need basic tools and fire before night settles in.",
@@ -34,7 +46,7 @@ LINES = {
 async def _synth_edge(key: str, text: str, mp3_path: Path) -> None:
     import edge_tts
 
-    comm = edge_tts.Communicate(text, VOICE, rate=RATE, pitch=PITCH)
+    comm = edge_tts.Communicate(text, SPECIALISTS.get(key, VOICE), rate=RATE, pitch=PITCH)
     await comm.save(str(mp3_path))
 
 

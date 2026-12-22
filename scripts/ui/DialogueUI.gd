@@ -13,6 +13,7 @@ signal closed
 @onready var merchant_list: VBoxContainer = $Margin/VBox/TradeBox/Lists/MerchantCol/MerchantItems
 @onready var player_list: VBoxContainer = $Margin/VBox/TradeBox/Lists/PlayerCol/PlayerItems
 
+var _parchment: bool = false
 var _npc: NpcController = null
 var _tree: Dictionary = {}
 var _inv: InventoryComponent = null
@@ -56,6 +57,30 @@ func open_dialogue(npc: NpcController, inv: InventoryComponent, stats: PlayerSta
 	_show_node(str(_tree.get("root", "start")))
 
 
+func open_haven(id: String) -> void:
+	_parchment = true
+	_tree = DialogueData.haven_tree(id)
+	trade_box.hide()
+	choices_box.show()
+	$Margin/VBox/Header/CloseBtn.hide()
+	speaker_label.text = id.capitalize()
+	faction_label.text = "Forager" if id == "mira" else "Carpenter"
+	var paper := StyleBoxFlat.new()
+	paper.bg_color = Color("ebe0c3fa")
+	paper.set_border_width_all(2)
+	paper.border_color = Color("6e5a3e")
+	paper.shadow_size = 18
+	add_theme_stylebox_override("panel", paper)
+	for line: Label in [speaker_label, faction_label, body_label]:
+		line.add_theme_font_override("font", preload("res://assets/fonts/IBMPlexSans.ttf"))
+		line.add_theme_color_override("font_color", Color("36291d"))
+		line.add_theme_font_size_override("font_size", 27 if line == speaker_label else 23)
+	offset_top = -316
+	_show_node("start")
+	show()
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
+
+
 func _show_node(node_id: String) -> void:
 	var nodes: Dictionary = _tree.get("nodes", {})
 	if not nodes.has(node_id):
@@ -64,6 +89,7 @@ func _show_node(node_id: String) -> void:
 	var node: Dictionary = nodes[node_id]
 	body_label.text = str(node.get("text", ""))
 	for c in choices_box.get_children():
+		choices_box.remove_child(c)
 		c.queue_free()
 
 	for ch: Dictionary in node.get("choices", []):
@@ -75,6 +101,22 @@ func _show_node(node_id: String) -> void:
 			elif not _inv or not _inv.has_item(req_item, 1):
 				continue
 
+		if _parchment:
+			var btn := Button.new()
+			btn.text = ch.label
+			btn.custom_minimum_size.y = 52
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.add_theme_font_override("font", preload("res://assets/fonts/IBMPlexSans.ttf"))
+			btn.add_theme_font_size_override("font_size", 22)
+			for state: String in ["normal", "hover", "pressed", "focus"]:
+				var style := StyleBoxFlat.new()
+				style.bg_color = Color("deceaa") if state == "normal" else Color("c8b78c")
+				style.content_margin_left = 18
+				btn.add_theme_stylebox_override(state, style)
+				btn.add_theme_color_override("font_color" if state == "normal" else "font_" + state + "_color", Color("382c1d"))
+			btn.pressed.connect(_on_choice_pressed.bind(ch))
+			choices_box.add_child(btn)
+			continue
 		var item := NavMenuItem.new()
 		item.text = str(ch.get("label", "..."))
 		item.highlight_width = 1100.0
@@ -177,6 +219,10 @@ func _on_trade_back_pressed() -> void:
 
 
 func close_dialogue() -> void:
+	if _parchment:
+		hide()
+		closed.emit()
+		return
 	if _npc:
 		_npc.is_talking = false
 		_npc = null

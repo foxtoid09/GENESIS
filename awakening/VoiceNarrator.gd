@@ -2,6 +2,16 @@ extends Node
 ## Spoken first-person narration player with subtle ambient ducking, anti-overlap, and subtitles.
 
 const LINES := {
+	"cold": {"stream": preload("res://awakening/voice/voice_cold.wav"), "text": "The temperature is dropping fast... I need fire or shelter."},
+	"botany": {"stream": preload("res://awakening/voice/voice_botany.wav"), "text": "A woven pouch full of leaves. She was collecting plants when it happened."},
+	"timber": {"stream": preload("res://awakening/voice/voice_timber.wav"), "text": "A carpenter's tool, worn smooth at the grip. He knew how to build."},
+	"brine": {"stream": preload("res://awakening/voice/voice_brine.wav"), "text": "I could catch that drip in a hollowed log."},
+	"resin": {"stream": preload("res://awakening/voice/voice_resin.wav"), "text": "Across the river, I saw gold on the roots of an old tree. Resin might bind this."},
+	"heat": {"stream": preload("res://awakening/voice/voice_heat.wav"), "text": "A little heat from the fire might bring the resin and brine together."},
+	"choice": {"stream": preload("res://awakening/voice/voice_choice.wav"), "text": "Just enough for one person. I need to choose carefully."},
+	"mira": {"stream": preload("res://awakening/voice/voice_mira.wav"), "text": "How long have I been asleep?"},
+	"kael": {"stream": preload("res://awakening/voice/voice_kael.wav"), "text": "How long have I been asleep?"},
+
 	"nudge_bend": {
 		"stream": preload("res://awakening/voice/voice_nudge_bend.wav"),
 		"text": "There's something unusual down by the river bend...",
@@ -82,6 +92,10 @@ func guide(next: String, dt: float, hud: Node) -> void:
 	elapsed += dt
 	if elapsed >= NUDGE_DELAY and not is_speaking() and hud.thought_time <= 0 and hud.memory_time <= 0:
 		play_line(stage, hud)
+
+
+func silence() -> void:
+	_player.stop()
 
 
 func is_speaking() -> bool:

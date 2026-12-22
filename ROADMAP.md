@@ -1,5 +1,12 @@
 # GENESIS scientific survival roadmap
 
+## Milestone 5 — The First Revival
+
+- [x] Night Chill, warmth from fire and shelter, and recurring dusk after rest.
+- [x] Carved vessel, cave brine, one ancient resin cluster and a single fire-heated poultice.
+- [x] Mira and Kael, a continuous in-engine revival, branching dialogue, the walk to camp and the founding autosave.
+- [x] Double forage yields or improved chopping and functional timber storage. Persist the companion, remaining statue, camp and benefits.
+
 ## Before Milestone 5
 
 - [x] Replace journal pages with timed, subtitled voice guidance and H reminders. Add light and butterflies at the bend and directional drip audio in the cave.

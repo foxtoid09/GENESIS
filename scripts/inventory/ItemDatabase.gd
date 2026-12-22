@@ -32,6 +32,11 @@ static func _ensure_init() -> void:
 			resource.collect_tool = "edge" if id == "seed" else ""
 	_reg("dry_stick","Dry Stick","A sun-dried branch.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,1,Color("947a55"))
 	_reg("vine","Vine","A pliable climbing stem.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,1,Color("758252"))
+	_reg("wood_vessel","Wood Vessel","Hollowed timber for collecting the mineral drip.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,8,1,Color("bf9356"))
+	_reg("mineral_brine","Mineral Brine","Cave water in a carved vessel. Heat with resin beside a fire.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,8,1,Color("bf9356"))
+	_reg("ancient_resin","Ancient Resin","Amber sap cut from a single old oak across the river.",ItemDef.Category.RESOURCE,ItemDef.Rarity.RARE,1,1,Color("bf9356"))
+	_reg("revival_poultice","Revival Poultice","A warm mineral and resin paste. Enough for one person.",ItemDef.Category.RESOURCE,ItemDef.Rarity.RARE,1,1,Color("bf9356"))
+	_reg("timber_rack","Timber Rack","A lashed frame with room for six logs.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,8,1,Color("bf9356"))
 	_reg("wood_log","Wood Log","Freshly felled sapling timber.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,32,2,Color("8c6642"))
 	_reg("campfire","Campfire","Stone-ringed hearth of dry kindling and flint.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,4,2,Color("d67b3c"))
 	_reg("lean_to_shelter","Lean-To Shelter","Timber frame thatched with pine boughs for resting through the night.",ItemDef.Category.RESOURCE,ItemDef.Rarity.COMMON,2,4,Color("7a8e58"))

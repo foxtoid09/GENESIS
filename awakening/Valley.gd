@@ -115,6 +115,9 @@ func plant(model: PackedScene, p: Vector3, size: float) -> void:
 		_plant_batches[batch_key] = {"scene": model, "shadows": shadows, "vis_end": vis_end, "xforms": [], "colors": []}
 	var xf := Transform3D(Basis(Vector3.UP, rot_y).scaled(Vector3.ONE * size), p)
 	var col := Color(rng.randf_range(0.88, 1.06), rng.randf_range(0.90, 1.06), rng.randf_range(0.86, 1.02))
+	# Preserve the random sequence and leave the resin and carpenter approaches clear.
+	if not is_tree and (Vector2(p.x+8.95,p.z+42.5).length() < 3.25 or Vector2(p.x-12,p.z+51).length() < 2.3):
+		return
 	(_plant_batches[batch_key]["xforms"] as Array).append(xf)
 	(_plant_batches[batch_key]["colors"] as Array).append(col)
 
@@ -717,6 +720,11 @@ func update_atmosphere(dusk_t: float, morning_t: float = 0.0) -> void:
 	env.ambient_light_color = Color("aec1d5").lerp(Color("7b83a4"), t)
 	env.ambient_light_energy = lerpf(0.36, 0.24, t)
 	_saved_fog_color = day_fog.lerp(Color("c98b6c"), t)
+	var night: float = smoothstep(.68,.8,t)
+	sky_light.light_color = sky_light.light_color.lerp(Color("a9c6f9"),night)
+	sky_light.light_energy *= 1.0 - .72*night
+	sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(Color("415478"),night)
+	_saved_fog_color = _saved_fog_color.lerp(Color("334768"),night)
 	if not _underwater:
 		env.fog_light_color = _saved_fog_color
 	env.fog_sun_scatter = lerpf(0.018, 0.22, t)
