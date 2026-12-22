@@ -38,11 +38,13 @@ func setup(kind: String, tree_scale: float, rot_y: float, hits: int) -> void:
 	_chop_sfx.stream = preload("res://awakening/chop.wav")
 	_chop_sfx.max_distance = 22.0
 	add_child(_chop_sfx)
+	_chop_sfx.bus = "SFX"
 
 	_fall_sfx = AudioStreamPlayer3D.new()
 	_fall_sfx.stream = preload("res://awakening/tree_fall.wav")
 	_fall_sfx.max_distance = 28.0
 	add_child(_fall_sfx)
+	_fall_sfx.bus = "SFX"
 
 	_chips = CPUParticles3D.new()
 	_chips.position = Vector3(0.0, 1.05, 0.0)

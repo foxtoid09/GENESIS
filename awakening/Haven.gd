@@ -26,6 +26,10 @@ var wind := AudioStreamPlayer.new()
 var start_fov: float = 65.0
 var light := OmniLight3D.new()
 var stream: CPUParticles3D
+var talk: Interactable
+var greeting: float = 0
+var routine: float = 0
+const Motion := preload("res://awakening/MenuMotion.gd")
 
 
 func setup(owner_trail: Node) -> void:
@@ -33,12 +37,18 @@ func setup(owner_trail: Node) -> void:
 	player = trail.player
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(audio)
+	audio.bus = "SFX"
 	add_child(wind)
+	wind.bus = "SFX"
 	wind.stream = preload("res://awakening/chill.wav")
 	wind.volume_db = -13
 	dialogue = preload("res://scenes/ui/DialogueUI.tscn").instantiate()
 	player.hud.root.add_child(dialogue)
 	dialogue.closed.connect(_found)
+	talk = trail._area(self,1.75,.47,"E — Talk")
+	talk.enabled = false
+	talk.collision_layer = 0
+	talk.interacted.connect(_check_in)
 	_landmarks()
 	for id: String in ["mira","kael"]:
 		var actor := Survivor.new()
@@ -239,6 +249,7 @@ func interact(id: String) -> void:
 		return
 	if selected == "" and player.inventory.remove_item("revival_poultice",1):
 		selected = id
+		player.score.cue("return")
 		revival = 0.0
 		start_fov = player.camera.fov
 		player.velocity = Vector3.ZERO
@@ -276,12 +287,42 @@ func tick(dt: float) -> void:
 		_travel(dt)
 	else:
 		var actor: Survivor = actors[selected]
-		actor.rotation.y = lerp_angle(actor.rotation.y,PI if camp.z > -33 else 0.0,1-exp(-dt*1.8))
+		_camp_life(actor,dt)
 	if path.is_empty() and selected == "mira":
 		gathering += dt
 		if gathering >= 75.0 and player.position.distance_squared_to(camp) <= 100 and player.inventory.exchange({},{"wild_berries":2}):
 			gathering = 0
 			receipt("Mira gathered berries   +2")
+
+
+func _check_in(_who: Node3D) -> void:
+	if not talk.enabled or greeting > 0:
+		return
+	greeting = 4.0
+	player.hud.remember("Mira   ·   I saved you some berries. Come sit with me." if selected == "mira" else "Kael   ·   Glad you're back. It's good to hear footsteps again.")
+
+
+func _camp_life(actor: Survivor, dt: float) -> void:
+	if not talk.enabled:
+		talk.position = camp + Vector3.UP * .875
+		talk.enabled = true
+		talk.collision_layer = 2
+	routine += dt
+	greeting = maxf(0,greeting-dt)
+	var hearth: Node3D = null
+	if player.dusk_progress > .36:
+		for fire: Node3D in player.campfires:
+			if fire.is_lit and fire.position.distance_squared_to(camp) < 12:
+				hearth = fire
+				break
+	var facing := Vector3(sin(routine*.21)*.44,0, -1 if camp.z > -33 else 1)
+	if hearth:
+		facing = hearth.position - camp
+	var nearby: Vector3 = player.position - camp
+	var attentive: bool = nearby.length_squared() < 10 or greeting > 0
+	var yaw: float = atan2(nearby.x,nearby.z) if attentive else atan2(facing.x,facing.z)
+	actor.rotation.y = lerp_angle(actor.rotation.y,yaw,1-exp(-dt*(2.5 if attentive else .85)))
+	actor.camp_pose(dt,routine,hearth != null,attentive,player.camera.global_position,greeting > 1)
 
 
 func _revive(dt: float) -> void:
@@ -295,16 +336,20 @@ func _revive(dt: float) -> void:
 	var eye: Vector3 = player.camera.global_position
 	var height: float = 1.13 if actor.mira else 1.44
 	height = lerpf(height,1.03,smoothstep(7.2,8.4,t))
-	height = lerpf(height,1.47,smoothstep(12,15,t))
+	height = lerpf(height,1.31,smoothstep(12,15,t))
 	var aim: Vector3 = actor.position + Vector3.UP*height - eye
 	var blend: float = 1-exp(-dt*4)
 	player.rotation.y = lerp_angle(player.rotation.y,atan2(-aim.x,-aim.z),blend)
 	player._pitch = lerpf(player._pitch,atan2(aim.y,Vector2(aim.x,aim.z).length()),blend)
 	player.head.rotation.x = player._pitch
-	var zoom: float = smoothstep(0,2.2,t)*(1-smoothstep(16,18,t))
+	var zoom: float = smoothstep(0,2.2,t)
+	var portrait: float = smoothstep(14.3,18.2,t)
+	if portrait > 0:
+		player.hud.portrait.show()
+		player.hud.portrait.modulate.a = portrait
 	# Ease away from a close inspection so the standing face stays in frame.
 	player.camera.position.z = maxf(0.0,1.52 - Vector2(offset.x,offset.z).length()) * zoom
-	player.camera.fov = lerpf(start_fov, 48.0 if offset.length()>1.6 and not SettingsManager.reduced_motion else 62.0,zoom)
+	player.camera.fov = lerpf(start_fov, lerpf(50,38,portrait) if not SettingsManager.reduced_motion else 62.0,zoom)
 	light.position = actor.position + Vector3.UP*2.04 + offset.normalized()*1.45
 	light.light_energy = .19 + sin(smoothstep(0,9,t)*PI)*.27
 	stream.position = actor.position + Vector3.UP*(height+.38) + offset.normalized()*.15
@@ -335,7 +380,11 @@ func _found() -> void:
 	light.hide()
 	haven_founded = true
 	title_time = 5
-	player.chord.play()
+	player.score.cue("home")
+	Motion.fade(player.hud.portrait,false,.65)
+	var release: Tween = player.create_tween().set_parallel().set_trans(Tween.TRANS_SINE)
+	release.tween_property(player.camera,"fov",SettingsManager.fov,.75)
+	release.tween_property(player.camera,"position:z",0.0,.55)
 	var point: Vector3 = trail._floor(-3,-18)
 	for shelter: Node3D in player.shelters:
 		point = shelter.position
@@ -429,6 +478,10 @@ func restore(data: Dictionary, founded: bool) -> void:
 		rack.hide()
 		rack.queue_free()
 	racks.clear()
+	talk.enabled = false
+	talk.collision_layer = 0
+	greeting = 0
+	routine = 0
 	seen.clear()
 	path.clear()
 	revival = -1

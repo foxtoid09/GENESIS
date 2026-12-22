@@ -190,6 +190,7 @@ func _cave_clue() -> void:
 	_drip_floor_y = 0.08
 	add_child(cave_clue)
 	cave_clue.add_child(drip)
+	drip.bus = "SFX"
 	drip.stream = preload("res://awakening/drip.wav")
 	drip.unit_size = 4.5
 	drip.max_distance = 17.0

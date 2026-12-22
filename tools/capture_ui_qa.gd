@@ -32,12 +32,7 @@ func _run() -> void:
 		tree.root.add_child(menu)
 		for _f in range(5):
 			await tree.process_frame
-		if menu.has_method("skip_intro_instant"):
-			menu.skip_intro_instant()
-		var cont := menu.get_node_or_null("Foreground/NavStack/ContinueItem") as NavMenuItem
-		if cont:
-			cont.disabled = false
-			cont.set_selected(true, true)
+		await tree.create_timer(.9).timeout
 		await _snap(spec[1])
 		menu.queue_free()
 		await tree.process_frame
@@ -48,12 +43,14 @@ func _run() -> void:
 	tree.root.add_child(m2)
 	for _f in range(4):
 		await tree.process_frame
-	if m2.has_method("skip_intro_instant"):
-		m2.skip_intro_instant()
-	m2._on_settings_pressed()
+	await tree.create_timer(.9).timeout
+	m2._settings()
+	await tree.create_timer(.24).timeout
 	await _snap("ui_settings_screen.png")
-	m2.settings_menu._on_back_pressed()
-	m2._on_load_game_pressed()
+	m2.get_node("SettingsMenu").close()
+	await tree.create_timer(.2).timeout
+	m2._load()
+	await tree.create_timer(.24).timeout
 	await _snap("ui_load_game_screen.png")
 	m2.queue_free()
 	await tree.process_frame

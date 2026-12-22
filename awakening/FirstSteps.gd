@@ -34,6 +34,9 @@ var morning_tint: float:
 var elapsed_walk: float = 0
 var feedback := preload("res://awakening/StepFeedback.gd").new()
 var eye_height: float = 1.65
+var craft_closing: bool = false
+var crafting: bool:
+	get: return hud.craft_panel.visible and not craft_closing
 var control_time: float = 0.0
 var grass_time: float = -1.0
 var inspection: float = -1
@@ -44,7 +47,8 @@ var is_underwater: bool = false
 var water_depth: float = 0.0
 
 var breath := AudioStreamPlayer.new()
-var chord := AudioStreamPlayer.new()
+const Motion := preload("res://awakening/MenuMotion.gd")
+var score := preload("res://awakening/ValleyScore.gd").new()
 var drip_sfx := AudioStreamPlayer.new()
 var water_sfx := AudioStreamPlayer.new()
 var sleep_sfx := AudioStreamPlayer.new()
@@ -92,15 +96,16 @@ func _ready() -> void:
 	add_child(narrator)
 	add_child(pause_menu)
 	add_child(breath)
-	add_child(chord)
+	add_child(score)
 	add_child(drip_sfx)
 	add_child(water_sfx)
 	add_child(sleep_sfx)
 
 	breath.stream = preload("res://awakening/breath.wav")
 	breath.volume_db = -12
-	chord.stream = preload("res://awakening/remembrance.wav")
-	chord.volume_db = -10
+	for sound: AudioStreamPlayer in [footstep_player,breath,drip_sfx,water_sfx,sleep_sfx]:
+		sound.bus = "SFX"
+	SettingsManager.settings_changed.connect(_on_settings_changed)
 	drip_sfx.stream = preload("res://awakening/drip.wav")
 	drip_sfx.volume_db = -6
 	water_sfx.volume_db = -6
@@ -227,7 +232,7 @@ func suspend() -> void:
 	hud.reset()
 	narrator.reset()
 	footstep_player.stop()
-	chord.stop()
+	score.reset()
 	breath.stop()
 	drip_sfx.stop()
 	water_sfx.stop()
@@ -290,6 +295,7 @@ func begin_walk() -> void:
 	head.position.y = eye_height
 	camera.rotation = Vector3.ZERO
 	camera.position = Vector3.ZERO
+	camera.fov = SettingsManager.fov
 	active = true
 	trail.show()
 	hud.show()
@@ -298,26 +304,30 @@ func begin_walk() -> void:
 
 
 func is_ui_open() -> bool:
-	return hud.craft_panel.visible or pause_menu.visible or (haven != null and haven.busy())
+	return crafting or (pause_menu.visible and not pause_menu.closing) or (haven != null and haven.busy())
 
 
 func handle_escape() -> bool:
 	if haven.busy():
 		return true
-	if pause_menu.visible:
+	if pause_menu.visible and not pause_menu.closing:
 		toggle_pause(false)
 		return true
 	if _placing_kind != "":
 		_cancel_placement()
 		return true
-	if hud.craft_panel.visible:
+	if crafting:
 		_close_crafting()
 		return true
 	return false
 
 
+func wants_capture() -> bool:
+	return not get_tree().paused and not is_ui_open()
+
+
 func _can_capture_mouse() -> bool:
-	return not get_tree().paused and not is_ui_open() and not ("--no-focus" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
+	return wants_capture() and not ("--no-focus" in OS.get_cmdline_user_args()) and DisplayServer.get_name() != "headless"
 
 
 func sync_cursor() -> void:
@@ -334,10 +344,12 @@ func toggle_pause(force_state: Variant = null) -> void:
 		return
 	var next_paused: bool = (not get_tree().paused) if force_state == null else bool(force_state)
 	if next_paused:
+		Motion.fade(hud.root,false,.1)
 		pause_menu.open_menu()
 		get_tree().paused = true
 	else:
-		pause_menu.hide()
+		Motion.fade(hud.root,true,.14)
+		pause_menu.close_menu()
 		get_tree().paused = false
 		sync_cursor()
 
@@ -367,7 +379,9 @@ func _open_crafting() -> void:
 	if _placing_kind != "":
 		_cancel_placement()
 	hud.refresh_crafting(inventory, haven.near_fire(), haven.selected == "kael")
-	hud.craft_panel.show()
+	craft_closing = false
+	Motion.fade(hud.craft_panel,true)
+	Motion.play(self,"open")
 	hud.hint.modulate.a = 0
 	hud.dot.modulate.a = 0
 	hud.thought_time = 0
@@ -377,7 +391,9 @@ func _open_crafting() -> void:
 
 
 func _close_crafting() -> void:
-	hud.craft_panel.hide()
+	craft_closing = true
+	Motion.fade(hud.craft_panel,false,.10)
+	Motion.play(self,"close")
 	sync_cursor()
 
 
@@ -403,6 +419,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 
 	if event.is_action_pressed("remember") and not is_ui_open() and inspection < 0:
+		if inventory.has_item("revival_poultice"):
+			hud.equipment("Revival Poultice")
+		elif inventory.has_item("wood_vessel"):
+			hud.equipment("Wood Vessel")
+		elif tool_rig.is_equipped():
+			hud.equipment("Stone Hatchet",true)
 		hud.complete("recall")
 		hud.remember(_goal())
 		return
@@ -410,13 +432,13 @@ func _unhandled_input(event: InputEvent) -> void:
 	if explored and crafting_unlocked and inspection < 0:
 		var craft_toggle: bool = event.is_action_pressed("inventory") or (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C)
 		if craft_toggle:
-			if hud.craft_panel.visible:
+			if crafting:
 				_close_crafting()
 			elif is_on_floor() or is_wading:
 				_open_crafting()
 			return
 
-	if hud.craft_panel.visible:
+	if crafting:
 		if event is InputEventKey and event.pressed and not event.echo:
 			var recipes: Array[RecipeDef] = CraftingDatabase.get_primitive_recipes()
 			var index: int = event.keycode - KEY_1
@@ -455,7 +477,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				hud.receipt.text = "Ate wild berries"
 				hud.notice_time = 2.4
 		elif event.is_action_pressed("hotbar_1"):
-			inventory.equip_weapon("stone_hatchet")
+			if tool_rig.is_equipped():
+				hud.equipment("Stone Hatchet",true)
+			else:
+				inventory.equip_weapon("stone_hatchet")
+				if tool_rig.is_equipped():
+					Motion.play(self,"grip")
+					hud.equipment("Stone Hatchet",true)
 
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and _current_target:
 		haven.inspect_alternate(_current_target)
@@ -508,7 +536,7 @@ func collect(id: String, target: Interactable) -> void:
 	hud.notice_time = 3.8
 	hud.receipt.modulate.a = 0
 	_check_crafting_unlock()
-	if hud.craft_panel.visible:
+	if crafting:
 		hud.refresh_crafting(inventory, haven.near_fire(), haven.selected == "kael")
 
 
@@ -534,7 +562,7 @@ func inspect(id: String = "mira") -> void:
 	sprinting = false
 	_is_sprint_toggled = false
 	hud.notice_time = 0
-	chord.play()
+	score.cue("stone")
 
 
 func inspect_cave_clue() -> void:
@@ -557,7 +585,7 @@ func inspect_cave_clue() -> void:
 
 
 func _on_craft_requested(recipe: RecipeDef) -> void:
-	if haven.busy() or not hud.craft_panel.visible:
+	if haven.busy() or not crafting:
 		return
 	var hot: bool = haven.near_fire()
 	var builder: bool = haven.selected == "kael"
@@ -568,7 +596,9 @@ func _on_craft_requested(recipe: RecipeDef) -> void:
 		_begin_placement(recipe)
 		return
 	if CraftingDatabase.craft(recipe, inventory, stats, false, hot, builder):
+		Motion.play(self,"made")
 		if recipe.output_item_id != "stone_hatchet":
+			hud.equipment(recipe.display_name)
 			_close_crafting()
 			haven.receipt("+ " + recipe.display_name)
 			if recipe.output_item_id == "revival_poultice":
@@ -576,6 +606,8 @@ func _on_craft_requested(recipe: RecipeDef) -> void:
 				haven.sound(preload("res://awakening/spark.wav"))
 			haven.autosave()
 			return
+		Motion.play(self,"grip")
+		hud.equipment("Stone Hatchet",true)
 		first_tool_crafted = true
 		_close_crafting()
 		hud.thought_time = 0
@@ -649,6 +681,7 @@ func _confirm_placement() -> void:
 	var yaw: float = rotation.y
 	_cancel_placement()
 	first_tool_crafted = true
+	Motion.play(self,"made")
 	if kind == "timber_rack":
 		haven.add_rack(pos,yaw)
 		hud.receipt.text = "+ Timber Rack"
@@ -662,7 +695,7 @@ func _confirm_placement() -> void:
 		hud.receipt.text = "+ Campfire placed"
 	hud.notice_time = 4.2
 	hud.receipt.modulate.a = 0
-	if hud.craft_panel.visible:
+	if crafting:
 		hud.refresh_crafting(inventory, haven.near_fire(), haven.selected == "kael")
 	GenesisSave.save_game(get_parent(), "autosave")
 
@@ -753,6 +786,7 @@ func _on_hatchet_strike() -> void:
 			if is_instance_valid(tree):
 				if tree.is_felled:
 					return
+				hud.equipment("Stone Hatchet",true)
 				feedback.impact_time = .11
 				tool_rig.hitstop()
 				hud.complete("hatchet")
@@ -770,7 +804,7 @@ func _study(dt: float) -> void:
 	_pitch = lerpf(_pitch, atan2(aim.y, Vector2(aim.x, aim.z).length()), weight)
 	head.rotation.x = _pitch
 	var focus: float = smoothstep(0, 1.7, inspection) * (1 - smoothstep(4.6, 6, inspection))
-	camera.fov = 65 - focus * (4 if SettingsManager.reduced_motion else 12)
+	camera.fov = SettingsManager.fov - focus * (4 if SettingsManager.reduced_motion else 12)
 	velocity.x = move_toward(velocity.x, 0, dt * 23)
 	velocity.z = move_toward(velocity.z, 0, dt * 23)
 	velocity.y -= gravity * dt
@@ -951,7 +985,7 @@ func _physics_process(dt: float) -> void:
 	trail.react(dt)
 	_update_ripples(dt)
 
-	if hud.craft_panel.visible or pause_menu.visible or haven.dialogue.visible:
+	if crafting or (pause_menu.visible and not pause_menu.closing) or haven.dialogue.visible:
 		return
 	if not haven.busy():
 		control_time += dt
@@ -959,7 +993,10 @@ func _physics_process(dt: float) -> void:
 			hud.suggest("move")
 		if stats.hunger <= 70:
 			hud.suggest("berries")
+		var before_clock: float = clock.seconds
 		day_count += clock.advance(dt)
+		if before_clock < clock.DAY and clock.seconds >= clock.DAY:
+			score.cue("evening")
 	haven.tick(dt)
 	if haven.busy():
 		feedback.highlight(null,0)
@@ -989,6 +1026,7 @@ func _physics_process(dt: float) -> void:
 		if not explored and (_on_grass() or elapsed_walk >= 7.5):
 			explored = true
 			grass_time = 0
+			score.cue("sun")
 			hud.complete("move")
 			hud.suggest("stride")
 		if sprinting or (not is_on_floor() and velocity.y > 0 and Input.is_action_just_pressed("jump")):

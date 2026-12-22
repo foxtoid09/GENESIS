@@ -1,5 +1,13 @@
 # ARCHITECTURE.md — GENESIS Technical Architecture
 
+## Title, settings and presentation
+
+MainMenu builds a single live Valley. Its camera and ambient loops belong to the menu scene and are released when GameState changes to Awakening. The selected GenesisSave slot is consumed once, after the trail has initialized. Continue considers both manual slots and autosave. GameSettings writes user://settings.cfg for players and user://qa_settings.cfg during QA. ValleySettings is shared by the main and pause menus. It applies audio, look and display preferences immediately. Sliders persist on drag completion or closing the sheet. The cutscene blends to the configured FOV before control returns.
+
+MenuMotion owns cancellable panel fades and brief UI sounds. ValleyScore crossfades non-looping cues. The filtered AwakeningNature bus sends to Ambient, narrator and survivor speech use Dialogue, and a master limiter caps peaks. Riverbank places seeded batches using the existing terrain heights. NightLights animates two MultiMeshes on the GPU. The dialogue vignette samples the screen only during revival conversations. A separate camp interaction area leaves the revived statue target disabled.
+
+Run tests/ReleaseRunner.tscn with -- --no-focus --save-profile=qa for input-driven menus, settings reload, pause, save and both load paths. It requires the QA argument and clears QA slots. Use separate temporary APPDATA roots when running tests concurrently. The no-focus flag suppresses pointer capture and OS window mode changes. The fixture checks capture intent and settings state without taking focus. For performance use --windowed --position -4000,-4000 --resolution 1280x720 before the scene path, disable concurrent GPU work, and pass -- --no-focus --save-profile=qa --polish --check-budget after the scene. Milestone 3 samples 180 frames. Milestone 5 checks 45 frames.
+
 ## First revival
 
 DiscoveryTrail owns Haven, the two Survivor rigs, the fallen crossing and the single resin cluster. FirstSteps handles movement, warmth and the interaction ray. Haven directs an 18.5-second physics timeline and opens DialogueUI with the Haven tree. A separate parchment presentation bypasses the legacy trading and quest hooks. The final answer starts the walk and saves the route. Arrival saves the idle position. The chosen ID determines both the perk and which rig remains petrified.

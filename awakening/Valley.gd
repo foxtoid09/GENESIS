@@ -4,7 +4,8 @@ var rng := RandomNumberGenerator.new()
 var cave := StandardMaterial3D.new()
 var rock := StandardMaterial3D.new()
 var moss := StandardMaterial3D.new()
-var earth := StandardMaterial3D.new()
+var earth := ShaderMaterial.new()
+var bank_detail := preload("res://awakening/Riverbank.gd").new()
 var water := ShaderMaterial.new()
 var cascade_mat: ShaderMaterial
 var stones: Array[Mesh] = []
@@ -23,7 +24,7 @@ var _plant_batches: Dictionary = {}
 var _vine_stems: Array[Transform3D] = []
 var _vine_leaves: Array[Transform3D] = []
 var _grass_chunks: Array[MultiMeshInstance3D] = []
-var _foliage_shader: Shader = preload("res://shaders/foliage_cutout.gdshader")
+var _foliage_shader: Shader = preload("res://awakening/Canopy.gdshader")
 var bend: Vector3
 var _butterflies_active: bool = true
 var _last_dusk_t: float = -1.0
@@ -141,6 +142,8 @@ func _flush_batches() -> void:
 			mmi.material_override = cave
 		elif mk == "rock":
 			mmi.material_override = rock
+		else:
+			mmi.material_override = moss
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if bool(entry["shadows"]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mmi)
 	_stone_batches.clear()
@@ -246,6 +249,7 @@ func _ready() -> void:
 	sky_light.directional_shadow_fade_start = 0.8
 	if SettingsManager.shadow_quality <= 1:
 		RenderingServer.directional_shadow_atlas_set_size(2048, true)
+		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_VERY_LOW)
 	for i: int in 3:
 		var shaft := SpotLight3D.new()
 		add_child(shaft)
@@ -266,8 +270,11 @@ func _ready() -> void:
 	rock.normal_texture = preload("res://awakening/rock_face_nor_gl_1k.jpg")
 	rock.albedo_color = Color("d0c7bb")
 	moss.albedo_texture = preload("res://assets/textures/moss_ground.png")
-	earth.albedo_texture = preload("res://assets/textures/moss_ground.png")
-	for mat: StandardMaterial3D in [rock,moss,earth]:
+	moss.albedo_color = Color("a7a17c")
+	earth.shader = preload("res://awakening/ValleyGround.gdshader")
+	earth.set_shader_parameter("moss",moss.albedo_texture)
+	earth.set_shader_parameter("dirt",preload("res://assets/textures/forest_soil.png"))
+	for mat: StandardMaterial3D in [rock,moss]:
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3.ONE*.154
@@ -294,7 +301,6 @@ func _ready() -> void:
 	cave = rock.duplicate()
 	cave.albedo_color = Color("637f8c")
 	cave.uv1_scale = Vector3.ONE*.35
-	earth.albedo_color = Color("c3aa88")
 	var set_node: Node3D = preload("res://awakening/Schist.glb").instantiate()
 	for m: MeshInstance3D in set_node.find_children("*","MeshInstance3D",true,false):
 		stones.append(m.mesh)
@@ -363,6 +369,8 @@ func _ready() -> void:
 		stone(Vector3(j*1.98-3,28.8+sin(j)*.84,-66.6),Vector3(3.4,1.67,2.44),j%2==0)
 	_life()
 	_horizon()
+	add_child(bank_detail)
+	bank_detail.build(self)
 	_flush_batches()
 
 
@@ -436,10 +444,11 @@ func _mist(at: Vector3,extents: Vector3,count: int,life: float,width: float,spee
 	spray.color_ramp.colors = PackedColorArray([Color.TRANSPARENT,Color.WHITE,Color(1,1,1,.61),Color.TRANSPARENT])
 	var mist := QuadMesh.new()
 	var vapor := StandardMaterial3D.new()
+	vapor.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	vapor.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	vapor.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	vapor.vertex_color_use_as_albedo = true
-	vapor.albedo_color = Color(.91,1,1,opacity)
+	vapor.albedo_color = Color(.72,.81,.84,opacity*.82)
 	var fade := GradientTexture2D.new()
 	fade.fill = GradientTexture2D.FILL_RADIAL
 	fade.fill_from = Vector2(.5,.5)
@@ -457,19 +466,19 @@ func _mist(at: Vector3,extents: Vector3,count: int,life: float,width: float,spee
 func _growth() -> void:
 	wind.shader = Shader.new()
 	wind.shader.code = """shader_type spatial;
-	render_mode cull_disabled;
+	render_mode cull_disabled, specular_disabled;
 	uniform sampler2D leaf: source_color;
-	varying vec3 world_pos;
+	varying float tint;
+	varying float fade;
 	void vertex(){
-		world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		vec3 world_pos=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+		tint=.91+.23*sin(world_pos.x*1.3);
+		fade=1.-smoothstep(26.,38.,length(CAMERA_POSITION_WORLD-world_pos));
 		VERTEX.x+=.072*(1.-UV.y)*sin(TIME*1.76+world_pos.x+world_pos.z);
 	}
 	void fragment(){
-		float dist=length(CAMERA_POSITION_WORLD-world_pos);
-		if(dist>40.){discard;}
 		vec4 c=texture(leaf,UV);
-		float fade=1.-smoothstep(26.,38.,dist);
-		ALBEDO=c.rgb*vec3(1.26,.89,.78)*(.91+.23*sin(world_pos.x*1.3));
+		ALBEDO=c.rgb*vec3(1.26,.89,.78)*tint;
 		ALPHA=c.a*fade;
 		ALPHA_SCISSOR_THRESHOLD=.43;
 		if(!FRONT_FACING){NORMAL=-NORMAL;}
@@ -703,6 +712,7 @@ func update_atmosphere(dusk_t: float, morning_t: float = 0.0) -> void:
 	var m: float = clampf(morning_t, 0.0, 1.0)
 	if absf(t - _last_dusk_t) < 0.002 and absf(m - _last_morning_t) < 0.002:
 		return
+	bank_detail.dusk(t)
 	_last_dusk_t = t
 	_last_morning_t = m
 	var day_pitch: float = lerpf(-28.0, -34.0, m)
@@ -721,8 +731,11 @@ func update_atmosphere(dusk_t: float, morning_t: float = 0.0) -> void:
 	env.ambient_light_energy = lerpf(0.36, 0.24, t)
 	_saved_fog_color = day_fog.lerp(Color("c98b6c"), t)
 	var night: float = smoothstep(.68,.8,t)
+	water.set_shader_parameter("night",night)
+	cascade_mat.set_shader_parameter("night",night)
 	sky_light.light_color = sky_light.light_color.lerp(Color("a9c6f9"),night)
 	sky_light.light_energy *= 1.0 - .72*night
+	sky_mat.sky_top_color = sky_mat.sky_top_color.lerp(Color("091632"),night)
 	sky_mat.sky_horizon_color = sky_mat.sky_horizon_color.lerp(Color("415478"),night)
 	_saved_fog_color = _saved_fog_color.lerp(Color("334768"),night)
 	if not _underwater:

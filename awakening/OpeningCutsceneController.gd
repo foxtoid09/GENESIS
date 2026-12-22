@@ -80,9 +80,11 @@ func _ready() -> void:
 	AudioServer.add_bus()
 	var idx: int = AudioServer.bus_count-1
 	AudioServer.set_bus_name(idx,BUS)
+	AudioServer.set_bus_send(idx,"Ambient")
 	AudioServer.add_bus_effect(idx,low)
 	for clip: String in ["river","leaves","calls","snap","shatter","breath"]:
 		var s := AudioStreamPlayer.new()
+		s.bus = "SFX"
 		s.stream = load("res://awakening/"+clip+".wav")
 		add_child(s)
 		sounds.append(s)
@@ -92,6 +94,17 @@ func _ready() -> void:
 			s.finished.connect(s.play)
 	qa = "--opening-qa" in OS.get_cmdline_user_args()
 	replay()
+	if GameState.pending_load_slot != "":
+		var slot: String = GameState.pending_load_slot
+		GameState.pending_load_slot = ""
+		_resume_slot.call_deferred(slot)
+
+
+func _resume_slot(slot: String) -> void:
+	var data: Dictionary = GenesisSave.load_data(slot)
+	if GenesisSave.apply_loaded_state(self,data):
+		body.hud.fade_overlay.color.a = 1
+		create_tween().tween_property(body.hud.fade_overlay,"color:a",0.0,.6)
 
 
 func replay() -> void:
@@ -142,7 +155,7 @@ func _pose(t: float) -> void:
 	var lift: float = smoothstep(18.12,26.9,t)
 	var settle: float = smoothstep(28.4,35.5,t)
 	var pitch: float = -.209+.321*lift-.207*settle
-	eyes.fov = 61+9*lift-5*settle
+	eyes.fov = lerpf(61+9*lift-5*settle,SettingsManager.fov,smoothstep(54,58,t))
 	eyes.rotation = Vector3(pitch+.032*sway*cos(t*.49)-.116*smoothstep(33,37,t)*(1-smoothstep(45,48,t))+shake*sin(t*76),sway*.103*sin(t*.38)+shake*cos(86*t),shake*sin(49*t)+motion*weight*.014)
 	eyes.position.y = 1.65+.03*smoothstep(43,44.5,t)*(1-smoothstep(44.7,47,t))+.057*absf(weight)*motion
 	if is_instance_valid(bounce_light):
@@ -215,7 +228,7 @@ func _process(dt: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if get_tree().paused or body.pause_menu.visible:
+	if get_tree().paused or (body.pause_menu.visible and not body.pause_menu.closing):
 		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode==KEY_F6 and not get_tree().paused and not body.is_ui_open():

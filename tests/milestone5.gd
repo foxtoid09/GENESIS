@@ -169,6 +169,7 @@ func _run() -> void:
 		assert(haven.dialogue.visible and player.narrator.played_voices.has(id))
 		if DisplayServer.get_name() != "headless":
 			assert(Input.mouse_mode == Input.MOUSE_MODE_VISIBLE)
+		assert(player.hud.portrait.visible and player.camera.fov < 55)
 		await _shot(id+"_talk")
 		for beat: int in 4:
 			var idx: int = 1 if id=="kael" and beat<2 else 0
@@ -189,6 +190,7 @@ func _run() -> void:
 					await get_tree().process_frame
 			await _wait(.11)
 		assert(haven.haven_founded and not haven.busy())
+		assert(player.score.last=="home")
 		if DisplayServer.get_name() != "headless" and not "--no-focus" in OS.get_cmdline_user_args():
 			assert(Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
 		var actor: Node3D = haven.actors[id]
@@ -207,6 +209,19 @@ func _run() -> void:
 		assert(actor.position.distance_to(haven.camp)<.1 and actor.anim.current_animation=="idle_look")
 		await _aim(actor.position+Vector3.UP*1.1,actor.position+Vector3(1,0,2.6))
 		await _shot(id+"_camp")
+		await _aim(actor.position+Vector3.UP*1.2,actor.position+Vector3(0,0,1.75))
+		assert(player._current_target == haven.talk)
+		await _press(KEY_E)
+		await _wait(.42)
+		assert(haven.greeting>0 and player.hud.memory.text.contains(id.capitalize()))
+		await _shot(id+"_greet")
+		haven.greeting = 0
+		player.clock.seconds = 1110
+		await _aim(actor.position+Vector3.UP,actor.position+Vector3(-3,0,3.5))
+		await _wait(.85)
+		assert(actor.warming > .8)
+		await _shot(id+"_warm")
+		player.clock.reset(true)
 		if id=="mira":
 			haven.gathering = 74.96
 			await _wait(.16)
@@ -237,6 +252,7 @@ func _run() -> void:
 		await _load_slot("slot_2")
 		assert(haven.selected==id and haven.harvested and other.target.enabled and not actor.target.enabled)
 		assert(actor.position.distance_to(haven.camp)<.1 and haven.haven_founded)
+		assert(haven.talk.enabled and haven.talk.prompt_text.contains("Talk"))
 		assert(not player.inventory.has_item("revival_poultice") and not haven.resin_target.enabled)
 		if id=="kael":
 			assert(haven.racks.size()==1 and haven.racks[0].count==1)

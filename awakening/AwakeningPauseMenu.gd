@@ -14,6 +14,11 @@ const BORDER := Color("6e5a3e")
 const INK := Color("282018")
 const INK_MUTED := Color("5c4b37")
 
+const Motion := preload("res://awakening/MenuMotion.gd")
+var settings := preload("res://awakening/ValleySettings.gd").new()
+var title_mode: bool = false
+var closing: bool = false
+var curtain := ColorRect.new()
 var root := Control.new()
 var backdrop := ColorRect.new()
 var panel := Panel.new()
@@ -51,8 +56,8 @@ func _ready() -> void:
 	panel.anchor_right = 0.5
 	panel.anchor_top = 0.5
 	panel.anchor_bottom = 0.5
-	panel.position = Vector2(960 - 270, 540 - 250)
-	panel.size = Vector2(540, 500)
+	panel.size = Vector2(630, 544)
+	panel.position = root.size * .5 - panel.size * .5
 
 	main_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel.add_child(main_box)
@@ -60,41 +65,59 @@ func _ready() -> void:
 	slots_box.hide()
 	panel.add_child(slots_box)
 
-	title_lbl = _make_label(main_box, "P A U S E D", 24, Vector2(44, 34), Vector2(452, 36), INK_MUTED)
-	_make_rule(main_box, Vector2(44, 78), 452)
+	title_lbl = _make_label(main_box, "P A U S E D", 24, Vector2(44, 34), Vector2(542, 36), INK_MUTED)
+	_make_rule(main_box, Vector2(44, 78), 542)
 
 	var entries: Array[Array] = [
 		["Resume", func() -> void: resumed.emit()],
 		["Save Game", func() -> void: _open_slots("save")],
 		["Load Game", func() -> void: _open_slots("load")],
-		["New Awakening", func() -> void: new_awakening_requested.emit()],
-		["Quit", func() -> void: quit_requested.emit()],
+		["Settings", _open_settings],
+		["New Awakening", _depart.bind(true)],
+		["Main Menu", _depart.bind(false)],
 	]
 	for i: int in entries.size():
-		var btn := _make_btn(main_box, str(entries[i][0]), Vector2(44, 108 + i * 66), Vector2(452, 52))
+		var btn := _make_btn(main_box, str(entries[i][0]), Vector2(44, 104 + i * 65), Vector2(542, 52))
 		var cb: Callable = entries[i][1]
 		btn.pressed.connect(cb)
 
-	slots_title_lbl = _make_label(slots_box, "S A V E   G A M E", 24, Vector2(44, 34), Vector2(452, 36), INK_MUTED)
-	_make_rule(slots_box, Vector2(44, 78), 452)
+	slots_title_lbl = _make_label(slots_box, "S A V E   G A M E", 24, Vector2(44, 34), Vector2(542, 36), INK_MUTED)
+	_make_rule(slots_box, Vector2(44, 78), 542)
 
 	var slots_vbox := VBoxContainer.new()
 	slots_vbox.position = Vector2(44, 102)
-	slots_vbox.size = Vector2(452, 296)
+	slots_vbox.size = Vector2(542, 296)
 	slots_vbox.add_theme_constant_override("separation", 14)
 	slots_box.add_child(slots_vbox)
 
 	for i: int in 4:
-		var btn := _make_btn(slots_vbox, "", Vector2.ZERO, Vector2(452, 62))
-		btn.custom_minimum_size = Vector2(452, 62)
+		var btn := _make_btn(slots_vbox, "", Vector2.ZERO, Vector2(542, 62))
+		btn.custom_minimum_size = Vector2(542, 62)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", 19)
+		btn.add_theme_font_size_override("font_size", 20)
+		btn.clip_text = true
 		var slot_idx: int = i
 		btn.pressed.connect(func() -> void: _on_slot_pressed(slot_idx))
 		slot_buttons.append(btn)
 
 	var back_btn := _make_btn(slots_box, "Back", Vector2(44, 418), Vector2(160, 46))
-	back_btn.pressed.connect(func() -> void: _show_main())
+	back_btn.pressed.connect(_back)
+	root.add_child(settings)
+	settings.closed.connect(_show_main)
+	add_child(curtain)
+	curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	curtain.color = Color.BLACK
+	curtain.hide()
+
+
+func _depart(restart: bool) -> void:
+	if curtain.visible:
+		return
+	await Motion.fade(curtain,true,.28).finished
+	if restart:
+		new_awakening_requested.emit()
+	else:
+		quit_requested.emit()
 
 
 func _make_label(parent: Control, text: String, sz: int, pos: Vector2, ext: Vector2, col: Color) -> Label:
@@ -148,32 +171,62 @@ func _make_btn(parent: Control, text: String, pos: Vector2, ext: Vector2) -> But
 	btn.add_theme_stylebox_override("pressed", h_sb)
 	btn.add_theme_stylebox_override("disabled", d_sb)
 	parent.add_child(btn)
+	Motion.wire(btn)
 	return btn
 
 
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("pause"):
+	if visible and not closing and not curtain.visible and event.is_action_pressed("pause"):
 		get_viewport().set_input_as_handled()
+		_back()
+
+
+func _back() -> void:
+	if settings.visible:
+		settings.close()
+	elif _mode == "main" or title_mode:
 		resumed.emit()
+	else:
+		_show_main()
 
 
 func open_menu() -> void:
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
-	_show_main()
+	closing = false
+	curtain.hide()
 	show()
+	root.modulate.a = 0
+	Motion.fade(root,true)
+	Motion.play(root,"open")
+	if not title_mode:
+		_show_main()
+
+
+func close_menu() -> void:
+	closing = true
+	Motion.play(root,"close")
+	Motion.fade(root,false,.12).finished.connect(func() -> void:
+		if closing:
+			hide())
+
+
+func _open_settings() -> void:
+	Motion.fade(panel,false)
+	settings.open()
 
 
 func _show_main() -> void:
 	_mode = "main"
-	main_box.show()
-	slots_box.hide()
+	Motion.fade(panel,true)
+	Motion.fade(main_box,true)
+	Motion.fade(slots_box,false,.1)
 
 
 func _open_slots(mode: String) -> void:
 	_mode = mode
 	slots_title_lbl.text = "S A V E   G A M E" if mode == "save" else "L O A D   G A M E"
-	main_box.hide()
-	slots_box.show()
+	Motion.fade(main_box,false,.1)
+	Motion.fade(slots_box,true)
 	_refresh_slots()
 
 

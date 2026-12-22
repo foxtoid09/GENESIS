@@ -115,7 +115,7 @@ func play_line(line_id: String, hud: Node, force: bool = false, subtitle_overrid
 	var text: String = subtitle_override if subtitle_override != "" else str(spec["text"])
 
 	_player.stop()
-	_player.volume_db = -6.0 if line_id.begins_with("nudge_") else -2.0
+	_player.volume_db = -7.0 if line_id.begins_with("nudge_") else -4.0
 	_player.stream = clip
 	_player.play()
 	_hud_ref = hud
@@ -135,4 +135,4 @@ func _process(dt: float) -> void:
 func _apply_duck(amount: float) -> void:
 	var idx: int = AudioServer.get_bus_index(NATURE_BUS)
 	if idx >= 0:
-		AudioServer.set_bus_volume_db(idx, lerpf(0.0, -4.8, amount))
+		AudioServer.set_bus_volume_db(idx, lerpf(0.0, -6.0, amount))

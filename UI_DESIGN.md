@@ -1,5 +1,13 @@
 # UI_DESIGN.md — GENESIS Interface & UX Specification
 
+## Awakening interface
+
+The live valley is the title screen. A slow camera drift leaves the waterfall on the right and ivory type on a shaded left edge. Warm gold marks keyboard focus and the selected option. The title and pause screens share the same forest-green settings sheet and parchment slot picker. The slot picker shows the current profile only. Continue appears only when a save is available.
+
+The pause sheet, crafting panel and dialogue use ink and parchment. Esc backs out of a nested sheet first. The field HUD reserves the bottom centre for a single instruction or thought. A temporary bottom-right line distinguishes tools in hand from supplies in the pack. H briefly recalls the relevant item together with the current thought. Companion conversations use a soft peripheral blur behind the parchment.
+
+## Archived chapter reference
+
 ## 1. Visual Identity & Design System
 GENESIS uses an industrial retro-futuristic visual system (`scripts/ui/GenesisTheme.gd`) inspired by abandoned scientific infrastructure and experimental biotechnology. All UI renders at native display resolution (`1920 × 1080` reference stretched cleanly via `canvas_items` / `expand`), decoupled from the internal 3D SubViewport pixelation scale.
 

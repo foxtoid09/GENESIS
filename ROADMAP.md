@@ -1,5 +1,13 @@
 # GENESIS scientific survival roadmap
 
+## Release polish
+
+- [x] Use a live valley title screen and share settings and save slots with pause.
+- [x] Add short original music and foley, conversation framing and fading equipment feedback.
+- [x] Dress the banks with batched flora, decaying timber, two reclaimed landmarks and night lights.
+- [x] Give both companions camp poses, nearby eye contact and a brief check-in.
+- [x] Exercise menu navigation and saved settings with an isolated release runner.
+
 ## Opening polish
 
 - [x] Teach controls through a single contextual line and remember completed instructions across saves.

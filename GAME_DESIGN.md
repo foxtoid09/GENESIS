@@ -1,5 +1,11 @@
 # GAME_DESIGN.md — GENESIS
 
+## Living valley
+
+A trail of river pebbles passes hollow trunks, flowers and mushrooms. Broken steps near the oak lead toward the remains of a stone arch on the far bank. Fireflies begin to glow before the stars come out. Brief musical phrases mark first steps on grass, discoveries, sunset, revival and the founding of Haven.
+
+At camp, a companion looks across the river and works during daylight. At dusk they turn toward a nearby lit fire and warm their hands. Approach for eye contact or press E to exchange a short greeting. The companion stays at the saved camp location and retains their specialist benefit.
+
 ## Milestone 5 — Founding Haven
 
 A cold night slows stamina recovery to 38%. A lit fire within four metres or a lean-to within 3.2 metres restores warmth. The player gets 15 minutes of daylight from handoff and after sleep. Sunset takes 2½ minutes, night lasts 4½ minutes and dawn takes 45 seconds. Crafting leaves the time of day unchanged. Base hunger and thirst loss are 0.04 and 0.05 points per second.

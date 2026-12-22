@@ -16,6 +16,7 @@ var _line := PhysicsRayQueryParameters3D.new()
 
 func setup(body: CharacterBody3D, ray: RayCast3D) -> void:
 	add_child(_sound)
+	_sound.bus = "SFX"
 	_sound.stream = preload("res://awakening/gather.wav")
 	_sound.volume_db = -10
 	_sound.max_polyphony = 3

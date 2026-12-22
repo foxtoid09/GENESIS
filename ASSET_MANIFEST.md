@@ -126,3 +126,9 @@ Run `python tools/haven_sound.py` to reproduce pour, fracture, scree, chill and 
 ## Gathering feedback
 
 Run `python tools/gather_sound.py` with NumPy and SciPy to rebuild `awakening/gather.wav`. This original 260 ms mono 24 kHz pickup sound combines filtered noise and two short synthesized knocks. StepFeedback varies playback pitch slightly on successful collection.
+
+## Valley presentation
+
+Run `python tools/valley_score.py` with NumPy, SciPy and SoundFile to render eleven original Ogg Vorbis assets under awakening/score. Sun, stone, evening, return and home are 12-second stereo pieces at 24 kHz. Hover, press, open, close, grip and made are mono foley at the same rate. All synthesis and the short stereo delay use local calculations, without external samples.
+
+Riverbank.gd builds seeded flower and hollow-log meshes and batches existing forest mushrooms, ferns and stones. The broken stairs use the existing rock material. The arch reuses assets/models/ruined_arch.glb. ValleyGround combines forest_soil and moss_ground. NightLights drives fireflies and stars. Canopy adapts the existing foliage cutout shader for the valley. The title and portrait shaders use the live scene. The interface uses the existing IBM Plex Sans font.

@@ -137,6 +137,7 @@ func _ready() -> void:
 	_spark_sfx.stream = preload("res://awakening/spark.wav")
 	_spark_sfx.max_distance = 16.0
 	add_child(_spark_sfx)
+	_spark_sfx.bus = "SFX"
 
 	_loop_sfx = AudioStreamPlayer3D.new()
 	_loop_sfx.stream = preload("res://awakening/fire_loop.wav")
@@ -148,6 +149,7 @@ func _ready() -> void:
 			_loop_sfx.play()
 	)
 	add_child(_loop_sfx)
+	_loop_sfx.bus = "SFX"
 
 	_interactable = Interactable.new()
 	_interactable.prompt_text = "E  ·  Light Campfire"

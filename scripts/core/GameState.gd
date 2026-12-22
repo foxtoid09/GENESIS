@@ -25,7 +25,7 @@ func _process(delta: float) -> void:
 		session_playtime_sec += delta
 
 
-func start_new_game() -> void:
+func start_new_game(slot: String = "") -> void:
 	is_paused = false
 	get_tree().paused = false
 	discovered_logs.clear()
@@ -35,7 +35,7 @@ func start_new_game() -> void:
 	dead_enemies.clear()
 	world_flags.clear()
 	near_workbench = false
-	pending_load_slot = ""
+	pending_load_slot = slot
 	session_playtime_sec = 0.0
 	get_tree().change_scene_to_file("res://awakening/Awakening.tscn")
 

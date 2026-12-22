@@ -26,6 +26,10 @@ var memory_time: float = 0.0
 var thought: Label
 var hint: Label
 var receipt: Label
+var craft_footer: Label
+var gear: Label
+var gear_time: float = 0
+var portrait := ColorRect.new()
 const INSTRUCTIONS := {
 	"move": "WASD — Move  ·  Mouse — Look",
 	"stride": "Shift — Sprint  ·  Space — Jump",
@@ -136,7 +140,17 @@ func _ready() -> void:
 	memory = label(root, "", 25, Vector2(.5, 1), Vector2(-610, -75), 1220, true, Color("e7dabe"))
 	thought = label(root, THOUGHT_STATUE, 30, Vector2(.5, 1), Vector2(-600, -168), 1200, true, PAPER, 88.0)
 	receipt = label(root, "", 28, Vector2(0, 1), Vector2(82, -236), 680, false)
+	gear = label(root,"",23,Vector2(1,1),Vector2(-514,-102),444,false)
+	gear.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	gear.modulate.a = 0
 	_build_crafting_menu()
+	root.add_child(portrait)
+	portrait.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vignette := ShaderMaterial.new()
+	vignette.shader = preload("res://awakening/Portrait.gdshader")
+	portrait.material = vignette
+	portrait.hide()
 
 	fade_overlay.color = Color(0, 0, 0, 0.0)
 	fade_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -189,11 +203,12 @@ func _build_crafting_menu() -> void:
 		btn.add_theme_font_override("font", preload("res://assets/fonts/IBMPlexSans.ttf"))
 		btn.add_theme_font_size_override("font_size", 22)
 		card.add_child(btn)
+		preload("res://awakening/MenuMotion.gd").wire(btn)
 		btn.pressed.connect(func() -> void: craft_requested.emit(r))
 
 		_craft_rows.append({"recipe": r, "card": card, "ing_lbl": ing_lbl, "btn": btn})
 
-	label(craft_panel, "C / Tab / Esc  ·  Close", 19, Vector2.ZERO, Vector2(46, panel_h - 52.0), 400, false, INK_MUTED)
+	craft_footer = label(craft_panel, "C / Tab / Esc  ·  Close", 19, Vector2.ZERO, Vector2(46, panel_h - 52.0), 400, false, INK_MUTED)
 
 
 func refresh_crafting(inv: InventoryComponent, lit_fire: bool = false, carpenter: bool = false) -> void:
@@ -205,6 +220,10 @@ func refresh_crafting(inv: InventoryComponent, lit_fire: bool = false, carpenter
 		inv.get_count("vine"),
 		inv.get_count("wood_log"),
 	]
+	var panel_height: float = 210 + 120 * (_craft_rows.size() - (0 if carpenter else 1))
+	craft_panel.size.y = panel_height
+	craft_panel.position.y = (root.size.y - panel_height)*.5
+	craft_footer.position.y = panel_height-52
 	for row: Dictionary in _craft_rows:
 		var r: RecipeDef = row["recipe"]
 		var ing_lbl: Label = row["ing_lbl"]
@@ -228,10 +247,18 @@ func refresh_crafting(inv: InventoryComponent, lit_fire: bool = false, carpenter
 		bstyle.set_border_width_all(1)
 		bstyle.set_corner_radius_all(2)
 		btn.add_theme_stylebox_override("normal", bstyle)
-		btn.add_theme_stylebox_override("hover", bstyle)
+		var hover: StyleBoxFlat = bstyle.duplicate()
+		hover.bg_color = Color("405734")
+		btn.add_theme_stylebox_override("hover", hover)
+		btn.add_theme_stylebox_override("pressed", hover)
 		btn.add_theme_stylebox_override("disabled", bstyle)
 		btn.add_theme_color_override("font_color", PAPER if ok else Color("75654f"))
 		btn.add_theme_color_override("font_disabled_color", Color("75654f"))
+
+
+func equipment(item: String, held: bool = false) -> void:
+	gear.text = ("In hand   ·   " if held else "In pack   ·   ") + item
+	gear_time = 3.2
 
 
 func remember(text: String) -> void:
@@ -289,6 +316,8 @@ func clear_hints() -> void:
 
 
 func _next_hint(context: String, placement: String) -> String:
+	if context == "E — Talk" and placement.is_empty():
+		return "context"
 	if placement != "":
 		return "rack" if placement == "timber_rack" else "place"
 	# A temporary lesson can interrupt an unfinished one without discarding it.
@@ -333,6 +362,9 @@ func present_hint(dt: float, context: String, placement: String, blocked: bool) 
 
 
 func reset() -> void:
+	gear_time = 0
+	gear.modulate.a = 0
+	portrait.hide()
 	chill.hide()
 	founded.modulate.a = 0.0
 	craft_panel.hide()
@@ -356,6 +388,8 @@ func fade(node: Control, show_now: bool, dt: float, speed: float = 2.4) -> void:
 
 
 func tick(stats: PlayerStats, dt: float, underwater: bool = false) -> void:
+	gear_time -= dt
+	fade(gear,gear_time > 0,dt,3.0)
 	hp_time -= dt
 	energy_time -= dt
 	hunger_time -= dt

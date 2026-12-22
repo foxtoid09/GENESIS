@@ -11,6 +11,11 @@ var rest_hip: Vector3
 var target: Interactable
 var dust := CPUParticles3D.new()
 var chips := CPUParticles3D.new()
+var camp_active: bool = false
+var glance_yaw: float = 0
+var glance_pitch: float = 0
+var warming: float = 0
+var work: float = 0
 var prop: Node3D
 var faces: Array[MeshInstance3D] = []
 
@@ -119,6 +124,8 @@ func _stone(on: bool) -> void:
 
 
 func reset() -> void:
+	camp_active = false
+	relax()
 	anim.stop()
 	rig.reset_bone_poses()
 	transform = home
@@ -173,3 +180,43 @@ func awaken(clip: String) -> void:
 	chips.emitting = false
 	rig.reset_bone_poses()
 	anim.play(clip, .28)
+
+
+func relax() -> void:
+	warming = 0
+	work = 0
+	glance_yaw = 0
+	glance_pitch = 0
+
+
+func camp_pose(dt: float, time: float, fire: bool, looking: bool, eye: Vector3, speaking: bool) -> void:
+	camp_active = true
+	process_priority = 5
+	var direction: Vector3 = to_local(eye) - Vector3.UP*1.57
+	var yaw: float = clampf(atan2(direction.x,direction.z),-.68,.68)
+	var pitch: float = clampf(atan2(-direction.y,Vector2(direction.x,direction.z).length()),-.35,.36)
+	var weight: float = 1-exp(-5*dt)
+	glance_yaw = lerpf(glance_yaw,yaw if looking else .25*sin(time*.47),weight)
+	glance_pitch = lerpf(glance_pitch,pitch if looking else .25*maxf(work,warming),weight)
+	warming = lerpf(warming,1 if fire and not looking else 0,weight)
+	var phase: float = fmod(time,22)
+	var task: float = smoothstep(5,7,phase)*(1-smoothstep(12,14,phase))
+	work = lerpf(work,0 if fire or looking else task,weight)
+	var clip: String = "talk_gesture" if speaking else ("idle_breathing" if fire or work>.1 else "idle_look")
+	if anim.current_animation != clip:
+		anim.play(clip,.55)
+
+
+func _process(_dt: float) -> void:
+	if not camp_active:
+		return
+	# Layer the look and arm poses after the breathing animation has advanced.
+	_rotate("head",rad_to_deg(glance_pitch),rad_to_deg(glance_yaw))
+	if maxf(warming,work) < .01:
+		return
+	var beat: float = sin(anim.current_animation_position*3.2)
+	_rotate("spine_01",warming*8+work*(24 if mira else 11))
+	for side: String in ["l","r"]:
+		var sign_side: float = -1 if side == "l" else 1
+		_rotate("upperarm_"+side,-54*warming-work*(25+beat*sign_side*8),0,sign_side*7)
+		_rotate("lowerarm_"+side,-warming*(22+beat*4)-work*(29 if mira else 63),sign_side*10)

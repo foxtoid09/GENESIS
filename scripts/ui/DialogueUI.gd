@@ -77,7 +77,7 @@ func open_haven(id: String) -> void:
 		line.add_theme_font_size_override("font_size", 27 if line == speaker_label else 23)
 	offset_top = -316
 	_show_node("start")
-	show()
+	preload("res://awakening/MenuMotion.gd").fade(self,true,.24)
 	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 
 
@@ -114,6 +114,7 @@ func _show_node(node_id: String) -> void:
 				style.content_margin_left = 18
 				btn.add_theme_stylebox_override(state, style)
 				btn.add_theme_color_override("font_color" if state == "normal" else "font_" + state + "_color", Color("382c1d"))
+			preload("res://awakening/MenuMotion.gd").wire(btn)
 			btn.pressed.connect(_on_choice_pressed.bind(ch))
 			choices_box.add_child(btn)
 			continue
@@ -220,7 +221,9 @@ func _on_trade_back_pressed() -> void:
 
 func close_dialogue() -> void:
 	if _parchment:
-		hide()
+		for choice: Button in choices_box.get_children():
+			choice.disabled = true
+		await preload("res://awakening/MenuMotion.gd").fade(self,false,.08).finished
 		closed.emit()
 		return
 	if _npc:

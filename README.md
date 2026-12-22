@@ -6,34 +6,35 @@
 
 ---
 
-## Premise
+## Awakening
 
-You awaken inside a damaged containment chamber in an abandoned research facility. Centuries ago, an advanced civilization built **Project Genesis**—an autonomous system designed to generate and sustain artificial life. The civilization vanished, yet the experiment never stopped. Outside lies a world reclaimed by lush vegetation, scattered with colossal dormant machinery, ruined settlements, and echoes of the past.
+The forest has grown over the remains of a human settlement. You wake inside a crumbling stone shell at a cave mouth. Across the river, someone else is still trapped. Find shelter, follow the mineral drip back to its source and decide who will help you found Haven.
 
-## Core Pillars
-- **Explore → Discover → Scavenge → Survive → Upgrade → Unlock → Explore Further**
-- **Retro-Modern Visuals:** Configurable internal resolution, ordered dithering, optional vertex snapping, atmospheric fog, and emissive ancient tech.
-- **Echoes (Signature Mechanic):** Temporarily perceive fragments of the past—hidden routes, intact structures, lost recordings, and facility states.
-- **Respect for Player Time:** Deliberate landmarks, low-tedium survival pacing, and meaningful discoveries.
+The title screen overlooks the live valley. **New Awakening** starts the opening scene. **Continue** resumes the newest save, including autosaves. **Load Game** lets you choose a slot. Open Settings from the title or pause screen to change sound, look sensitivity, invert Y, fullscreen, VSync and field of view.
 
-## Controls (Chapter 1)
+## Controls
+
 | Action | Input |
 |---|---|
-| Move | `W` `A` `S` `D` |
-| Look | Mouse |
-| Sprint / Crouch / Jump & Mantle | `Shift` / `C` or `Ctrl` / `Space` |
-| Fire / Melee Attack & Reload | `Left Click` / `R` |
-| Interact / Activate Echo Pulse | `E` / `Q` |
-| Inventory, Crafting & Skills | `Tab` |
-| Quest Journal & Logs | `J` |
-| Quick Hotbar Slots | `1` – `4` |
-| Toggle Suit Lamp | `F` |
-| Pause / Save & Load / Settings | `Esc` (`F3` Developer Debug) |
+| Walk and look | WASD and mouse |
+| Sprint or jump after reaching grass | Shift or Space |
+| Gather or inspect | E or left click |
+| Eat berries | B |
+| Recall the current thought | H |
+| Craft once unlocked | C or Tab |
+| Equip hatchet and chop | 1 then left click |
+| Confirm or cancel placement | Left or right click |
+| Apply a poultice or talk at camp | E |
+| Inspect without spending a dose | Right click |
+| Quick save or load | F5 or F9 |
+| Pause, settings and saves | Esc |
+| Skip the opening | Space or Esc during the cutscene |
 
 ## Project Structure
 ```text
 GENESIS/
 ├── project.godot
+├── awakening/     # Playable valley, first steps, survival, revival and Haven
 ├── scenes/        # Player, world, UI, items, enemies, NPCs
 ├── scripts/       # Typed GDScript modules by domain
 ├── shaders/       # Retro post-process & stylized surface shaders
@@ -44,8 +45,8 @@ GENESIS/
 ```
 
 ## Status & Playtesting
-- **Current Stage:** First Playable Chapter + Professional UI/UX Overhaul Complete & Verified (`44/44 PASS` in `TestRunner.tscn`; see [UI_DESIGN.md](UI_DESIGN.md))
+- The playable game covers Awakening through Founding Haven. See [UI_DESIGN.md](UI_DESIGN.md) for the current interface and archived chapter reference.
 - **Engine:** Godot `4.8.stable`
 - **Launch:** `godot --path .` (or open `project.godot` in Godot 4)
-- **Run Automated Tests:** `godot_console --path . res://tests/TestRunner.tscn` (`godot_console --path . res://tools/UiQaRunner.tscn` for UI QA captures)
+- Run the menu and save flow with `godot_console --headless --path . tests/ReleaseRunner.tscn -- --no-focus --save-profile=qa`. See [ARCHITECTURE.md](ARCHITECTURE.md) for the other runners and budget checks.
 - **License:** MIT (`LICENSE`)

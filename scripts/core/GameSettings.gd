@@ -65,7 +65,7 @@ var crouch_toggle: bool = false
 var keybindings: Dictionary = {}
 
 # GAMEPLAY
-var fov: float = 78.0
+var fov: float = 65.0
 var camera_bob_enabled: bool = true
 var camera_shake_scale: float = 1.0
 var tutorials_enabled: bool = true
@@ -83,7 +83,11 @@ var color_independent_hud: bool = false
 func _ready() -> void:
 	_ensure_audio_buses()
 	load_settings()
-	apply_all(false)
+	fov = clampf(fov,65,95)
+	apply_all(fullscreen and not "--no-focus" in OS.get_cmdline_user_args())
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(0, limiter)
 
 
 func _ensure_audio_buses() -> void:
@@ -122,7 +126,7 @@ func reset_defaults() -> void:
 	sprint_toggle = false
 	crouch_toggle = false
 	keybindings.clear()
-	fov = 78.0
+	fov = 65.0
 	camera_bob_enabled = true
 	camera_shake_scale = 1.0
 	tutorials_enabled = true
@@ -174,7 +178,7 @@ func apply_preset(preset_name: String) -> void:
 	apply_all()
 
 
-func apply_all(apply_window_geometry: bool = true) -> void:
+func apply_audio() -> void:
 	_set_bus_vol("Master", master_volume_db)
 	_set_bus_vol("Music", music_volume_db)
 	_set_bus_vol("SFX", sfx_volume_db)
@@ -182,11 +186,14 @@ func apply_all(apply_window_geometry: bool = true) -> void:
 	_set_bus_vol("Dialogue", dialogue_volume_db)
 	_set_bus_vol("UI", ui_volume_db)
 
+
+func apply_all(apply_window_geometry: bool = true) -> void:
+	apply_audio()
 	Engine.max_fps = fps_cap
 	if get_tree() and get_tree().root:
 		get_tree().root.content_scale_factor = ui_scale
 
-	if apply_window_geometry and DisplayServer.get_name() != "headless":
+	if apply_window_geometry and DisplayServer.get_name() != "headless" and not "--no-focus" in OS.get_cmdline_user_args():
 		var target_mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != target_mode:
 			DisplayServer.window_set_mode(target_mode)
@@ -268,18 +275,22 @@ func restore_snapshot(d: Dictionary) -> void:
 	apply_all()
 
 
+func _settings_path() -> String:
+	return "user://qa_settings.cfg" if GenesisSave.get_profile() == "qa_test" else SETTINGS_PATH
+
+
 func save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("meta", "version", SETTINGS_VERSION)
 	var snap := create_snapshot()
 	for k in snap.keys():
 		cfg.set_value("settings", str(k), snap[k])
-	cfg.save(SETTINGS_PATH)
+	cfg.save(_settings_path())
 
 
 func load_settings() -> void:
 	var cfg := ConfigFile.new()
-	if cfg.load(SETTINGS_PATH) != OK:
+	if cfg.load(_settings_path()) != OK:
 		return
 	var snap := create_snapshot()
 	for k in snap.keys():

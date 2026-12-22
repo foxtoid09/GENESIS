@@ -1,5 +1,6 @@
 shader_type spatial;
-render_mode cull_disabled;
+render_mode cull_disabled, unshaded;
+uniform float night = 0.;
 uniform sampler2D wave_a : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D wave_b : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
@@ -48,11 +49,10 @@ void fragment(){
 	}
 	float foam = (1.-smoothstep(.07,.68,thickness)) * smoothstep(-.12,.2,a.x+b.y*.52);
 	float shine = pow(max(dot(ray,normalize(vec3(-.46,.4,-.8))),0.),150.);
-	ALBEDO = vec3(.006,.021,.024);
-	EMISSION = mix(transmission,reflection,min(.72,fresnel*.86)) + vec3(.48,.58,.54)*foam*.62+vec3(.51,.42,.26)*shine;
-	NORMAL = mat3(VIEW_MATRIX)*n;
-	ROUGHNESS = .37;
-	SPECULAR = .08;
+	// Reflection, transmission and highlights already encode the lighting.
+	vec3 surface = mix(transmission,reflection,min(.72,fresnel*.86));
+	surface += vec3(.48,.58,.54)*foam*.62 + vec3(.51,.42,.26)*shine;
+	ALBEDO = (surface + vec3(.005,.019,.023)) * mix(vec3(1.),vec3(.41,.52,.69),night);
 	float cover = 1.;
 	if (cascade) {
 		vec2 border = min(UV, 1. - UV);

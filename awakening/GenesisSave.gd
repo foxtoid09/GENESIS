@@ -256,10 +256,17 @@ static func apply_loaded_state(root: Node, data: Dictionary) -> bool:
 	player.head.position = Vector3.UP * player.eye_height
 	player.grass_time = -1
 	player.inspection = -1
-	player.camera.fov = 65
+	player.camera.fov = SettingsManager.fov
 	player.hud.reset()
 	player.hud.restore_hints(flags)
+	player.score.reset()
 	player.inventory.deserialize(data.get("inventory", {}))
+	if player.inventory.has_item("revival_poultice"):
+		player.hud.equipment("Revival Poultice")
+	elif player.inventory.has_item("wood_vessel"):
+		player.hud.equipment("Wood Vessel")
+	elif player.tool_rig.is_equipped():
+		player.hud.equipment("Stone Hatchet",true)
 
 	# Restore pickups & choppable trees & loose logs
 	var col_set := {}
