@@ -88,6 +88,7 @@ var _terrain_mat: ShaderMaterial = null
 var _vegetation: VegetationScatter = null
 var _mega_ring_node: Node3D = null
 var _artifact_node: Node3D = null
+var stream := TerrainStream.new()
 var _time_accum: float = 0.0
 
 
@@ -117,6 +118,11 @@ func _ready() -> void:
 	_build_ambient_vfx()
 	OvergrowthChapterBuilder.populate(self)
 	_build_navigation_mesh()
+	stream.name = "TerrainStream"
+	stream.player = player
+	stream.terrain = _terrain_mat
+	add_child(stream)
+	stream.prepare(player.global_position)
 	_wire_interactions()
 	_setup_audio()
 	SettingsManager.settings_changed.connect(_on_settings_changed)
@@ -462,7 +468,14 @@ func _terrain_height(x: float, z: float) -> float:
 		h = lerpf(-1.68, h, clampf((-18.5 - z) / 3.5, 0.0, 1.0))
 	if z > -18.0 and z < 7.5 and absf(x) < 8.5:
 		h = lerpf(-0.65, h, bunker_mask)
-	return h
+	# Feather only the outer ridges. Keep chapter landmarks and water unchanged.
+	var edge: float = maxf(absf(x), -z - 95)
+	var blend: float = smoothstep(54, 105, edge)
+	blend = maxf(blend, smoothstep(6.8, 10, z))
+	# A saddle alongside the Halo gives the basin a walkable northern exit.
+	var pass_weight: float = (1.0 - smoothstep(4, 16, absf(x - 2))) * smoothstep(76, 115, -z)
+	h = lerpf(h, 5.0 + sin(z * 0.08), pass_weight)
+	return lerpf(h, WorldAtlas.sample(Vector2(x,z)), blend) if blend > 0 else h
 
 
 func _build_overgrowth_terrain() -> void:

@@ -37,3 +37,7 @@ Main (Scene Root / SubViewport Container)
 ├── GameplayHUD (Crosshair, Interaction Prompt, Terminal Reader, Controls Hint)
 └── PauseMenu / SettingsMenu (Overlay CanvasLayer)
 ```
+
+## Scientific world extension
+
+See [World plan](WORLD_PLAN.md). WorldAtlas owns the metre-to-cell conversion and deterministic relief. TerrainStream keeps the chapter cell resident plus up to 25 terrain cells. Two independent numeric jobs run through WorkerThreadPool. Main-thread installation is limited to one completed job per frame during travel. Loading a remote save prepares its destination synchronously. The camera's 220 m far plane fits inside the two-cell ring. AtlasRunner exercises walk input, sample agreement, cell retirement, remote restoration and static memory sampling.

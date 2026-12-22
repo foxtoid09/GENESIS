@@ -81,6 +81,9 @@ static func save_game(tree: SceneTree, slot_name: String = "slot_0") -> bool:
 		"Haven Settlement" if GameState.discovered_locations.has("loc_haven") and player.global_position.distance_to(Vector3(18.5, 0.0, -51.0)) < 16.0 else "The Overgrowth"
 	)
 
+	if world and not player._is_inside_facility() and WorldAtlas.region(Vector2(player.global_position.x, player.global_position.z)) != 0:
+		region = WorldAtlas.REGIONS[WorldAtlas.region(Vector2(player.global_position.x, player.global_position.z))]
+
 	var payload := {
 		"version": SAVE_VERSION,
 		"timestamp": Time.get_unix_time_from_system(),
@@ -182,6 +185,8 @@ static func apply_loaded_state(tree: SceneTree, data: Dictionary) -> bool:
 			n.relationship = int(npc_rels[n.npc_id])
 
 	var world := tree.get_first_node_in_group("world_root") as OvergrowthWorld
+	if world and player:
+		world.stream.prepare(player.global_position)
 	if world and world.airlock_door and bool(data.get("airlock_open", false)):
 		world.airlock_door.set_open(true)
 

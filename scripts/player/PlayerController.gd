@@ -141,6 +141,10 @@ func _physics_process(delta: float) -> void:
 
 	_handle_crouch(delta)
 	_handle_movement(delta)
+	var bounds: Vector2 = WorldAtlas.ORIGIN - Vector2.ONE * WorldAtlas.LIMIT * WorldAtlas.SIZE
+	var span: float = (WorldAtlas.LIMIT * 2 + 1) * WorldAtlas.SIZE
+	global_position.x = clampf(global_position.x, bounds.x + 1, bounds.x + span - 1)
+	global_position.z = clampf(global_position.z, bounds.y + 1, bounds.y + span - 1)
 	_update_interaction_ray()
 	_update_interior_state()
 
@@ -276,7 +280,7 @@ func _play_footstep() -> void:
 
 
 func _is_inside_facility() -> bool:
-	return global_position.z > interior_threshold_z
+	return global_position.z > interior_threshold_z and global_position.z < 7.0 and absf(global_position.x) < 8.5
 
 
 func _update_interior_state() -> void:
