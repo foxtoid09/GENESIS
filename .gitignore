@@ -4,10 +4,28 @@
 export_presets.cfg
 builds/
 
+# Local configuration and dependencies
+.env
+.env.*
+!.env.example
+node_modules/
+
 # OS & temp files
 Thumbs.db
+ehthumbs.db
+Desktop.ini
 .DS_Store
+._*
+$RECYCLE.BIN/
+.Spotlight-V100/
+.Trashes/
+/tmp/
+/temp/
 *.tmp
+*.temp
+*.part
+*.crdownload
+*.blend[0-9]*
 *.log
 __pycache__/
 *.pyc

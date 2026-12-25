@@ -192,3 +192,9 @@ ExperimentBench holds quantities for three distinct ingredients. It works as soo
 The isolated normal-speed headless run passed FirstSteps, Milestone3, Milestone4, Milestone5, Release and TestRunner with no warnings or errors. TestRunner logged 48 passes and skipped its three window-dependent checks. An accelerated run showed audio cleanup warnings, so the final checks ran at normal speed. A berry lesson that overlapped a voice line now has a test that waits for the subtitle to finish. The bench tests exercise the actual button signals, close failures, cancellation, heat, both specialists, shortcuts and save restoration.
 
 Rendered Milestone 3 measured 103.6 FPS with 202 draw calls at 1280×720. Two early Milestone 5 captures ended before reporting results. A run overlapping a second rendered opening failed the budget at 57.7 FPS. A separate run with the same threshold passed at 110.5 FPS with 192 draw calls on Intel Arc. These are scene samples. The exported desktop executable matched the build by SHA-256 and completed the isolated opening, walk, replay and menu return with exit code zero. I checked the exported title and unobstructed control handoff. Local previews are in builds/discovery-qa and the earlier desktop binary is in builds/GENESIS-before-discovery.exe.
+
+## GitHub publication preparation
+
+Preserved the existing Git history and expanded `.gitignore` for local environment files, Node dependencies, OS metadata and temporary files. The existing rules also keep Godot caches and Windows build exports local. Git verified representative ignore patterns, and the history scan found no individual file of 10 MiB or larger.
+
+The headless chapter runner completed with zero failures and skipped its window-dependent mouse capture check. A five-frame headless launch reached the main scene and exited with Godot resource cleanup messages.

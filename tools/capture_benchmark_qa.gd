@@ -82,6 +82,13 @@ func _run() -> void:
 	var player := world.player
 	var hud := game.get_node("GameplayHUD") as HudController
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	GameState.set_paused(false)
+	var pause_menu := game.get_node_or_null("PauseMenu") as Control
+	if pause_menu != null:
+		pause_menu.visible = false
+	var confirm_dialog := game.get_node_or_null("PauseMenu/ConfirmDialog") as Control
+	if confirm_dialog != null:
+		confirm_dialog.visible = false
 
 	player.inventory.add_item("pistol_service", 1)
 	player.inventory.add_item("ammo_9mm", 24)

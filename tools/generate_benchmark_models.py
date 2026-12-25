@@ -20,7 +20,7 @@ def reset_scene() -> None:
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
-def make_pbr_mat(name: str, prefix: str, has_emissive: bool = True) -> bpy.types.Material:
+def make_pbr_mat(name: str, prefix: str, has_emissive: bool = True, emission_strength: float = 0.85) -> bpy.types.Material:
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -64,7 +64,7 @@ def make_pbr_mat(name: str, prefix: str, has_emissive: bool = True) -> bpy.types
         t_ems = load_tex("emissive", False)
         if t_ems:
             nt.links.new(t_ems.outputs["Color"], bsdf.inputs["Emission Color"])
-            bsdf.inputs["Emission Strength"].default_value = 0.85
+            bsdf.inputs["Emission Strength"].default_value = emission_strength
 
     return mat
 
@@ -795,7 +795,7 @@ def add_skinned_box(
 
 def generate_lyra() -> None:
     reset_scene()
-    lyra_mat = make_pbr_mat("LyraPBR", "lyra", has_emissive=True)
+    lyra_mat = make_pbr_mat("LyraPBR", "lyra", has_emissive=True, emission_strength=0.28)
     bm = bmesh.new()
     uv_layer = bm.loops.layers.uv.new("UVMap")
     vert_weights: dict = {}
@@ -840,91 +840,114 @@ def generate_lyra() -> None:
         project_faces_box_to_rect(bm, fs, uv_layer, uv_rect)
         return fs
 
-    # --- A. TORSO, WAIST, PELVIS & COLLARED OCHRE JACKET (Athletic 1.68m proportions) ---
-    # Pelvis (0.85) -> Waist (1.03) -> Ribcage (1.18) -> Shoulders (1.33) -> Collar Base (1.40)
-    torso_fs = add_anatomic_loft([
-        (Vector((0.0, 0.00, 0.84)), 0.155, 0.098, "Hips"),
-        (Vector((0.0, 0.00, 0.94)), 0.152, 0.096, "Hips"),
-        (Vector((0.0, 0.00, 1.04)), 0.130, 0.086, "Spine"),   # Tapered athletic waist
-        (Vector((0.0, 0.01, 1.18)), 0.158, 0.102, "Chest"),   # Chest ribcage
-        (Vector((0.0, 0.01, 1.32)), 0.172, 0.104, "Chest"),   # Rounded shoulders (no hard ledge!)
-        (Vector((0.0, 0.00, 1.39)), 0.118, 0.078, "Chest"),
-    ], uv_jacket, segs=14)
-
-    # Inner dark ribbed V-neck shirt inset & folded notched jacket lapels
-    add_skinned_box(bm, uv_layer, Vector((0, 0.088, 1.30)), Vector((0.078, 0.036, 0.17)), (4, 0, 0), "Chest", vert_weights, uv_trousers, 0.005)
-    add_skinned_box(bm, uv_layer, Vector((-0.055, 0.096, 1.34)), Vector((0.044, 0.026, 0.13)), (6, 0, 22), "Chest", vert_weights, uv_jacket, 0.004)
-    add_skinned_box(bm, uv_layer, Vector(( 0.055, 0.096, 1.34)), Vector((0.044, 0.026, 0.13)), (6, 0, -22), "Chest", vert_weights, uv_jacket, 0.004)
-    # Rolled jacket collar around back of neck
-    add_skinned_box(bm, uv_layer, Vector((0.0, -0.056, 1.41)), Vector((0.14, 0.06, 0.065)), (-16, 0, 0), "Chest", vert_weights, uv_jacket, 0.008)
-
-    # Chest pockets & crossed dark utility harness straps + belt
-    add_skinned_box(bm, uv_layer, Vector((-0.085, 0.108, 1.24)), Vector((0.068, 0.022, 0.082)), (-4, 0, 4), "Chest", vert_weights, uv_jacket, 0.004)
-    add_skinned_box(bm, uv_layer, Vector(( 0.085, 0.108, 1.24)), Vector((0.068, 0.022, 0.082)), (-4, 0, -4), "Chest", vert_weights, uv_jacket, 0.004)
-    # Shoulder webbing harness straps (left & right front+back)
-    add_skinned_box(bm, uv_layer, Vector((-0.088, 0.015, 1.24)), Vector((0.034, 0.215, 0.28)), (0, 0, 0), "Chest", vert_weights, uv_strap, 0.003)
-    add_skinned_box(bm, uv_layer, Vector(( 0.088, 0.015, 1.24)), Vector((0.034, 0.215, 0.28)), (0, 0, 0), "Chest", vert_weights, uv_strap, 0.003)
-    # Waist utility belt + pouches
-    add_skinned_box(bm, uv_layer, Vector((0.0, 0.0, 0.99)), Vector((0.30, 0.195, 0.055)), (0, 0, 0), "Hips", vert_weights, uv_strap, 0.006)
-    add_skinned_box(bm, uv_layer, Vector((0.155, 0.02, 0.97)), Vector((0.048, 0.088, 0.105)), (0, 0, 0), "Hips", vert_weights, uv_pack, 0.006)
-    add_skinned_box(bm, uv_layer, Vector((-0.155, 0.01, 0.97)), Vector((0.048, 0.082, 0.095)), (0, 0, 0), "Hips", vert_weights, uv_pack, 0.006)
-    # Teal muted Explorer arm-band wrapped flush around UpperArm.L sleeve
+    # --- A. TORSO, WAIST, PELVIS, RIBBED UNDERSHIRT & OPEN COLLARED OCHRE JACKET (1:7.7 Proportions) ---
+    # Inner dark ribbed utility undershirt core (visible down front V-split)
     add_anatomic_loft([
-        (Vector((-0.205, 0.008, 1.215)), 0.050, 0.048, "UpperArm.L"),
-        (Vector((-0.211, 0.009, 1.185)), 0.048, 0.046, "UpperArm.L"),
-    ], uv_teal_patch, segs=10, cap_end=False)
+        (Vector((0.0, 0.00, 0.88)), 0.145, 0.092, "Hips"),
+        (Vector((0.0, 0.00, 1.03)), 0.124, 0.082, "Spine"),
+        (Vector((0.0, 0.01, 1.19)), 0.150, 0.096, "Chest"),
+        (Vector((0.0, 0.01, 1.33)), 0.162, 0.098, "Chest"),
+        (Vector((0.0, 0.00, 1.40)), 0.096, 0.068, "Chest"),
+    ], uv_strap, segs=12)
+
+    # Sculpted Open Ochre Field Jacket shell (wraps sides/back and parts at front centerline into left & right lapels)
+    jacket_rings = [
+        # (z, y_off, rx, ry, bone)
+        (0.84,  0.00, 0.166, 0.106, "Hips"),
+        (0.94,  0.00, 0.156, 0.098, "Hips"),
+        (1.04,  0.00, 0.138, 0.092, "Spine"),
+        (1.19,  0.01, 0.166, 0.108, "Chest"),
+        (1.33,  0.01, 0.180, 0.112, "Chest"),
+        (1.40,  0.00, 0.126, 0.084, "Chest"),
+    ]
+    # Build C-section open front jacket arc from +25 deg (right lapel) around back to +335 deg (left lapel)
+    j_segs = 13
+    jv_rings = []
+    for rz, ryo, rx, ry, bn in jacket_rings:
+        vr = []
+        for s in range(j_segs):
+            # angle starts slightly past +Y (front) on left (-22 deg) around back (-180) to right (+22 deg)
+            frac = s / float(j_segs - 1)
+            ang = math.radians(-22.0 - frac * 316.0)
+            vx = math.sin(ang) * rx
+            vy = math.cos(ang) * ry + ryo
+            v = bm.verts.new(Vector((vx, vy, rz)))
+            vert_weights[v] = [(bn, 1.0)]
+            vr.append(v)
+        jv_rings.append(vr)
+    j_fs = []
+    for r in range(len(jv_rings) - 1):
+        r0, r1 = jv_rings[r], jv_rings[r + 1]
+        for s in range(j_segs - 1):
+            f = bm.faces.new((r0[s], r0[s + 1], r1[s + 1], r1[s]))
+            f.smooth = True
+            j_fs.append(f)
+    bm.normal_update()
+    project_faces_box_to_rect(bm, j_fs, uv_layer, uv_jacket)
+
+    # Folded notched jacket collar lapels + collar stand around neck
+    add_skinned_box(bm, uv_layer, Vector((-0.056, 0.095, 1.34)), Vector((0.048, 0.022, 0.125)), (8, 0, 24), "Chest", vert_weights, uv_jacket, 0.004)
+    add_skinned_box(bm, uv_layer, Vector(( 0.056, 0.095, 1.34)), Vector((0.048, 0.022, 0.125)), (8, 0, -24), "Chest", vert_weights, uv_jacket, 0.004)
+    add_skinned_box(bm, uv_layer, Vector((0.0, -0.050, 1.41)), Vector((0.132, 0.058, 0.062)), (-16, 0, 0), "Chest", vert_weights, uv_jacket, 0.008)
+
+    # Chest pockets & diagonal cross-chest harness strap + belt + utility pouches
+    add_skinned_box(bm, uv_layer, Vector((-0.092, 0.104, 1.23)), Vector((0.064, 0.020, 0.076)), (-4, 0, 6), "Chest", vert_weights, uv_jacket, 0.004)
+    add_skinned_box(bm, uv_layer, Vector(( 0.092, 0.104, 1.23)), Vector((0.064, 0.020, 0.076)), (-4, 0, -6), "Chest", vert_weights, uv_jacket, 0.004)
+    add_skinned_box(bm, uv_layer, Vector((-0.084, 0.015, 1.24)), Vector((0.030, 0.218, 0.27)), (0, 0, 0), "Chest", vert_weights, uv_strap, 0.003)
+    add_skinned_box(bm, uv_layer, Vector(( 0.084, 0.015, 1.24)), Vector((0.030, 0.218, 0.27)), (0, 0, 0), "Chest", vert_weights, uv_strap, 0.003)
+    # Diagonal chest harness webbing strap holding chest beacon
+    add_skinned_box(bm, uv_layer, Vector((0.0, 0.102, 1.19)), Vector((0.030, 0.016, 0.30)), (0, 42, 0), "Chest", vert_weights, uv_strap, 0.002)
+    # Waist utility belt + pouches
+    add_skinned_box(bm, uv_layer, Vector((0.0, 0.0, 0.96)), Vector((0.295, 0.190, 0.052)), (0, 0, 0), "Hips", vert_weights, uv_strap, 0.006)
+    add_skinned_box(bm, uv_layer, Vector((0.150, 0.02, 0.94)), Vector((0.044, 0.084, 0.098)), (0, 0, 0), "Hips", vert_weights, uv_pack, 0.006)
+    add_skinned_box(bm, uv_layer, Vector((-0.150, 0.01, 0.94)), Vector((0.044, 0.078, 0.090)), (0, 0, 0), "Hips", vert_weights, uv_pack, 0.006)
 
     # Compact Field Backpack + top rolled bedroll
-    add_skinned_box(bm, uv_layer, Vector((0.0, -0.165, 1.21)), Vector((0.25, 0.135, 0.33)), (-4, 0, 0), "Chest", vert_weights, uv_pack, 0.016)
-    add_skinned_box(bm, uv_layer, Vector((0.0, -0.175, 1.39)), Vector((0.27, 0.088, 0.088)), (0, 0, 0), "Chest", vert_weights, uv_boots, 0.018)
+    add_skinned_box(bm, uv_layer, Vector((0.0, -0.158, 1.21)), Vector((0.23, 0.125, 0.31)), (-4, 0, 0), "Chest", vert_weights, uv_pack, 0.016)
+    add_skinned_box(bm, uv_layer, Vector((0.0, -0.168, 1.38)), Vector((0.25, 0.082, 0.082)), (0, 0, 0), "Chest", vert_weights, uv_boots, 0.016)
 
-    # --- B. NECK & ANATOMICAL SCULPTED HEAD + FACE (front-projected UVs onto [0..512, 0..512]) ---
+    # --- B. NECK & CHISELED PS2 HEAD + FACE (Sleek 1:7.7 head-to-body ratio, deep eye sockets & jawline) ---
     add_anatomic_loft([
-        (Vector((0.0, -0.004, 1.37)), 0.052, 0.050, "Neck"),
-        (Vector((0.0,  0.002, 1.43)), 0.044, 0.044, "Neck"),
-        (Vector((0.0,  0.008, 1.47)), 0.046, 0.048, "Head"),
+        (Vector((0.0, -0.004, 1.38)), 0.048, 0.046, "Neck"),
+        (Vector((0.0,  0.002, 1.44)), 0.042, 0.042, "Neck"),
+        (Vector((0.0,  0.006, 1.48)), 0.044, 0.046, "Head"),
     ], uv_skin_neck, segs=10)
 
-    # Sculpted Low-Poly Human Head with real jaw, cheeks, recessed eye sockets, nose bridge, brow, lips & ears
     h_rings = [
-        # (z, y_shift, rx, ry)
-        (1.462,  0.020, 0.046, 0.056),  # Chin bottom
-        (1.490,  0.022, 0.068, 0.080),  # Jawline / lower lip level
-        (1.522,  0.020, 0.078, 0.092),  # Cheekbones / mouth-nose
-        (1.564,  0.014, 0.082, 0.098),  # Eye-socket / brow level
-        (1.610,  0.004, 0.084, 0.100),  # Forehead
-        (1.652, -0.006, 0.070, 0.088),  # Crown
-        (1.678, -0.010, 0.036, 0.046),  # Top skull
+        (1.472,  0.020, 0.036, 0.046),  # Chiseled narrow chin
+        (1.498,  0.020, 0.056, 0.068),  # Jawline / lips
+        (1.528,  0.018, 0.068, 0.082),  # Cheekbones / nose tip
+        (1.566,  0.012, 0.073, 0.088),  # Eye socket / brow ridge
+        (1.608,  0.004, 0.074, 0.090),  # Forehead
+        (1.648, -0.006, 0.062, 0.078),  # Crown
+        (1.672, -0.010, 0.032, 0.042),  # Top skull
     ]
     head_segs = 16
     hv_rings = []
     for rz, ry_off, rx, ry in h_rings:
         vr = []
         for s in range(head_segs):
-            # s=0 -> front (+Y), going counter-clockwise around Z
             ang = (s / head_segs) * math.tau
             sx = math.sin(ang)
             sy = math.cos(ang)
             vx = sx * rx
             vy = sy * ry + ry_off
             vz = rz
-            # Subtle anatomical sculpting on front face vertices (sy > 0.45):
             if sy > 0.45:
-                if abs(rz - 1.564) < 0.015:
-                    if abs(sx) > 0.18 and abs(sx) < 0.65:
-                        vy -= 0.012  # Recessed eye sockets!
-                    elif abs(sx) <= 0.18:
-                        vy += 0.014  # Brow glabella / upper nose bridge!
-                elif abs(rz - 1.522) < 0.015:
-                    if abs(sx) < 0.16:
-                        vy += 0.020  # Projecting nose tip & bridge!
-                    elif abs(sx) < 0.55:
-                        vy += 0.006  # Cheekbones!
-                elif abs(rz - 1.490) < 0.015:
-                    if abs(sx) < 0.25:
-                        vy += 0.010  # Sculpted lips!
-                elif abs(rz - 1.462) < 0.015 and abs(sx) < 0.3:
-                    vy += 0.012      # Distinct chin!
+                if abs(rz - 1.566) < 0.015:
+                    if abs(sx) > 0.16 and abs(sx) < 0.62:
+                        vy -= 0.015  # Deep PS2 eye socket shadow recess
+                    elif abs(sx) <= 0.16:
+                        vy += 0.013  # Brow glabella ridge
+                elif abs(rz - 1.528) < 0.015:
+                    if abs(sx) < 0.15:
+                        vy += 0.021  # Defined nose bridge & tip
+                    elif abs(sx) < 0.52:
+                        vy += 0.008  # Cheekbone contour
+                elif abs(rz - 1.498) < 0.015 and abs(sx) < 0.22:
+                    vy += 0.009
+                elif abs(rz - 1.472) < 0.015 and abs(sx) < 0.28:
+                    vy += 0.011
             v = bm.verts.new(Vector((vx, vy, vz)))
             vert_weights[v] = [("Head", 1.0)]
             vr.append(v)
@@ -937,7 +960,7 @@ def generate_lyra() -> None:
             sn = (s + 1) % head_segs
             f = bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
             f.smooth = True
-            if f.calc_center_median().y > 0.028:
+            if f.calc_center_median().y > 0.024:
                 head_front_fs.append(f)
             else:
                 head_back_fs.append(f)
@@ -947,92 +970,87 @@ def generate_lyra() -> None:
     except ValueError:
         pass
 
-    # Project front face strictly onto [0..512, 0..512] using smooth angle projection so eyes/brows stay symmetric!
     bm.normal_update()
     fu0, fv0, fu1, fv1 = px_rect_to_uv(0, 0, 512, 512)
     for f in head_front_fs:
         for loop in f.loops:
             co = loop.vert.co
             ang_x = math.atan2(co.x, max(0.02, co.y))
-            u_norm = clamp01(0.5 + ang_x / 1.45)
-            v_norm = clamp01((co.z - 1.448) / 0.215)
+            u_norm = clamp01(0.5 + ang_x / 1.38)
+            v_norm = clamp01((co.z - 1.458) / 0.205)
             loop[uv_layer].uv = (fu0 + u_norm * (fu1 - fu0), fv0 + v_norm * (fv1 - fv0))
     project_faces_box_to_rect(bm, head_back_fs, uv_layer, uv_skin_neck)
 
-    # Distinct Left & Right Ears
-    add_skinned_box(bm, uv_layer, Vector((-0.086, 0.002, 1.545)), Vector((0.016, 0.028, 0.048)), (0, -8, -10), "Head", vert_weights, uv_skin_neck, 0.004)
-    add_skinned_box(bm, uv_layer, Vector(( 0.086, 0.002, 1.545)), Vector((0.016, 0.028, 0.048)), (0,  8,  10), "Head", vert_weights, uv_skin_neck, 0.004)
+    add_skinned_box(bm, uv_layer, Vector((-0.076, 0.002, 1.548)), Vector((0.014, 0.026, 0.044)), (0, -8, -10), "Head", vert_weights, uv_skin_neck, 0.004)
+    add_skinned_box(bm, uv_layer, Vector(( 0.076, 0.002, 1.548)), Vector((0.014, 0.026, 0.044)), (0,  8,  10), "Head", vert_weights, uv_skin_neck, 0.004)
 
-    # --- C. LAYERED MESSY EXPLORER BOB HAIRSTYLE (tapered curved locks framing face cleanly) ---
+    # --- C. FEATHERED MESSY EXPLORER BOB HAIRSTYLE ---
     add_anatomic_loft([
-        (Vector((0.0, -0.025, 1.545)), 0.090, 0.088, "Head"),
-        (Vector((0.0, -0.018, 1.608)), 0.092, 0.098, "Head"),
-        (Vector((0.0, -0.015, 1.658)), 0.080, 0.090, "Head"),
-        (Vector((0.0, -0.016, 1.690)), 0.044, 0.054, "Head"),
+        (Vector((0.0, -0.022, 1.550)), 0.080, 0.082, "Head"),
+        (Vector((0.0, -0.016, 1.608)), 0.082, 0.090, "Head"),
+        (Vector((0.0, -0.014, 1.652)), 0.072, 0.082, "Head"),
+        (Vector((0.0, -0.015, 1.682)), 0.040, 0.048, "Head"),
     ], uv_hair, segs=14)
-    # Tapered back nape bob + cheek-framing curved hair locks (left/right)
     add_anatomic_loft([
-        (Vector((0.0, -0.064, 1.595)), 0.086, 0.046, "Head"),
-        (Vector((0.0, -0.078, 1.515)), 0.078, 0.040, "Head"),
-        (Vector((0.0, -0.066, 1.448)), 0.054, 0.024, "Head"),
+        (Vector((0.0, -0.058, 1.595)), 0.078, 0.042, "Head"),
+        (Vector((0.0, -0.072, 1.520)), 0.072, 0.036, "Head"),
+        (Vector((0.0, -0.062, 1.462)), 0.048, 0.020, "Head"),
     ], uv_hair, segs=10)
+    # Tapered wispy cheek locks curving naturally
     for side_x in (-1.0, 1.0):
         add_anatomic_loft([
-            (Vector((side_x * 0.072, 0.015, 1.615)), 0.026, 0.036, "Head"),
-            (Vector((side_x * 0.086, 0.026, 1.545)), 0.024, 0.034, "Head"),
-            (Vector((side_x * 0.078, 0.036, 1.480)), 0.016, 0.022, "Head"),
-            (Vector((side_x * 0.066, 0.042, 1.445)), 0.008, 0.012, "Head"),
+            (Vector((side_x * 0.066, 0.014, 1.610)), 0.022, 0.032, "Head"),
+            (Vector((side_x * 0.078, 0.024, 1.548)), 0.020, 0.028, "Head"),
+            (Vector((side_x * 0.074, 0.032, 1.490)), 0.014, 0.018, "Head"),
+            (Vector((side_x * 0.068, 0.036, 1.455)), 0.006, 0.009, "Head"),
         ], uv_hair, segs=8)
-    # Swept messy forehead bangs
     add_anatomic_loft([
-        (Vector((-0.074, 0.058, 1.612)), 0.016, 0.020, "Head"),
-        (Vector((-0.018, 0.086, 1.608)), 0.022, 0.022, "Head"),
-        (Vector(( 0.058, 0.072, 1.614)), 0.014, 0.016, "Head"),
+        (Vector((-0.068, 0.052, 1.610)), 0.014, 0.018, "Head"),
+        (Vector((-0.016, 0.078, 1.604)), 0.018, 0.018, "Head"),
+        (Vector(( 0.052, 0.066, 1.612)), 0.012, 0.015, "Head"),
     ], uv_hair, segs=8)
 
-    # Forehead Goggles Strap band
     add_anatomic_loft([
-        (Vector((0.0, -0.010, 1.612)), 0.095, 0.104, "Head"),
-        (Vector((0.0, -0.008, 1.634)), 0.094, 0.102, "Head"),
+        (Vector((0.0, -0.010, 1.612)), 0.086, 0.096, "Head"),
+        (Vector((0.0, -0.008, 1.632)), 0.085, 0.094, "Head"),
     ], uv_strap, segs=14, cap_end=False)
 
-    # --- D. ARMS (Contoured Shoulder Caps + Rolled Ochre Sleeves + Gloved Hands) ---
+    # --- D. RELAXED BENT-ELBOW ARMS, CRINKLED JACKET SLEEVES & GLOVED HANDS ---
     for side, sgn in (("L", -1.0), ("R", 1.0)):
         add_anatomic_loft([
-            (Vector((sgn * 0.150, 0.005, 1.325)), 0.058, 0.056, "Chest"),           # Anchored inside torso shoulder!
-            (Vector((sgn * 0.184, 0.005, 1.285)), 0.054, 0.052, f"UpperArm.{side}"),
-            (Vector((sgn * 0.214, 0.010, 1.165)), 0.046, 0.044, f"UpperArm.{side}"),
-            (Vector((sgn * 0.228, 0.022, 1.055)), 0.042, 0.041, f"Forearm.{side}"),  # Rolled cuff
+            (Vector((sgn * 0.152, 0.004, 1.328)), 0.054, 0.052, "Chest"),
+            (Vector((sgn * 0.186, -0.004, 1.280)), 0.050, 0.048, f"UpperArm.{side}"),
+            (Vector((sgn * 0.214, -0.014, 1.155)), 0.046, 0.044, f"UpperArm.{side}"),
+            (Vector((sgn * 0.222, -0.010, 1.060)), 0.044, 0.042, f"Forearm.{side}"),  # Elbow fold
+            (Vector((sgn * 0.232,  0.025, 0.960)), 0.038, 0.037, f"Forearm.{side}"),  # Rolled cuff
         ], uv_jacket, segs=10)
         add_anatomic_loft([
-            (Vector((sgn * 0.228, 0.022, 1.055)), 0.035, 0.034, f"Forearm.{side}"),
-            (Vector((sgn * 0.236, 0.052, 0.940)), 0.030, 0.029, f"Forearm.{side}"),
-            (Vector((sgn * 0.236, 0.072, 0.870)), 0.027, 0.023, f"Hand.{side}"),
+            (Vector((sgn * 0.232, 0.025, 0.960)), 0.030, 0.029, f"Forearm.{side}"),
+            (Vector((sgn * 0.238, 0.052, 0.890)), 0.027, 0.024, f"Hand.{side}"),
         ], uv_skin_neck, segs=8)
-        # Tactical brown leather glove palm + fingers + thumb
-        add_skinned_box(bm, uv_layer, Vector((sgn * 0.234, 0.078, 0.835)), Vector((0.036, 0.064, 0.074)), (14, 0, 0), f"Hand.{side}", vert_weights, uv_boots, 0.006)
-        add_skinned_box(bm, uv_layer, Vector((sgn * 0.226, 0.092, 0.782)), Vector((0.028, 0.054, 0.052)), (20, 0, sgn * -8), f"Hand.{side}", vert_weights, uv_boots, 0.005)
-        add_skinned_box(bm, uv_layer, Vector((sgn * 0.212, 0.104, 0.822)), Vector((0.018, 0.034, 0.024)), (18, 0, sgn * 15), f"Hand.{side}", vert_weights, uv_skin_neck, 0.004)
+        # Relaxed dark fingerless tactical glove palm + slightly curved finger mass + thumb
+        add_skinned_box(bm, uv_layer, Vector((sgn * 0.236, 0.062, 0.855)), Vector((0.032, 0.058, 0.068)), (18, 0, sgn * -6), f"Hand.{side}", vert_weights, uv_boots, 0.006)
+        add_skinned_box(bm, uv_layer, Vector((sgn * 0.224, 0.080, 0.806)), Vector((0.026, 0.048, 0.048)), (32, 0, sgn * -12), f"Hand.{side}", vert_weights, uv_skin_neck, 0.005)
+        add_skinned_box(bm, uv_layer, Vector((sgn * 0.208, 0.088, 0.842)), Vector((0.016, 0.032, 0.022)), (22, 0, sgn * 16), f"Hand.{side}", vert_weights, uv_skin_neck, 0.004)
 
-    # --- E. LEGS (Contoured Cargo Trousers, Thigh Pockets, Knees & Laced Boots to Z=0.0) ---
+    # --- E. BAGGY MOTTLED CARGO TROUSERS & CHUNKY LACED COMBAT BOOTS TO Z=0.0 ---
     for side, sgn in (("L", -1.0), ("R", 1.0)):
         add_anatomic_loft([
-            (Vector((sgn * 0.102, 0.00, 0.88)), 0.088, 0.088, f"Thigh.{side}"),
-            (Vector((sgn * 0.108, 0.01, 0.68)), 0.074, 0.074, f"Thigh.{side}"),
-            (Vector((sgn * 0.110, 0.02, 0.49)), 0.060, 0.062, f"Shin.{side}"),   # Knee joint
-            (Vector((sgn * 0.112, 0.00, 0.30)), 0.056, 0.058, f"Shin.{side}"),   # Calf tuck
-            (Vector((sgn * 0.112, 0.00, 0.22)), 0.050, 0.052, f"Shin.{side}"),
+            (Vector((sgn * 0.098, 0.00, 0.88)), 0.092, 0.094, f"Thigh.{side}"),
+            (Vector((sgn * 0.106, 0.01, 0.68)), 0.082, 0.084, f"Thigh.{side}"),
+            (Vector((sgn * 0.110, 0.02, 0.49)), 0.068, 0.070, f"Shin.{side}"),   # Baggy knee
+            (Vector((sgn * 0.112, 0.00, 0.30)), 0.066, 0.068, f"Shin.{side}"),   # Trouser fold above boot!
+            (Vector((sgn * 0.112, 0.00, 0.23)), 0.058, 0.060, f"Shin.{side}"),
         ], uv_trousers, segs=10)
-        # Cargo thigh pocket & knee pad
-        add_skinned_box(bm, uv_layer, Vector((sgn * 0.172, 0.010, 0.68)), Vector((0.026, 0.095, 0.135)), (0, 0, 0), f"Thigh.{side}", vert_weights, uv_trousers, 0.005)
-        add_skinned_box(bm, uv_layer, Vector((sgn * 0.110, 0.052, 0.49)), Vector((0.082, 0.044, 0.092)), (0, 0, 0), f"Shin.{side}", vert_weights, uv_strap, 0.006)
-        # Laced explorer boot cuff + foot + sole (exact floor contact at Z=0.00!)
+        add_skinned_box(bm, uv_layer, Vector((sgn * 0.180, 0.010, 0.67)), Vector((0.030, 0.102, 0.145)), (0, 0, 0), f"Thigh.{side}", vert_weights, uv_trousers, 0.006)
+        add_skinned_box(bm, uv_layer, Vector((sgn * 0.110, 0.058, 0.49)), Vector((0.084, 0.040, 0.088)), (0, 0, 0), f"Shin.{side}", vert_weights, uv_strap, 0.006)
+        # Chunky rugged combat boot shaft, toe box & lugged sole
         add_anatomic_loft([
-            (Vector((sgn * 0.112, 0.00, 0.26)), 0.058, 0.060, f"Shin.{side}"),
-            (Vector((sgn * 0.112, 0.00, 0.10)), 0.050, 0.054, f"Foot.{side}"),
+            (Vector((sgn * 0.112, 0.00, 0.25)), 0.056, 0.058, f"Shin.{side}"),
+            (Vector((sgn * 0.112, 0.00, 0.09)), 0.052, 0.056, f"Foot.{side}"),
         ], uv_boots, segs=10)
-        add_skinned_box(bm, uv_layer, Vector((sgn * 0.112, 0.050, 0.052)), Vector((0.096, 0.235, 0.072)), (0, 0, 0), f"Foot.{side}", vert_weights, uv_boots, 0.010)
-        add_skinned_box(bm, uv_layer, Vector((sgn * 0.112, 0.054, 0.014)), Vector((0.102, 0.244, 0.028)), (0, 0, 0), f"Foot.{side}", vert_weights, uv_strap, 0.004)
+        add_skinned_box(bm, uv_layer, Vector((sgn * 0.112, 0.052, 0.056)), Vector((0.102, 0.244, 0.076)), (0, 0, 0), f"Foot.{side}", vert_weights, uv_boots, 0.012)
+        add_skinned_box(bm, uv_layer, Vector((sgn * 0.112, 0.056, 0.016)), Vector((0.110, 0.254, 0.032)), (0, 0, 0), f"Foot.{side}", vert_weights, uv_strap, 0.004)
 
     # --- F. IMPORT SCULTA HARD-SURFACE PROPS (Goggles, Chest Scanner, Belt Buckle) ---
     props_path = CAD_DIR / "lyra_props_cad.glb"
@@ -1041,19 +1059,19 @@ def generate_lyra() -> None:
     for pobj in prop_objs:
         pname = pobj.name.lower()
         if "goggles_frame" in pname:
-            target_xform = Matrix.Translation(Vector((0.0, 0.096, 1.630))) @ Euler((math.radians(-18), 0, 0)).to_matrix().to_4x4()
+            target_xform = Matrix.Translation(Vector((0.0, 0.086, 1.622))) @ Euler((math.radians(-18), 0, 0)).to_matrix().to_4x4()
             bname, uvr = "Head", uv_goggles_metal
         elif "goggles_lens" in pname:
-            target_xform = Matrix.Translation(Vector((0.0, 0.096, 1.630))) @ Euler((math.radians(-18), 0, 0)).to_matrix().to_4x4()
+            target_xform = Matrix.Translation(Vector((0.0, 0.086, 1.622))) @ Euler((math.radians(-18), 0, 0)).to_matrix().to_4x4()
             bname, uvr = "Head", uv_goggles_glass
         elif "chest_scanner" in pname:
-            target_xform = Matrix.Translation(Vector((-0.088, 0.115, 1.245))) @ Euler((math.radians(-10), 0, math.radians(-6))).to_matrix().to_4x4()
+            target_xform = Matrix.Translation(Vector((-0.026, 0.112, 1.215))) @ Euler((math.radians(-8), 0, math.radians(-4))).to_matrix().to_4x4()
             bname, uvr = "Chest", uv_strap
         elif "scanner_led" in pname:
-            target_xform = Matrix.Translation(Vector((-0.088, 0.115, 1.245))) @ Euler((math.radians(-10), 0, math.radians(-6))).to_matrix().to_4x4()
+            target_xform = Matrix.Translation(Vector((-0.026, 0.112, 1.215))) @ Euler((math.radians(-8), 0, math.radians(-4))).to_matrix().to_4x4()
             bname, uvr = "Chest", uv_scanner_led
         elif "belt_buckle" in pname:
-            target_xform = Matrix.Translation(Vector((0.0, 0.100, 0.990)))
+            target_xform = Matrix.Translation(Vector((0.0, 0.098, 0.960)))
             bname, uvr = "Hips", uv_goggles_metal
         else:
             bpy.data.objects.remove(pobj, do_unlink=True)
@@ -1121,9 +1139,9 @@ def generate_lyra() -> None:
     lb("Head", (0, 0, 1.46), (0, 0, 1.66), "Neck")
 
     for side, sgn in (("L", -1.0), ("R", 1.0)):
-        lb(f"UpperArm.{side}", (sgn * 0.175, 0.005, 1.30), (sgn * 0.228, 0.022, 1.055), "Chest")
-        lb(f"Forearm.{side}", (sgn * 0.228, 0.022, 1.055), (sgn * 0.236, 0.072, 0.870), f"UpperArm.{side}")
-        lb(f"Hand.{side}", (sgn * 0.236, 0.072, 0.870), (sgn * 0.226, 0.092, 0.782), f"Forearm.{side}")
+        lb(f"UpperArm.{side}", (sgn * 0.175, -0.002, 1.30), (sgn * 0.222, -0.010, 1.060), "Chest")
+        lb(f"Forearm.{side}", (sgn * 0.222, -0.010, 1.060), (sgn * 0.238, 0.052, 0.890), f"UpperArm.{side}")
+        lb(f"Hand.{side}", (sgn * 0.238, 0.052, 0.890), (sgn * 0.224, 0.080, 0.806), f"Forearm.{side}")
         lb(f"Thigh.{side}", (sgn * 0.105, 0.00, 0.88), (sgn * 0.110, 0.02, 0.49), "Hips")
         lb(f"Shin.{side}", (sgn * 0.110, 0.02, 0.49), (sgn * 0.112, 0.00, 0.10), f"Thigh.{side}")
         lb(f"Foot.{side}", (sgn * 0.112, 0.00, 0.10), (sgn * 0.112, 0.16, 0.04), f"Shin.{side}")

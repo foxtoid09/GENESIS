@@ -10,6 +10,25 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 SIZE = 1024
 
 
+def fbm_noise(h: int, w: int, seed: int = 1, scales: tuple[int, ...] = (4, 12, 32, 96)) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    acc = np.zeros((h, w), dtype=np.float32)
+    amp = 0.5
+    total_amp = 0.0
+    for s in scales:
+        gh = max(2, h // s)
+        gw = max(2, w // s)
+        grid = rng.uniform(-1.0, 1.0, (gh, gw)).astype(np.float32)
+        up = np.array(
+            Image.fromarray(((grid * 0.5 + 0.5) * 255).astype(np.uint8)).resize((w, h), Image.Resampling.BILINEAR),
+            dtype=np.float32,
+        ) / 255.0 * 2.0 - 1.0
+        acc += up * amp
+        total_amp += amp
+        amp *= 0.55
+    return acc / max(1e-5, total_amp)
+
+
 def height_to_normal(height_arr: np.ndarray, strength: float = 2.4) -> Image.Image:
     h = height_arr.astype(np.float32) / 255.0
     dx = np.roll(h, -1, axis=1) - np.roll(h, 1, axis=1)
@@ -230,109 +249,123 @@ def build_fp_arms_textures() -> None:
 
 
 def build_lyra_textures() -> None:
-    rng = np.random.default_rng(403)
-    alb = Image.new("RGB", (SIZE, SIZE), (42, 48, 44))
-    rgh = Image.new("L", (SIZE, SIZE), 205)
-    mtl = Image.new("L", (SIZE, SIZE), 10)
-    hgt = Image.new("L", (SIZE, SIZE), 128)
-    ems = Image.new("RGB", (SIZE, SIZE), (0, 0, 0))
+    n_macro = fbm_noise(SIZE, SIZE, seed=101, scales=(8, 24, 64))
+    n_fine = fbm_noise(SIZE, SIZE, seed=202, scales=(2, 6, 16))
+    grunge = n_macro * 0.65 + n_fine * 0.35
 
-    da = ImageDraw.Draw(alb)
-    dr = ImageDraw.Draw(rgh)
-    dm = ImageDraw.Draw(mtl)
-    dh = ImageDraw.Draw(hgt)
-    de = ImageDraw.Draw(ems)
+    alb = np.zeros((SIZE, SIZE, 3), dtype=np.float32)
+    rgh = np.full((SIZE, SIZE), 218.0, dtype=np.float32)
+    mtl = np.full((SIZE, SIZE), 8.0, dtype=np.float32)
+    hgt = np.full((SIZE, SIZE), 128.0, dtype=np.float32)
+    ems = np.zeros((SIZE, SIZE, 3), dtype=np.float32)
 
-    # 1. Face Atlas [0, 0, 512, 512] — stylized PS2 survivor skin + soft shading + expressive eyes/brows/nose/lips
-    da.rectangle([0, 0, 512, 512], fill=(184, 134, 102))
-    dr.rectangle([0, 0, 512, 512], fill=194)
-    # Soft gradient jaw/chin shadow (no hard cutoff!) + subtle cheek smudge via Gaussian blur layer
-    jaw_overlay = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
-    dj = ImageDraw.Draw(jaw_overlay)
-    dj.rectangle([0, 415, 512, 512], fill=(128, 86, 64, 150))
-    dj.ellipse([125, 255, 200, 325], fill=(176, 118, 94, 72))
-    dj.ellipse([312, 255, 387, 325], fill=(176, 118, 94, 72))
-    dj.ellipse([135, 282, 185, 308], fill=(118, 82, 62, 68)) # subtle survivor dirt smudge
-    jaw_overlay = jaw_overlay.filter(ImageFilter.GaussianBlur(radius=18))
-    base_face = alb.crop((0, 0, 512, 512)).convert("RGBA")
-    blended_face = Image.alpha_composite(base_face, jaw_overlay).convert("RGB")
-    alb.paste(blended_face, (0, 0))
-    da = ImageDraw.Draw(alb)
-    # Eyebrows
-    da.polygon([(148, 188), (226, 196), (222, 207), (144, 200)], fill=(40, 28, 20))
-    da.polygon([(364, 188), (286, 196), (290, 207), (368, 200)], fill=(40, 28, 20))
-    # Eyes (sclera, warm hazel iris, dark pupil, upper lid, specular dot)
-    for cx in (192, 320):
-        da.ellipse([cx - 30, 212, cx + 30, 246], fill=(238, 234, 226), outline=(52, 36, 28), width=4)
-        da.ellipse([cx - 15, 214, cx + 15, 244], fill=(96, 62, 36))
-        da.ellipse([cx - 7, 222, cx + 7, 236], fill=(20, 16, 14))
-        da.ellipse([cx + 3, 219, cx + 10, 226], fill=(248, 248, 245))
-        da.arc([cx - 32, 208, cx + 32, 244], start=190, end=350, fill=(30, 20, 16), width=5)
-        dr.ellipse([cx - 30, 212, cx + 30, 246], fill=48)
-    # Nose bridge & nostrils
-    da.rectangle([244, 220, 268, 290], fill=(216, 168, 136))
-    da.ellipse([238, 290, 250, 300], fill=(144, 98, 76))
-    da.ellipse([262, 290, 274, 300], fill=(144, 98, 76))
-    # Lips
-    da.polygon([(222, 344), (244, 336), (256, 340), (268, 336), (290, 344), (274, 358), (238, 358)], fill=(154, 94, 82))
-    da.line([224, 346, 288, 346], fill=(96, 54, 48), width=3)
+    def fill_mottled(y0: int, y1: int, x0: int, x1: int, base_rgb: tuple, dark_rgb: tuple, strength: float = 12.0, rough_val: float = 220.0, metal_val: float = 8.0) -> None:
+        g = grunge[y0:y1, x0:x1]
+        t = np.clip(g * 0.5 + 0.5, 0.0, 1.0)[:, :, None]
+        b = np.array(base_rgb, dtype=np.float32)
+        d = np.array(dark_rgb, dtype=np.float32)
+        patch = d * (1.0 - t) + b * t + n_fine[y0:y1, x0:x1, None] * strength
+        alb[y0:y1, x0:x1] = np.clip(patch, 0, 255)
+        rgh[y0:y1, x0:x1] = np.clip(rough_val - g * 18.0, 40, 248)
+        mtl[y0:y1, x0:x1] = metal_val
+        hgt[y0:y1, x0:x1] = np.clip(128.0 + g * 24.0, 40, 220)
 
-    # Ears & Neck [512, 0, 768, 256] + Hair Strands [512, 256, 1024, 512]
-    da.rectangle([512, 0, 1024, 256], fill=(184, 136, 106))
-    dr.rectangle([512, 0, 1024, 256], fill=178)
-    da.rectangle([512, 256, 1024, 512], fill=(38, 28, 22))
-    dr.rectangle([512, 256, 1024, 512], fill=145)
-    for hx in range(520, 1020, 10):
-        c = 48 if (hx // 10) % 3 == 0 else 28
-        da.line([hx, 256, hx + int(rng.integers(-6, 7)), 512], fill=(c + 12, c + 4, c), width=3)
-        dh.line([hx, 256, hx, 512], fill=152 if c > 35 else 108, width=3)
+    # 1. Realistic Gritty PS2 Face Atlas [0..512, 0..512]
+    fill_mottled(0, 512, 0, 512, (186, 138, 108), (150, 104, 78), strength=8.0, rough_val=198.0, metal_val=0.0)
+    face_img = Image.fromarray(alb[0:512, 0:512].astype(np.uint8)).convert("RGBA")
+    shad = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    ds = ImageDraw.Draw(shad)
+    ds.rectangle([0, 0, 512, 115], fill=(95, 62, 46, 85))
+    ds.rectangle([0, 395, 512, 512], fill=(74, 46, 34, 175))
+    ds.polygon([(0, 160), (110, 180), (130, 420), (0, 450)], fill=(86, 54, 40, 115))
+    ds.polygon([(512, 160), (402, 180), (382, 420), (512, 450)], fill=(86, 54, 40, 115))
+    # Deep sunken eye-socket shadow recesses
+    ds.ellipse([142, 192, 232, 244], fill=(66, 40, 30, 145))
+    ds.ellipse([280, 192, 370, 244], fill=(66, 40, 30, 145))
+    ds.polygon([(232, 212), (244, 212), (236, 305), (218, 298)], fill=(96, 62, 46, 110))
+    ds.polygon([(280, 212), (268, 212), (276, 305), (294, 298)], fill=(96, 62, 46, 110))
+    ds.ellipse([136, 265, 206, 330], fill=(112, 72, 54, 85))
+    ds.ellipse([306, 265, 376, 330], fill=(112, 72, 54, 85))
+    ds.polygon([(248, 206), (264, 206), (262, 286), (250, 286)], fill=(214, 168, 136, 95))
+    ds.ellipse([160, 246, 220, 272], fill=(208, 160, 128, 65))
+    ds.ellipse([292, 246, 352, 272], fill=(208, 160, 128, 65))
+    shad = shad.filter(ImageFilter.GaussianBlur(radius=11))
+    face_img = Image.alpha_composite(face_img, shad)
 
-    # 2. Ochre / Mustard-Amber Explorer Jacket [0, 512, 512, 840]
-    da.rectangle([0, 512, 512, 840], fill=(166, 122, 48))
-    dr.rectangle([0, 512, 512, 840], fill=208)
-    arr = np.array(alb, dtype=np.int16)
-    canvas = (((np.arange(328)[:, None] // 3 + np.arange(512)[None, :] // 3) % 2) * 10 - 5).astype(np.int16)
-    arr[512:840, 0:512, :] = np.clip(arr[512:840, 0:512, :] + canvas[:, :, None] + rng.integers(-6, 7, (328, 512, 1)), 0, 255)
-    alb = Image.fromarray(arr.astype(np.uint8))
-    da = ImageDraw.Draw(alb)
-    # Pocket flaps, lapel seams & weathering grime
+    df = ImageDraw.Draw(face_img)
+    # Furrowed realistic brows & narrow almond PS2 eyes (no big cartoon sclera circles!)
+    df.polygon([(152, 192), (228, 202), (226, 212), (148, 203)], fill=(36, 26, 20, 235))
+    df.polygon([(360, 192), (284, 202), (286, 212), (364, 203)], fill=(36, 26, 20, 235))
+    for cx in (190, 322):
+        df.polygon([(cx - 24, 218), (cx - 8, 211), (cx + 12, 211), (cx + 24, 219), (cx + 12, 226), (cx - 10, 226)], fill=(204, 198, 188, 240))
+        df.ellipse([cx - 9, 211, cx + 9, 226], fill=(74, 48, 30, 250))
+        df.ellipse([cx - 4, 214, cx + 4, 223], fill=(20, 16, 14, 255))
+        df.point((cx + 2, 215), fill=(235, 235, 230, 220))
+        df.line([(cx - 26, 218), (cx - 8, 210), (cx + 12, 210), (cx + 26, 218)], fill=(34, 22, 16, 245), width=4)
+        df.line([(cx - 20, 225), (cx + 20, 225)], fill=(96, 62, 46, 145), width=2)
+    df.ellipse([239, 290, 249, 298], fill=(82, 50, 38, 190))
+    df.ellipse([263, 290, 273, 298], fill=(82, 50, 38, 190))
+    df.arc([242, 286, 270, 304], start=10, end=170, fill=(98, 64, 48, 140), width=2)
+    df.polygon([(228, 338), (246, 333), (256, 336), (266, 333), (284, 338), (270, 349), (242, 349)], fill=(138, 92, 78, 210))
+    df.line([(228, 339), (256, 341), (284, 339)], fill=(76, 44, 36, 220), width=2)
+    smudge = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
+    dsm = ImageDraw.Draw(smudge)
+    dsm.ellipse([142, 260, 192, 292], fill=(88, 62, 46, 55))
+    smudge = smudge.filter(ImageFilter.GaussianBlur(radius=8))
+    face_img = Image.alpha_composite(face_img, smudge)
+    alb[0:512, 0:512] = np.array(face_img.convert("RGB"), dtype=np.float32)
+
+    # 2. Neck/Forearm Skin [512..1024, 0..256] & Gritty Layered Hair [512..1024, 256..512]
+    fill_mottled(0, 256, 512, 1024, (176, 128, 98), (134, 92, 68), strength=9.0, rough_val=200.0)
+    fill_mottled(256, 512, 512, 1024, (44, 31, 22), (22, 15, 11), strength=10.0, rough_val=172.0)
+    hair_img = Image.fromarray(alb[256:512, 512:1024].astype(np.uint8))
+    dhair = ImageDraw.Draw(hair_img)
+    rng = np.random.default_rng(77)
+    for hx in range(0, 512, 4):
+        shade = int(rng.integers(18, 56))
+        dhair.line([(hx, 0), (hx + int(rng.integers(-5, 6)), 255)], fill=(shade + 12, shade + 4, shade), width=2)
+        hgt[256:512, 512 + hx] = 148 if shade > 36 else 104
+    alb[256:512, 512:1024] = np.array(hair_img, dtype=np.float32)
+
+    # 3. Weathered Ochre-Mustard Field Jacket [0..512, 512..840]
+    fill_mottled(512, 840, 0, 512, (152, 112, 42), (96, 68, 22), strength=12.0, rough_val=224.0)
+    j_img = Image.fromarray(alb[512:840, 0:512].astype(np.uint8))
+    dj = ImageDraw.Draw(j_img)
+    for fy in range(25, 310, 46):
+        dj.line([(16, fy), (496, fy + int(rng.integers(-18, 18)))], fill=(78, 54, 18), width=3)
+        dj.line([(16, fy + 4), (496, fy + 4)], fill=(172, 130, 54), width=2)
+        hgt[512 + fy:512 + fy + 3, 16:496] = 88
     for px in (46, 290):
-        da.rectangle([px, 560, px + 148, 700], fill=(154, 112, 42), outline=(92, 66, 24), width=4)
-        da.rectangle([px - 4, 556, px + 152, 598], fill=(176, 132, 54), outline=(92, 66, 24), width=4)
-        dh.rectangle([px - 4, 556, px + 152, 700], fill=150)
-    # Dirt/rain splatter on jacket hem
-    da.rectangle([0, 770, 512, 840], fill=(118, 86, 36))
+        dj.rectangle([px, 50, px + 148, 180], fill=(138, 100, 36), outline=(66, 46, 16), width=4)
+        dj.rectangle([px - 4, 46, px + 152, 84], fill=(158, 118, 46), outline=(66, 46, 16), width=4)
+    dj.rectangle([0, 275, 512, 328], fill=(82, 58, 24))
+    alb[512:840, 0:512] = np.clip(np.array(j_img, dtype=np.float32) + grunge[512:840, 0:512, None] * 14.0, 0, 255)
 
-    # 3. Dark Cargo Trousers, Inner Vest & Harness Webbing [512, 512, 1024, 840]
-    da.rectangle([512, 512, 1024, 840], fill=(38, 44, 40))
-    dr.rectangle([512, 512, 1024, 840], fill=214)
-    # Heavy harness strap zone [780..1024, 512..840]
-    da.rectangle([780, 512, 1024, 840], fill=(32, 34, 32))
-    for sy in range(524, 830, 14):
-        dh.line([780, sy, 1024, sy], fill=148, width=3)
-    # Muted teal expedition shoulder stripe accent on jacket/strap [780..860, 740..840]
-    da.rectangle([780, 740, 880, 840], fill=(82, 146, 134))
+    # 4. Mottled Cargo Trousers [512..780], Ribbed Undershirt & Straps [780..1024]
+    fill_mottled(512, 840, 512, 780, (48, 52, 44), (24, 27, 22), strength=11.0, rough_val=228.0)
+    fill_mottled(512, 840, 780, 1024, (36, 36, 34), (18, 19, 18), strength=8.0, rough_val=214.0)
+    for sy in range(516, 836, 8):
+        hgt[sy:sy + 2, 780:1024] = 98
+        alb[sy, 780:1024] *= 0.84
 
-    # 4. Backpack, Leather Boots, Goggles, Brass & Teal Chest Scanner [0, 840, 1024, 1024]
-    # Backpack canvas [0..340, 840..1024]
-    da.rectangle([0, 840, 340, 1024], fill=(88, 76, 52))
-    dr.rectangle([0, 840, 340, 1024], fill=215)
-    # Worn dark brown boots [340..680, 840..1024]
-    da.rectangle([340, 840, 680, 1024], fill=(58, 42, 32))
-    dr.rectangle([340, 840, 680, 1024], fill=165)
-    for ly in range(860, 1000, 18):
-        da.line([460, ly, 560, ly], fill=(120, 96, 72), width=3)
-    # Metallic goggles rim / buckles [680..860, 840..1024]
-    da.rectangle([680, 840, 860, 1024], fill=(108, 104, 92))
-    dr.rectangle([680, 840, 860, 1024], fill=82)
-    dm.rectangle([680, 840, 860, 1024], fill=215)
-    # Goggle glass & Chest Scanner Teal LED [860..1024, 840..1024]
-    da.rectangle([860, 840, 950, 1024], fill=(56, 104, 100))
-    dr.rectangle([860, 840, 950, 1024], fill=34)
-    da.rectangle([950, 840, 1024, 1024], fill=(58, 162, 144))
-    de.rectangle([950, 840, 1024, 1024], fill=(42, 142, 126))
+    # 5. Backpack, Worn Leather Boots & Gloves, Goggles Brass/Glass, Teal Scanner LED
+    fill_mottled(840, 1024, 0, 340, (82, 70, 48), (48, 40, 26), strength=11.0, rough_val=222.0)
+    fill_mottled(840, 1024, 340, 680, (66, 48, 34), (36, 26, 18), strength=10.0, rough_val=172.0)
+    fill_mottled(840, 1024, 680, 860, (124, 110, 76), (76, 66, 46), strength=8.0, rough_val=92.0, metal_val=205.0)
+    fill_mottled(840, 1024, 860, 950, (42, 78, 76), (26, 48, 46), strength=4.0, rough_val=34.0, metal_val=25.0)
+    alb[840:1024, 950:1024] = np.array([48.0, 148.0, 132.0])
+    rgh[840:1024, 950:1024] = 48.0
+    ems[840:1024, 950:1024] = np.array([32.0, 118.0, 104.0])
 
-    save_pbr_set("lyra", alb, rgh, mtl, hgt, ems, normal_strength=2.1)
+    save_pbr_set(
+        "lyra",
+        Image.fromarray(np.clip(alb, 0, 255).astype(np.uint8)),
+        Image.fromarray(np.clip(rgh, 0, 255).astype(np.uint8)),
+        Image.fromarray(np.clip(mtl, 0, 255).astype(np.uint8)),
+        Image.fromarray(np.clip(hgt, 0, 255).astype(np.uint8)),
+        Image.fromarray(np.clip(ems, 0, 255).astype(np.uint8)),
+        normal_strength=2.6,
+    )
 
 
 if __name__ == "__main__":
